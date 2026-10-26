@@ -14,6 +14,8 @@
   ],
   "vars": {
     "ENABLE_REQUEST_INTAKE": "false",
+    "BUSINESS_APPROVED": "false",
+    "PUBLIC_SITE_ORIGIN": "",
     "PRIVACY_POLICY_URL": "",
     "TURNSTILE_SITEKEY": "",
     "TURNSTILE_EXPECTED_HOSTNAME": "",

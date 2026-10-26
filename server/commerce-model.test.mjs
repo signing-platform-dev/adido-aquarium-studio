@@ -64,7 +64,7 @@ test("cross-site requests are rejected before contact data is collected",async()
     method:"POST",headers:{"Content-Type":"application/json","Origin":"https://malicious.example"},
     body:JSON.stringify({...enquiry(),turnstileToken:"abc"})}),{
       DB:{},ENABLE_REQUEST_INTAKE:"true",TURNSTILE_SITEKEY:"site",TURNSTILE_SECRET:"secret",
-      PRIVACY_POLICY_URL:"https://aquaform.example/privacy",TURNSTILE_EXPECTED_HOSTNAME:"aquaform.example"});
+      PRIVACY_POLICY_URL:"https://aquaform.example/privacy",TURNSTILE_EXPECTED_HOSTNAME:"aquaform.example",PUBLIC_SITE_ORIGIN:"https://aquaform.example",BUSINESS_APPROVED:"true"});
   assert.equal(response.status,403);
 });
 test("staff endpoint rejects unauthenticated access, regardless of roles configured",async()=>{
