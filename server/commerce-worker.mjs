@@ -1,5 +1,5 @@
 import {validateRequest, calculateDraftQuote, assertTransition, clean} from "./commerce-model.mjs";
-import {STAFF_HTML} from "./staff-page.mjs";
+import {STAFF_HTML_V5B as STAFF_HTML} from "./staff-page-stage5b.mjs";
 import {handle5BAdmin,handle5BPublic} from "./commerce-stage5b.mjs";
 
 const JSON_HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"no-store",
