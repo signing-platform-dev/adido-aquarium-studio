@@ -21,12 +21,20 @@ Status: **COMPLETE — source checks, tests and production bundle succeeded in G
 **Acceptance:** Source builds, the design stage renders, pieces can be placed/selected/moved, dimensions update, save/undo/redo work; no unsupported safety or product claims.
 
 ## Stage 2 — Premium visual realism
-Status: **NOT STARTED**. Do not implement before user says “Continue”.
+Status: **RENDERING UPGRADE DELIVERED (2026-10-26). Licensed asset and device-QA polish remains.**
 
-- Replace temporary 3D procedural geometry with licensed/commissioned high-quality GLB models.
-- Physically convincing aquarium glass, caustic/refraction approximations, substrate, lighting and fish animations.
-- Performance budgets for Ghanaian mobile networks/devices, responsive LOD, progressive-loading fallbacks.
-- Verify licences and visual quality; avoid misleading stock imagery representing real work.
+- [x] Procedural water ripple shader, caustics, light shafts and particles.
+- [x] Glass tint and clearcoat, textured sand, scattered gravel.
+- [x] Improved three-dimensional rocks, driftwood, botanical foliage and swimming fish.
+- [x] Design-aware animation plus Balanced/Immersive quality presets, reduced-motion and hidden-page rendering guards.
+- [x] Seeded inspirational scene without overwriting saved drafts.
+- [x] TypeScript check, tests, bundling and mobile browser interaction smoke test.
+- [x] Working preview hosted on Adido Group Cloudflare: https://adido-aquarium-stage2-preview.adidogroup.workers.dev/
+- [ ] Replace procedural placeholders with verified, licensed high-fidelity GLB assets; record model credits and optimise LOD.
+- [ ] Final physical-device GPU, performance and visual acceptance review.
+- [ ] Confirm original manufacturer photography, sizing and product finishes.
+
+**The delivered experience is richer and genuinely interactive 3D, but not yet photorealistic.** See [VISUAL_REALISM.md](VISUAL_REALISM.md). Outstanding material polish carries forward. When the user says “Continue”, the next numbered stage is **Stage 3 — Professional configurator tools**.
 
 ## Stage 3 — True custom product configurator
 Status: **NOT STARTED**.
