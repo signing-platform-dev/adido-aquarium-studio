@@ -53,7 +53,7 @@ export function makeOpticalStudio(q:RenderQuality,mood:WaterMood):THREE.Group{
   root.add(back);
   const pal=PALETTES[mood];
   const led=new THREE.Mesh(new THREE.BoxGeometry(4.18,.027,.058),
-    new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(...pal.light.map(v=>v/255) as [number,number,number]),
+    new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(pal.light[0]/255,pal.light[1]/255,pal.light[2]/255),
       toneMapped:false}));
   led.name="concealed-led-simulation";
   led.position.set(0,2.565,-.17);
