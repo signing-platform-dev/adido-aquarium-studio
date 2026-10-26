@@ -16,7 +16,8 @@
     "@tensorflow/tfjs-core": "^4.22.0",
     "@tensorflow/tfjs-converter": "^4.22.0",
     "@tensorflow/tfjs-backend-webgl": "^4.22.0",
-    "@tensorflow/tfjs-backend-cpu": "^4.22.0"
+    "@tensorflow/tfjs-backend-cpu": "^4.22.0",
+    "@huggingface/transformers": "3.8.1"
   },
   "devDependencies": {
     "@types/three": "^0.186.0",
