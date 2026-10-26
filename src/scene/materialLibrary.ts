@@ -117,15 +117,23 @@ export function makeFinishMaterial(finish:CabinetFinish,quality:RenderQuality,ro
     rgba[i]=sample.r;rgba[i+1]=sample.g;rgba[i+2]=sample.b;rgba[i+3]=255;
     const h=byte(sample.height*255);
     heightmap[i]=h;heightmap[i+1]=h;heightmap[i+2]=h;heightmap[i+3]=255;
-    if(normalmap&&roughmap){
-      const u=x/(size-1),v=y/(size-1),d=1/(size-1);
-      const strength=finish==="marble"?.92:finish==="oak"||finish==="walnut"?1.23:.24;
-      const left=sampleFinish(finish,u-d,v).height,right=sampleFinish(finish,u+d,v).height;
-      const up=sampleFinish(finish,u,v+d).height,down=sampleFinish(finish,u,v-d).height;
-      const normal=normalFromHeight(left,right,up,down,strength);
-      normalmap.set([normal[0],normal[1],normal[2],255],i);
+    if(roughmap){
       const rough=byte(roughnessForFinish(finish,sample.height)*255);
       roughmap.set([rough,rough,rough,255],i);
+    }
+  }
+  // Derive high-tier normals from the already-computed height buffer.
+  // Avoid four extra expensive procedural noise evaluations per pixel (especially
+  // when a user rapidly changes finishes on a mid-range Android phone).
+  if(normalmap){
+    const strength=finish==="marble"?.92:finish==="oak"||finish==="walnut"?1.23:.24;
+    const value=(x:number,y:number)=>heightmap[(Math.max(0,Math.min(size-1,y))*size+
+      Math.max(0,Math.min(size-1,x)))*4]/255;
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const index=(y*size+x)*4;
+      const normal=normalFromHeight(value(x-1,y),value(x+1,y),
+        value(x,y+1),value(x,y-1),strength);
+      normalmap.set([normal[0],normal[1],normal[2],255],index);
     }
   }
   const mat=new THREE.MeshStandardMaterial({
