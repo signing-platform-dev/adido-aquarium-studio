@@ -32,7 +32,7 @@ app.innerHTML = `
     <div><span class="eyebrow">AQUAFORM / MANUFACTURING-FIRST 3D ATELIER</span>
     <h1>Shape a world.<br><em>Make it yours.</em></h1>
     <p>Begin with the shape of your aquarium — a compact cabinet, a statement piece, or an architectural media-wall concept. Then personalise its water and interior.</p></div>
-    <span class="intro-meta">Visual V6 · Locally rendered aquatic depth, studio light and mobile performance checks · Concept only</span>
+    <span class="intro-meta">Visual V7 · Improved concept timber/stone detailing, refined aquatic models and local device checks · Concept only</span>
   </div>
   <section id="inspirationHandoff" class="inspiration-handoff" hidden aria-labelledby="inspirationTitle">
     <div><span class="eyebrow">FROM THE COLLECTION · VISUAL CONCEPT</span>
@@ -159,7 +159,7 @@ app.innerHTML = `
     </div>
     <div class="right-actions"><button class="subtle" id="save">Save on this device</button><button class="primary" id="briefButton">Prepare a design brief</button></div>
   </div>
-  <p class="disclaimer">This Visual V6 studio is a design and experimental AI visualisation service. Enquiries are disabled until manufacturer and privacy approval. It cannot certify glass strength, fish welfare, availability, or final prices.</p>
+  <p class="disclaimer">This Visual V7 studio is a design and experimental AI visualisation service. Enquiries are disabled until manufacturer and privacy approval. It cannot certify glass strength, fish welfare, availability, or final prices.</p>
 </main>
 <div class="modal-back" id="modalBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
