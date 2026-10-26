@@ -34,6 +34,15 @@ jobs:
         with:
           name: aquarium-build
           path: output/
+      - name: Prepare checksum manifest
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          root = pathlib.Path('output')
+          result = {str(p.relative_to(root)): hashlib.md5(p.read_bytes()).hexdigest()
+                    for p in root.rglob('*') if p.is_file()}
+          (root / 'asset-manifest.json').write_text(json.dumps(result, indent=2))
+          PY
       - name: Publish immutable preview branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
