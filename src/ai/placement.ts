@@ -6,6 +6,8 @@
  * real-world distance, floor strength, room depth, or electrical suitability.
  * No heuristic is called "neural" or "trained" — the detector is the learned part.
  */
+import { regionDepthEvidence, fusionAdjustment, type DepthField, type DepthEvidence } from "./depthFusion";
+
 export interface Detection {
   label: string;
   score: number;
@@ -15,6 +17,7 @@ export interface RoomRect { x:number; y:number; width:number; height:number }
 export interface RoomCandidate {
   id: string; rect: RoomRect; score: number; explanation: string;
   avoided: string[]; caution: string[];
+  depthEvidence?: DepthEvidence;
 }
 const objectsToAvoid = new Set([
   "person","cat","dog","chair","couch","bed","dining table","tv","laptop",
@@ -71,7 +74,7 @@ export function candidateScore(rect:RoomRect,detections:readonly Detection[]):nu
   if(rect.y+rect.height>.92)score-=24;
   return Math.round(score*10)/10;
 }
-export function roomCandidates(detections:readonly Detection[],imageAspect:number,tankAspect:number):RoomCandidate[]{
+export function roomCandidates(detections:readonly Detection[],imageAspect:number,tankAspect:number,depth?:DepthField):RoomCandidate[]{
   // Photo-relative overlays, not metric or calibrated camera projection.
   const wide=Math.max(.28,Math.min(.49,.36+(.1*(tankAspect-1.9))));
   const h=Math.max(.17,Math.min(.35,wide/imageAspect*1.7));
@@ -86,14 +89,17 @@ export function roomCandidates(detections:readonly Detection[],imageAspect:numbe
     const rect:RoomRect={x:clamp(Number(centerX)-w/2,0,1-w),y:clamp(Number(centerY)-h/2,0,1-h),width:w,height:h};
     const colliding=detections.filter(d=>objectsToAvoid.has(d.label)&&overlap(rect,asRect(d))>0.015).slice(0,5);
     const avoided=detections.filter(d=>objectsToAvoid.has(d.label)&&overlap(rect,asRect(d))<=0.015).slice(0,5).map(d=>d.label);
-    const score=candidateScore(rect,detections);
+    const depthEvidence=depth?regionDepthEvidence(depth,rect):null;
+    const score=candidateScore(rect,detections)+fusionAdjustment(depthEvidence);
     const caution=colliding.length?[
       "The concept would overlap a detected "+colliding.map(x=>x.label).join(", ")+". Reposition the preview before considering this spot."
     ]:["No major overlap with recognised furnishings in this photo."];
+    if(depthEvidence)caution.push("Depth variation is compared only inside this single photograph; it cannot confirm a wall, floor, fit or distance.");
     caution.push("Appearance only: wall strength, floor load, access, sunlight and sockets have not been checked.");
     return {
       id:String(id),rect,score,
       avoided:Array.from(new Set(avoided)),
+      ...(depthEvidence?{depthEvidence}:{}),
       explanation:colliding.length?
         "This composition overlaps "+colliding.map(d=>d.label+" ("+Math.round(d.score*100)+"%)").join(", ")+"."
         :detections.length?"Few detected obstructions in this photographic region.":"No supported furniture was recognised. This is only a generic photographic placement idea.",
