@@ -8,10 +8,13 @@ import { snapPosition } from "../configurator/logic";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { makeFinishMaterial } from "./materialLibrary";
 import { initialRenderQuality, renderProfile } from "./quality";
+import { makeCabinetDoor, makeGlassAccents, studioContactShadowTexture, LocalFrameMeter, type FrameReading } from "./premiumDetails";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
   onMove(id: string, x: number, z: number): void;
+  /** Optional local-only performance display; never uploaded or stored. */
+  onPerformance?(reading:FrameReading):void;
 }
 
 /** Browser-only, WebGL-based 3D editing scene. Owns all GPU objects and lifecycle. */
@@ -28,6 +31,9 @@ export class AquariumScene {
   private readonly grid = new THREE.Group();
   private gridVisible = false;
   private readonly objects = new THREE.Group();
+  private readonly glassAccents = new THREE.Group();
+  private readonly frameMeter = new LocalFrameMeter();
+  private contactShadow:THREE.Mesh | null = null;
   private readonly atmosphere = new AquariumAtmosphere();
   private readonly ownedTextures: THREE.Texture[] = [];
   private pebbles: THREE.InstancedMesh | null = null;
@@ -112,8 +118,8 @@ export class AquariumScene {
   }
 
   private buildEnvironment(): void {
-    this.scene.background = new THREE.Color(0x1b3636);
-    this.scene.fog = new THREE.FogExp2(0x1b3636, 0.014);
+    this.scene.background = new THREE.Color(0x9ba7a1);
+    this.scene.fog = new THREE.FogExp2(0x9ba7a1, 0.013);
     const ambient = new THREE.HemisphereLight(0xc8f1e9, 0x3e4540, 1.3);
     this.scene.add(ambient);
     this.keyLight.position.set(-5.5,8.5,7);
@@ -130,20 +136,35 @@ export class AquariumScene {
     this.scene.add(this.softFill);
     this.accentLight.position.set(0, 2.7, 0.2);
     this.scene.add(this.accentLight);
-    const groundMaterial = new THREE.MeshStandardMaterial({ color: 0xb5bab0, roughness: 0.86 });
+    const groundMaterial = new THREE.MeshStandardMaterial({ color: 0xd1ccc1, roughness: 0.89 });
     const ground = new THREE.Mesh(new THREE.BoxGeometry(40, 0.2, 40), groundMaterial);
     ground.position.y = -2.06;
     ground.receiveShadow = true;
     this.scene.add(ground);
     const wall = new THREE.Mesh(new THREE.BoxGeometry(40, 20, 0.4),
-      new THREE.MeshStandardMaterial({ color: 0x77857e, roughness: 1 }));
+      new THREE.MeshStandardMaterial({ color: 0x9da69e, roughness: .98 }));
     wall.position.set(0, 7, -9);
     this.scene.add(wall);
+    // Contact occlusion remains visible in Balanced/mobile mode with shadows off.
+    // Gradient is first-party locally generated, not an external texture download.
+    const occlusion=new THREE.Mesh(
+      new THREE.PlaneGeometry(5.55,2.8),
+      new THREE.MeshBasicMaterial({
+        map:studioContactShadowTexture(),transparent:true,depthWrite:false,
+        opacity:.73,toneMapped:false
+      })
+    );
+    occlusion.rotation.x=-Math.PI/2;
+    occlusion.position.set(0,-1.948,.10);
+    occlusion.renderOrder=1;
+    this.contactShadow=occlusion;
+    this.scene.add(occlusion);
   }
 
   private buildTank(): void {
     this.scene.add(this.tank, this.stand);
-    this.tank.add(this.objects, this.grid, this.canopy);
+    this.tank.add(this.objects, this.grid, this.canopy, this.glassAccents);
+    this.replaceGlassAccents();
     const frame = new THREE.MeshStandardMaterial({ color: 0x16292b, roughness: 0.35, metalness: 0.48 });
     const sandTexture = this.makeSandTexture();
     const sand = new THREE.MeshStandardMaterial({
@@ -173,14 +194,15 @@ export class AquariumScene {
     this.current = design;
     this.tank.scale.set(design.widthCm / 100, design.heightCm / 50, design.depthCm / 45);
     this.stand.scale.set(design.widthCm / 100, 1, design.depthCm / 45);
+    this.contactShadow?.scale.set(design.widthCm / 100, design.depthCm / 45, 1);
     const mood = {
       natural: [0x1b3636, 0x58a5bb, 0x9ee5d5],
       evening: [0x101c29, 0x456f9b, 0x7eabcb],
       marine: [0x10304a, 0x2e92b8, 0x75d7e5]
     }[design.mood];
     // Architectural studio stays neutral; underwater mood affects the aquarium itself.
-    this.scene.background = new THREE.Color(0x73837e);
-    if (this.scene.fog instanceof THREE.FogExp2) this.scene.fog.color.setHex(0x73837e);
+    this.scene.background = new THREE.Color(0x9ba7a1);
+    if (this.scene.fog instanceof THREE.FogExp2) this.scene.fog.color.setHex(0x9ba7a1);
     this.waterMaterial.color.setHex(mood[1]);
     this.accentLight.color.setHex(mood[2]);
     this.accentLight.intensity = design.light / 4;
@@ -244,7 +266,9 @@ export class AquariumScene {
       for(let i=0;i<sections;i++){
         const unit=4.38/sections;
         const x=-2.19+unit*(i+.5);
-        slab(this.stand,unit-.042,1.48,.068,x,-.99,1.005,face);
+        const panel=makeCabinetDoor(unit-.060,1.47,face,this.quality);
+        panel.position.set(x,-.99,1.011);
+        this.stand.add(panel);
         if(family==="compact"||family==="statement"){
           slab(this.stand,.036,.205,.048,x+(i%2?-.24:.24),-.97,1.063,detail);
         }
@@ -432,8 +456,20 @@ export class AquariumScene {
     }else this.scene.environment=null;
     if(this.pebbles)this.pebbles.count=profile.pebbles;
     this.atmosphere.setQuality(quality);
+    this.replaceGlassAccents();
     if(this.current && this.furnitureKey)this.buildFurniture(this.current);
     this.resizeCanvas();
+  }
+
+  /** Recreate only lightweight glints when the user explicitly changes quality. */
+  private replaceGlassAccents():void{
+    for(const obj of [...this.glassAccents.children]){
+      this.glassAccents.remove(obj);
+      disposeTree(obj);
+    }
+    const accents=makeGlassAccents(this.quality);
+    // Keep generated nodes grouped under the existing tank transform.
+    for(const child of [...accents.children])this.glassAccents.add(child);
   }
 
   private makeSandTexture(): THREE.CanvasTexture {
@@ -504,6 +540,7 @@ export class AquariumScene {
     if (!document.hidden && !this.isReducedMotion) this.elapsed += delta;
     const frameInterval = this.quality === "high" ? 16 : 32;
     if (document.hidden || !this.visible || timestamp - this.lastRender < frameInterval) {
+      if(document.hidden||!this.visible)this.frameMeter.sample(timestamp,false,this.quality,0,0);
       this.raf = requestAnimationFrame(this.tick);
       return;
     }
@@ -536,6 +573,9 @@ export class AquariumScene {
       }
       this.orbit.update();
       this.renderer.render(this.scene, this.camera);
+      const reading=this.frameMeter.sample(timestamp,true,this.quality,
+        this.renderer.info.render.calls,this.renderer.info.render.triangles);
+      if(reading)this.handlers.onPerformance?.(reading);
     }
     this.raf = requestAnimationFrame(this.tick);
   };
