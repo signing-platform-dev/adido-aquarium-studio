@@ -122,7 +122,7 @@ function plant(kind: "anubias" | "fern" | "grass"): THREE.Group {
     const height = isGrass ? (.27 + varied*.48) : isFern ? (.43 + varied*.43) : (.27 + varied*.33);
     const tip = new THREE.Vector3(Math.cos(angle)*reach, height*.77, Math.sin(angle)*reach);
     beam(group, new THREE.Vector3(0,.01,0), tip, isGrass?.008:.013,stem,5);
-    const blade = new THREE.Mesh(leafShape.clone(), n%5===0?darkLeaf:leaf);
+    const blade = new THREE.Mesh(leafShape, n%5===0?darkLeaf:leaf);
     blade.position.copy(tip);
     blade.rotation.y = angle;
     blade.rotation.x = isGrass ? .4 + varied*.28 : .22 + varied*.25;
@@ -141,7 +141,8 @@ function fish(blue: boolean): THREE.Group {
   const group = new THREE.Group();
   const color = blue ? 0x76b4c0 : 0xcfa76f;
   const bodyMat = new THREE.MeshPhysicalMaterial({
-    color, metalness: .16, roughness: .31, clearcoat: .43, clearcoatRoughness: .24
+    color, metalness: .09, roughness: .33, clearcoat: .56, clearcoatRoughness: .19,
+    iridescence:.16,iridescenceIOR:1.31
   });
   const finMat = new THREE.MeshStandardMaterial({
     color: blue ? 0x5e98ab : 0xbb8d5d, side: THREE.DoubleSide,
@@ -211,5 +212,13 @@ export function disposeTree(object:THREE.Object3D):void{
     mats.forEach(m=>materials.add(m));
   });
   geometries.forEach(g=>g.dispose());
-  materials.forEach(m=>m.dispose());
+  const textures=new Set<THREE.Texture>();
+  materials.forEach(m=>{
+    const own=m as THREE.Material & {map?:THREE.Texture|null;bumpMap?:THREE.Texture|null;
+      normalMap?:THREE.Texture|null;roughnessMap?:THREE.Texture|null};
+    for(const tex of [own.map,own.bumpMap,own.normalMap,own.roughnessMap])
+      if(tex)textures.add(tex);
+    m.dispose();
+  });
+  textures.forEach(tex=>tex.dispose());
 }

@@ -5,6 +5,9 @@ import { clamp, type AquariumDesign, type Placement } from "../state/design";
 import { disposeTree, makeAssetMesh } from "./meshFactory";
 import { AquariumAtmosphere, type RenderQuality } from "./AquariumAtmosphere";
 import { snapPosition } from "../configurator/logic";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { makeFinishMaterial } from "./materialLibrary";
+import { initialRenderQuality, renderProfile } from "./quality";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -27,6 +30,15 @@ export class AquariumScene {
   private readonly objects = new THREE.Group();
   private readonly atmosphere = new AquariumAtmosphere();
   private readonly ownedTextures: THREE.Texture[] = [];
+  private pebbles: THREE.InstancedMesh | null = null;
+  private reflectionTarget: THREE.WebGLRenderTarget | null = null;
+  private readonly keyLight = new THREE.DirectionalLight(0xffe6d2,1.9);
+  private readonly softFill = new THREE.DirectionalLight(0xd7ebf2,.76);
+  private readonly glassMaterial = new THREE.MeshPhysicalMaterial({
+    color:0xd9f1ef,roughness:.06,metalness:0,ior:1.46,
+    transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide,
+    clearcoat:.35,clearcoatRoughness:.05,transmission:0,thickness:.08
+  });
   private quality: RenderQuality = "balanced";
   private lastRender = 0;
   private visible = true;
@@ -77,8 +89,11 @@ export class AquariumScene {
     this.buildEnvironment();
     this.buildTank();
     this.tank.add(this.atmosphere.root);
-    const weakDevice = window.matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency ?? 4) <= 4;
-    this.setQuality(weakDevice ? "balanced" : "high");
+    const hints={hardwareConcurrency:navigator.hardwareConcurrency,
+      deviceMemory:(navigator as Navigator & {deviceMemory?:number}).deviceMemory,
+      coarsePointer:window.matchMedia("(pointer: coarse)").matches,
+      reducedMotion:this.isReducedMotion};
+    this.setQuality(initialRenderQuality(hints));
     this.setDesign(design);
     this.renderer.domElement.addEventListener("pointerdown", this.onPointerDown);
     this.renderer.domElement.addEventListener("pointermove", this.onPointerMove);
@@ -101,20 +116,27 @@ export class AquariumScene {
     this.scene.fog = new THREE.FogExp2(0x1b3636, 0.014);
     const ambient = new THREE.HemisphereLight(0xc8f1e9, 0x3e4540, 1.3);
     this.scene.add(ambient);
-    const sun = new THREE.DirectionalLight(0xffe4cd, 2.1);
-    sun.position.set(-4, 9, 6);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    this.scene.add(sun);
+    this.keyLight.position.set(-5.5,8.5,7);
+    this.keyLight.castShadow=true;
+    this.keyLight.shadow.mapSize.set(1024,1024);
+    this.keyLight.shadow.camera.left=-11;
+    this.keyLight.shadow.camera.right=11;
+    this.keyLight.shadow.camera.top=11;
+    this.keyLight.shadow.camera.bottom=-11;
+    this.keyLight.shadow.bias=-.00018;
+    this.keyLight.shadow.normalBias=.03;
+    this.scene.add(this.keyLight);
+    this.softFill.position.set(5,5,-4);
+    this.scene.add(this.softFill);
     this.accentLight.position.set(0, 2.7, 0.2);
     this.scene.add(this.accentLight);
-    const groundMaterial = new THREE.MeshStandardMaterial({ color: 0x536d62, roughness: 0.94 });
+    const groundMaterial = new THREE.MeshStandardMaterial({ color: 0xb5bab0, roughness: 0.86 });
     const ground = new THREE.Mesh(new THREE.BoxGeometry(40, 0.2, 40), groundMaterial);
     ground.position.y = -2.06;
     ground.receiveShadow = true;
     this.scene.add(ground);
     const wall = new THREE.Mesh(new THREE.BoxGeometry(40, 20, 0.4),
-      new THREE.MeshStandardMaterial({ color: 0x304a47, roughness: 1 }));
+      new THREE.MeshStandardMaterial({ color: 0x77857e, roughness: 1 }));
     wall.position.set(0, 7, -9);
     this.scene.add(wall);
   }
@@ -128,9 +150,7 @@ export class AquariumScene {
       color: 0xc7b08d, roughness: 1,
       map: sandTexture, bumpMap: sandTexture, bumpScale: 0.028
     });
-    const glass = new THREE.MeshPhysicalMaterial({ color: 0xbcece6, side: THREE.DoubleSide,
-      transparent: true, opacity: 0.12, depthWrite: false, roughness: 0.05,
-      metalness: 0.05, clearcoat: 0.9, clearcoatRoughness: 0.1, ior: 1.33 });
+    const glass = this.glassMaterial;
     const add = (target: THREE.Group, w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
       mesh.position.set(x, y, z);
@@ -158,8 +178,9 @@ export class AquariumScene {
       evening: [0x101c29, 0x456f9b, 0x7eabcb],
       marine: [0x10304a, 0x2e92b8, 0x75d7e5]
     }[design.mood];
-    this.scene.background = new THREE.Color(mood[0]);
-    if (this.scene.fog instanceof THREE.FogExp2) this.scene.fog.color.setHex(mood[0]);
+    // Architectural studio stays neutral; underwater mood affects the aquarium itself.
+    this.scene.background = new THREE.Color(0x73837e);
+    if (this.scene.fog instanceof THREE.FogExp2) this.scene.fog.color.setHex(0x73837e);
     this.waterMaterial.color.setHex(mood[1]);
     this.accentLight.color.setHex(mood[2]);
     this.accentLight.intensity = design.light / 4;
@@ -190,7 +211,7 @@ export class AquariumScene {
    * Built only when structure/material options change; object dragging does not regenerate meshes.
    */
   private buildFurniture(d: AquariumDesign): void {
-    const key=[d.structure.family,d.structure.canopy,d.options.finish,d.options.standType].join(":");
+    const key=[d.structure.family,d.structure.canopy,d.options.finish,d.options.standType,this.quality].join(":");
     if(key===this.furnitureKey)return;
     this.furnitureKey=key;
     for(const child of [...this.stand.children]) {
@@ -199,12 +220,8 @@ export class AquariumScene {
     for(const child of [...this.canopy.children]) {
       this.canopy.remove(child);disposeTree(child);
     }
-    const finishes:Record<AquariumDesign["options"]["finish"],number>={
-      black:0x26302e,oak:0xb19776,walnut:0x634939,
-      ivory:0xe5e0d2,marble:0xd9d1c0,graphite:0x333a3d
-    };
-    const face=new THREE.MeshStandardMaterial({color:finishes[d.options.finish],roughness: d.options.finish==="marble"?.35:.67,metalness:.025});
-    const side=new THREE.MeshStandardMaterial({color:finishes[d.options.finish],roughness:.79,metalness:.02});
+    const face=makeFinishMaterial(d.options.finish,this.quality,"front");
+    const side=makeFinishMaterial(d.options.finish,this.quality,"body");
     const trim=new THREE.MeshStandardMaterial({color:0x263335,roughness:.31,metalness:.52});
     const detail=new THREE.MeshStandardMaterial({color:d.options.finish==="ivory"?0xa99d83:0x9c9e92,roughness:.48,metalness:.40});
     const slab=(parent:THREE.Group,w:number,h:number,depth:number,x:number,y:number,z:number,mat:THREE.Material)=>{
@@ -242,7 +259,7 @@ export class AquariumScene {
       if(family==="integrated"){
         // Behind the tank is a conceptual feature wall, with a floating TV panel
         // rather than an actual electrical or cabinetry installation plan.
-        const wood=new THREE.MeshStandardMaterial({color:d.options.finish==="walnut"?0x795b48:0x9d8063,roughness:.86});
+        const wood=makeFinishMaterial(d.options.finish==="walnut"?"walnut":"oak",this.quality,"body");
         const shadow=new THREE.MeshStandardMaterial({color:0x121f23,roughness:.24,metalness:.16});
         slab(this.stand,5.10,7.0,.16,0,2.15,-1.42,wood);
         for(let i=0;i<17;i++)
@@ -389,11 +406,33 @@ export class AquariumScene {
   }
 
   setQuality(quality: RenderQuality): void {
-    this.quality = quality;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,
-      quality === "high" ? 1.7 : 1.13));
-    this.renderer.shadowMap.enabled = quality === "high";
+    this.quality=quality;
+    const profile=renderProfile(quality);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,profile.pixelRatioCap));
+    this.renderer.shadowMap.enabled=quality==="high";
+    this.keyLight.castShadow=quality==="high";
+    this.keyLight.shadow.mapSize.set(profile.shadowResolution,profile.shadowResolution);
+    this.keyLight.shadow.map?.dispose();
+    this.keyLight.shadow.map=null;
+    this.glassMaterial.transmission=profile.transmission;
+    this.glassMaterial.opacity=profile.glassOpacity;
+    this.glassMaterial.roughness=profile.glassRoughness;
+    this.glassMaterial.needsUpdate=true;
+    if(profile.reflectionEnv){
+      if(!this.reflectionTarget){
+        try{
+          const generator=new THREE.PMREMGenerator(this.renderer);
+          const room=new RoomEnvironment();
+          try { this.reflectionTarget=generator.fromScene(room,.04); }
+          finally {room.dispose();generator.dispose();}
+        }catch(error){ console.warn("Optional studio reflections unavailable",error); }
+      }
+      this.scene.environment=this.reflectionTarget?.texture??null;
+      this.scene.environmentIntensity=.66;
+    }else this.scene.environment=null;
+    if(this.pebbles)this.pebbles.count=profile.pebbles;
     this.atmosphere.setQuality(quality);
+    if(this.current && this.furnitureKey)this.buildFurniture(this.current);
     this.resizeCanvas();
   }
 
@@ -443,6 +482,8 @@ export class AquariumScene {
     mesh.castShadow = false;
     mesh.receiveShadow = true;
     this.tank.add(mesh);
+    this.pebbles=mesh;
+    mesh.count=renderProfile(this.quality).pebbles;
   }
 
   setCamera(view: "front" | "top" | "orbit"): void {
@@ -511,6 +552,8 @@ export class AquariumScene {
     this.orbit.dispose();
     this.atmosphere.dispose();
     disposeTree(this.scene);
+    this.reflectionTarget?.dispose();
+    this.reflectionTarget=null;
     this.ownedTextures.forEach(texture => texture.dispose());
     this.renderer.dispose();
     this.renderer.domElement.remove();

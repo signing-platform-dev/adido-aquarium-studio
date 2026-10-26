@@ -172,9 +172,10 @@ export class AquariumAtmosphere {
 
   setQuality(q: RenderQuality):void{
     const high=q==="high";
-    this.caustics.uniforms.uPower.value=high?.61:.27;
-    this.ripples.uniforms.uAmp.value=high?.03:.012;
-    (this.motes.material as THREE.ShaderMaterial).uniforms.uAlpha.value=high?.77:.34;
+    this.caustics.uniforms.uPower.value=high?.37:.19;
+    this.ripples.uniforms.uAmp.value=high?.026:.009;
+    (this.motes.material as THREE.ShaderMaterial).uniforms.uAlpha.value=high?.67:.25;
+    this.motes.geometry.setDrawRange(0,high?120:55);
     this.beams.forEach((b,i)=>{b.visible=high||i===0;(b.material as THREE.MeshBasicMaterial).opacity=high?[.09,.068,.052][i]:.035});
   }
   setMood(mood:"natural"|"evening"|"marine", light:number):void{
