@@ -158,6 +158,8 @@ export class RoomPlanner {
     const summary=this.el<HTMLDivElement>("aiSummary");
     const observed=describeFindings(this.detections);
     const counts=this.detections.length;
+    const heading=this.el<HTMLDivElement>("roomCandidates").previousElementSibling;
+    if(heading)heading.textContent=counts?"Object-aware visual compositions":"Generic visual compositions · no furniture recognised";
     summary.replaceChildren();
     const b=document.createElement("b");b.textContent=counts+" detected object"+(counts===1?"":"s")+" · "+backend.toUpperCase()+" inference · "+(runtimeMs/1000).toFixed(1)+"s";
     const p=document.createElement("p");
@@ -210,7 +212,7 @@ export class RoomPlanner {
         this.drawOverlay();
         this.showFindings(result.backend,result.runtimeMs);
         this.reportReady=true;
-        this.status("Real on-device neural inference complete. "+this.detections.length+" objects recognised. Review the suggested composition and safety limits.","success");
+        this.status(this.detections.length>0?"Neural inference complete: "+this.detections.length+" detected objects. Inspect confidence and review candidate placements.":"Neural inference completed but recognised no supported furniture. Suggested locations are generic, NOT verified as clear or safe.","success");
       }catch(error){
         console.error("Local vision failed",error);
         this.status("AI could not run on this device or connection. Your photo was not uploaded. You can still drag the mock-up manually.","error");
