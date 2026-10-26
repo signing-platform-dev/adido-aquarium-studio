@@ -76,7 +76,7 @@ export async function handle5BAdmin(request,env,identity,deps){
         return fail("A manufacturer-approved quotation in review is required",422);
       const {channel,reference}=validateDispatch(input);
       const preparedQuote=publicQuotePayload(row.quote_json);
-      if(!preparedQuote.validUntil||!/^\\d{4}-\\d{2}-\\d{2}$/.test(preparedQuote.validUntil)||
+      if(!preparedQuote.validUntil||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(preparedQuote.validUntil)||
          Date.parse(preparedQuote.validUntil+"T23:59:59Z")<Date.now())
         return fail("Manufacturer quotation expired; prepare a new approved quotation before delivery",410);
       const digest=await hash(row.quote_json),stamp=now();
