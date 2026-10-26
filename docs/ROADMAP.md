@@ -72,15 +72,22 @@ Status: **IMPLEMENTED AND DEMO VALIDATED (2026-10-26); neural output evaluation 
 Stage 4A preview: https://adido-aquarium-stage4a-preview.adidogroup.workers.dev/
 
 ### Stage 4B — Monocular depth model + spatial intelligence
-Status: **NEXT STAGE — NOT STARTED**. This is what the next user "Continue" means.
+Status: **DUAL-MODEL WORKING PREVIEW DELIVERED; end-to-end inference tested 2026-10-26.** More real-room annotation, quantitative benchmarking and hardware testing remain pending.
 
-- [ ] Integrate a verified pretrained depth-estimation model (Depth Anything V2 Small / Transformers.js) with opt-in heavy download and WASM/WebGPU fallback.
-- [ ] Show **relative** depth visualisation and fuse it with furniture bounding boxes. No single-camera absolute measurements.
-- [ ] Explain data uncertainty and camera-specific blind spots rather than presenting fabricated certainty.
-- [ ] Implement benchmarking across room photographs with error audits, confidence calibration and on-device performance evaluation.
-- [ ] Consider future multi-frame room scan / true anchored AR only with supported sensors and user consent.
+- [x] Integrate the real pretrained Depth Anything V2 Small model using Transformers.js v3.8.1 and quantised ONNX weights.
+- [x] Explicit opt-in to model download, lazy-loading, WebGPU preference with CPU/WASM fallback (WASM path verified in browser).
+- [x] Stream public ONNX model weights through a restricted Cloudflare Worker allowlist (no image uploads).
+- [x] Relative depth visualisation, robust percentile normalization, invalid/constant-map checks, photo/depth switch.
+- [x] Conservative feature fusion with COCO-SSD bounding boxes and explainable image-relative candidate rankings.
+- [x] Export a photo-free analysis report (still spatially sensitive), no fictitious confidence/calibrated safety claim.
+- [x] Typed unit tests for normalization, depth coherence, evaluation metrics and failure cases; GitHub CI checks.
+- [x] Verified **actual Depth Anything V2 inference** on browser WASM: 11.4 sec for a generated test scene, 25.1 sec for a public real-room photo (browser smoke-test observations, not device benchmarks).
+- [x] On the real-room photo, COCO-SSD detected one chair, and the dual-model pipeline generated three depth-informed image-composition suggestions.
+- [ ] Benchmark on consented, labelled real interiors, especially Ghanaian living rooms and built-in aquarium settings.
+- [ ] Verify WebGPU specifically and memory / thermal / mobile-data behavior on physical Android devices.
+- [ ] Investigate true metric room capture and depth calibration only with additional references/camera information; DO NOT promise real fit from a single photo.
 
-See [AI technical specification and truthful portfolio wording](AI_ROOM_PLANNING_STAGE4.md).
+**[Stage 4B preview](https://adido-aquarium-stage4b-preview.adidogroup.workers.dev/)**. See [Stage 4B architecture and truthful limitations](AI_STAGE4B.md). On the next **“Continue”**, move to **Stage 5 — Adido commerce and commission workflows**, while keeping Stage 2 visual polish, Stage 4B real-world evaluation and manufacturer-specific constraints open as separate quality tasks.
 
 ## Stage 5 — Adido Group commerce and launch
 Status: **NOT STARTED**.
