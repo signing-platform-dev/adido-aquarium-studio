@@ -36,7 +36,10 @@ export function validatePaymentProof(x){
  if(!id(x.ticket)||reference.length<8||proof.length<8||
    !PAYMENT_KINDS.includes(x.kind)||!minor(x.amountMinor))
    throw Error("Valid ticket, evidence reference, event kind and positive GHS amount required");
- if(x.kind==="refund"&&!id(x.originalEvent))throw Error("Refund must reference its original receipt event");
+ // Receipt IDs are crypto.randomUUID() (lowercase hex), not uppercase catalogue references.
+ if(x.kind==="refund"&&!(typeof x.originalEvent==="string"&&
+   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x.originalEvent)))
+   throw Error("Refund must reference its original UUID receipt event");
  if(x.kind==="receipt"&&x.originalEvent!=null&&x.originalEvent!=="")
    throw Error("Ordinary receipts cannot be attached to another event");
  return {ticket:x.ticket,reference,proof,kind:x.kind,
