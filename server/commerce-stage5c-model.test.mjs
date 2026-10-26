@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   validateAgreement,validDay,validateManufacturerAgreement,validatePaymentProof,
-  verifyPaymentEvidence,calcCommission,ledgerDelta,ledgerPosition,
+  verifyPaymentEvidence,calcCommission,ledgerDelta,refundCommissionDelta,ledgerPosition,
   contractActiveAt,validatePayout
 } from "./commerce-stage5c-model.mjs";
 
@@ -64,4 +64,14 @@ test("reconciliation shows pending balance and a post-refund deficit rather than
     [{commission_minor:15000},{commission_minor:-11000}],[{amount_minor:9000}]);
   assert.deepEqual(position,{earnedMinor:4000,paidMinor:9000,balanceMinor:-5000,deficitMinor:5000});
   assert.throws(()=>ledgerPosition([{commission_minor:1.5}],[]),/Invalid commission/);
+});
+
+test("split refunds reverse the whole original commission without rounded leakage",()=>{
+  const original=calcCommission(150,50); // 0.75 pesewa rounded to 1
+  const first=refundCommissionDelta(0,75,150,50);
+  const second=refundCommissionDelta(75,75,150,50);
+  assert.equal(original,1);
+  assert.equal(first+second,-original);
+  assert.equal(refundCommissionDelta(0,1000,1000,1000),-100);
+  assert.throws(()=>refundCommissionDelta(800,300,1000,1000),/exceeds/);
 });
