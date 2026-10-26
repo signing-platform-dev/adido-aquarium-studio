@@ -11,14 +11,20 @@ if (!app) throw new Error("Missing #app mount");
 app.innerHTML = `
 <header class="site-bar">
   <a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/aquariums">Collection</a><span class="studio-status">STAGE 3 / PRO DESIGN TOOLS</span></nav>
+  <nav aria-label="Studio navigation"><a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/aquariums">Collection</a><span class="studio-status">STAGE 4A / AI ROOM PLANNING</span></nav>
 </header>
 <main>
   <div class="intro">
     <div><span class="eyebrow">The next generation of aquarium design</span>
     <h1>Shape a world.<br><em>Make it yours.</em></h1>
     <p>Design in three dimensions. Explore the light on the glass, fine water movement, aquatic plants and natural materials while making the aquarium your own.</p></div>
-    <span class="intro-meta">Stage 3 professional configurator · All materials and equipment choices remain conceptual until manufacturer approval</span>
+    <span class="intro-meta">Stage 4A · Real private on-device neural vision and object-aware room placement · Manufacturer verification still required</span>
+  </div>
+  <div class="ai-entrance">
+    <div><span class="eyebrow">New · AI-assisted room planning</span>
+      <strong>See your design in your own space.</strong>
+      <p>Upload a room photograph and run a genuine trained object detector. Explore object-aware placement suggestions before requesting a manufacturer review.</p></div>
+    <button id="openRoomPlanner" class="primary" type="button">Try AI Room Planner</button>
   </div>
   <div class="workspace">
     <aside class="panel library" aria-label="3D design components">
@@ -103,6 +109,7 @@ app.innerHTML = `
       </section>
     </aside>
   </div>
+  <section class="room-planner" id="roomPlannerArea" aria-label="AI assisted aquarium room placement" hidden></section>
   <div class="footer-actions">
     <div class="left-actions">
       <button class="subtle" id="preset">Try a starter layout</button>
@@ -112,7 +119,7 @@ app.innerHTML = `
     </div>
     <div class="right-actions"><button class="subtle" id="save">Save on this device</button><button class="primary" id="briefButton">Prepare a design brief</button></div>
   </div>
-  <p class="disclaimer">This design studio is an experimental Stage 3 professional configurator and cannot be used to certify glass strength, fish welfare, manufacturing availability or final prices.</p>
+  <p class="disclaimer">This design studio is an experimental Stage 4A room-planning system and cannot be used to certify glass strength, fish welfare, manufacturing availability or final prices.</p>
 </main>
 <div class="modal-back" id="modalBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -570,5 +577,27 @@ function stage3Setup():void{
   });
 }
 
-window.addEventListener("pagehide", () => editor?.dispose(), { once: true });
+let roomPlanner: import("./ai/RoomPlanner").RoomPlanner | null = null;
+$<HTMLButtonElement>("openRoomPlanner").addEventListener("click",async()=>{
+  const mount=$<HTMLElement>("roomPlannerArea");
+  mount.hidden=false;
+  mount.scrollIntoView({behavior:"smooth",block:"start"});
+  if(roomPlanner)return;
+  const button=$<HTMLButtonElement>("openRoomPlanner");
+  button.disabled=true;
+  button.textContent="Opening room planner…";
+  try{
+    const {RoomPlanner}=await import("./ai/RoomPlanner");
+    roomPlanner=new RoomPlanner(mount,{
+      captureDesign:()=>{try{return editor?.snapshotPng()??null}catch{return null}},
+      aspectRatio:()=>design.widthCm/design.heightCm
+    });
+    button.textContent="Open AI Room Planner";
+  }catch(error){
+    console.error("Room planner failed to load",error);
+    mount.textContent="Could not open the AI planner on this device. The 3D aquarium editor is still available.";
+    button.textContent="Retry AI Room Planner";
+  }finally{button.disabled=false}
+});
+window.addEventListener("pagehide", () => {roomPlanner?.dispose();editor?.dispose()}, { once: true });
 stage3Setup(); renderLibrary(); render();
