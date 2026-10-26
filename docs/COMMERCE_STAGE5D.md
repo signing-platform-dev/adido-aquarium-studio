@@ -1,6 +1,6 @@
 # AQUAFORM Stage 5D — Operations & Manual Communication Control
 
-**2026-10-26.** Source implementation and isolated Cloudflare **database schema** verification. There is **no public website deployment** of Stages V1–V4 or commerce 5B–5D, no automatic customer messages, and no intake/finance operations enabled.
+**2026-10-26.** Source implementation, isolated Cloudflare **database schema** verification and private Worker source deployment (**all release flags disabled; no public endpoint**). There is **no public website deployment** of Stages V1–V4 or commerce 5B–5D, no automatic customer messages, and no intake/finance operations enabled.
 
 ## Delivered in GitHub
 
@@ -45,7 +45,7 @@ The **existing non-public** `aquaform-commerce-staging` Cloudflare D1 database w
 
 All expected tables were confirmed present. A test used only a **synthetic** enquiry, one unsent communication record, an internal task and audit reference; read-back confirmed each and cleanup removed all test records. The subsequent query showed **zero enquiries, communications, tasks and ledger entries**. No real manufacturer rates, customer data, financial accounts or contact credentials were inserted.
 
-**Critically:** applying an empty, migration-only D1 schema does **not** verify a publicly working commerce backend. The staging Worker is still inaccessible from the internet: `workers.dev` and preview URLs disabled, no public route, and business/customer-intake flags off. It has **not** been redeployed with 5B–5D code; no customer-facing network integration or actual Access/Turnstile user account has been configured.
+**Critically:** A non-public commerce Worker has now been redeployed from source commit `ce68840a3d815b881b08b1a7a03c01b28709586a` with the 5B, 5C and 5D module set, a staging-only D1 binding and **all five commercial/operational release flags explicitly set to `false`**. Cloudflare reports `workers.dev` and preview URLs **disabled**, and there is no public route. Neither this code deployment nor the schema smoke test proves working end-user commerce: there are no real Cloudflare Access identities, Turnstile secrets or authorised staff accounts and no actual HTTPS staging endpoint to exercise the integrated Worker. The last customer-visible aquarium preview is still Stage 4B.
 
 ## Test coverage
 

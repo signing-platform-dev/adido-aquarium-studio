@@ -35,3 +35,6 @@
 
 ## Later schema update, 26 October 2026 (Stage 5D)
 The 0002 manufacturer-order, 0003 commission and 0004 operations migrations have now all been successfully applied **only** to the same inaccessible staging D1 database. Schema presence was verified. A synthetic customer enquiry, communication draft, follow-up task and audit record were created, read and deleted, leaving zero enquiries, communications, tasks or commission-ledger rows. This update does not make the Worker public or test live Access identities. See [Stage 5D report](COMMERCE_STAGE5D.md).
+
+## Private application-code refresh after Stage 5D, 26 October 2026
+The same locked-down `aquaform-commerce-staging` Worker was refreshed with the current 5B, 5C and 5D module tree, from source commit `ce68840a3d815b881b08b1a7a03c01b28709586a`. Deployment reported HTTP 200, Cloudflare Workers settings confirm `DB` points only to staging D1 and every release flag (`ENABLE_REQUEST_INTAKE`, `BUSINESS_APPROVED`, `ENABLE_CUSTOMER_QUOTE_PORTAL`, `ENABLE_COMMISSION_OPERATIONS`, `ENABLE_OPERATIONS_WRITES`) remains **false**. workers.dev and preview URLs remain disabled; this is **not public activation**. Code deployment is not a substitute for signed Access/Turnstile users or real API end-to-end tests.
