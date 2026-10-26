@@ -181,3 +181,43 @@ font-weight:800;gap:15px;margin-top:21px;color:#406a52}
 .room-photo{max-height:500px}.room-hint{font-size:9px;left:7px;bottom:7px;max-width:210px}
 .tank-projection{border-width:2px}.tank-projection>span{font-size:7px;padding:4px 2px}
 .room-toolbar{gap:7px}.upload-intro h3{font-size:40px}.upload-intro .room-glyph{width:61px;height:61px;font-size:43px}}
+
+/* Stage 4B — genuine monocular depth estimation and evidence-rich analysis */
+.room-depth{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:2;pointer-events:none;opacity:.89}
+.room-depth[hidden],.depth-results[hidden]{display:none!important}
+.depth-lab{margin:23px 0 24px;padding:22px 17px;border:1px solid #b8d5c4;
+  border-radius:13px;background:linear-gradient(160deg,#edf5ed,#f7faf4)}
+.depth-lab .eyebrow{font-size:10px;letter-spacing:.08em;color:#478369}
+.depth-lab h4{font:500 35px/.97 "Cormorant Garamond",Georgia,serif;
+  color:#174c3d;margin:13px 0 11px}
+.depth-lab>p{font-size:11px;line-height:1.85;color:#657e6c;margin:0 0 15px}
+.depth-opt{display:flex;gap:9px;align-items:flex-start;line-height:1.6;
+  color:#315d4c;font-size:11px;font-weight:800;cursor:pointer;
+  padding:13px;border:1px solid #c9ddcf;border-radius:10px;background:#fff;margin:13px 0}
+.depth-opt input{accent-color:#1d6c50;flex:0 0 auto;width:18px;height:18px}
+.depth-backend{display:grid;gap:7px;font-size:11px;font-weight:800;color:#426a53;margin:13px 0}
+.depth-backend select{font:inherit;background:#fff;border:1px solid #bed5c6;border-radius:10px;
+  padding:12px;color:#174737;min-height:46px;max-width:100%;cursor:pointer}
+.depth-lab button.primary{width:100%;min-height:51px}
+.depth-status{font-size:11px;line-height:1.78;color:#416953;padding:12px;margin-top:13px;
+  background:#e2eee3;border-radius:9px}
+.depth-status[data-kind=error]{background:#ffefe8;color:#92513d}
+.depth-status[data-kind=success]{background:#d6ebdf;color:#215f45}
+.depth-results{background:#fff;border:1px solid #d4e5d8;border-radius:11px;
+  margin-top:14px;padding:14px;display:grid;gap:10px}
+.depth-results p{font-size:11px;line-height:1.7;color:#647e6c;margin:0}
+.depth-views{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.depth-view{padding:11px 9px;font-size:11px;font-weight:800;color:#3f7357;
+  border:1px solid #b9d1bf;background:#f6faf5;border-radius:9px;min-height:44px}
+.depth-view.active{color:#f1f8f3;background:#205940;border-color:#205940}
+.depth-legend{display:flex;gap:8px;align-items:center;font-size:9px;
+  font-weight:800;color:#577464;justify-content:space-between}
+.depth-legend-strip{flex:1;min-width:35px;height:10px;border-radius:9px;
+  background:linear-gradient(90deg,#182e59,#36a49d,#eee16f)}
+.depth-warning{font-size:11px!important;color:#876d46!important}
+.depth-results button.subtle{font-size:10px;min-height:43px;white-space:normal;padding:9px}
+@media(max-width:780px){
+  .depth-lab{padding:19px 15px}
+  .depth-lab h4{font-size:36px}
+  .depth-opt,.depth-results p{font-size:12px}
+}
