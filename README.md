@@ -4,9 +4,21 @@ A premium, interactive **3D aquarium design configurator** for AQUAFORM, an Adid
 
 ## Status
 
-**Stages 1–4B, Visual V1–V4 and commercial stages 5A–5D source delivered (2026-10-26); commerce is NOT publicly deployed or accepting customer data.** Two real pretrained vision models were confirmed in browser. **Production-readiness engineering QA advanced (2026-10-26): 93 automated tests passed, including a restored, full 5A–5D real-SQL simulated Access/Turnstile flow.** Private staging Worker was refreshed from a verified commit and all customer, finance and messaging flags remain off. Next: a visual-only preview and verified mobile/security/permissions review; no live commerce has been activated. Stage 5A now has a non-public Cloudflare D1 + Worker staging deployment and local SQL integration tests; public/customer-facing release remains blocked by privacy, Access and manufacturer approval. Procedural materials are not photo-accurate approved manufacturer finishes. Stage 5B remains non-production, pending integration QA. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
+**Stages 1–4B, Visual V1–V4 and commercial stages 5A–5D source delivered (2026-10-26); commerce is NOT publicly deployed or accepting customer data.** Two real pretrained vision models were confirmed in browser. **Production-readiness engineering QA advanced (2026-10-26): 93 automated tests passed, including a restored, full 5A–5D real-SQL simulated Access/Turnstile flow.** Private staging Worker was refreshed from a verified commit and all customer, finance and messaging flags remain off. **The dedicated visual-only V4 preview is now live.** Headless browser checks confirmed home, collection, 3D canvas and room planner in mobile/desktop emulation; actual phones, security permissions and media rights remain pending. No commerce was activated. Stage 5A now has a non-public Cloudflare D1 + Worker staging deployment and local SQL integration tests; public/customer-facing release remains blocked by privacy, Access and manufacturer approval. Procedural materials are not photo-accurate approved manufacturer finishes. Stage 5B remains non-production, pending integration QA. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
 
-## Deployed preview (Stage 4B; Stage 5A is source-only for now)
+## LIVE DESIGN REVIEW — Visual V4 (no transactions or private portfolio photos)
+
+**New independent visual preview:** https://aquaform-visual-v4-review.adidogroup.workers.dev/
+
+**Collection:** https://aquaform-visual-v4-review.adidogroup.workers.dev/collection/
+
+**Interactive 3D editor:** https://aquaform-visual-v4-review.adidogroup.workers.dev/#designWorkspace
+
+**Opt-in room planner:** https://aquaform-visual-v4-review.adidogroup.workers.dev/#roomPlannerArea
+
+This deliberately unindexed but publicly accessible preview contains only conceptual products and editorial visual references. It has **no D1 binding and no functional /api/commerce or /staff routes**. No purchases or customer personal-data collection. The original Stage 4B preview remains intact. See [deploy and viewport QA report](docs/VISUAL_PREVIEW_RELEASE.md). The default Balanced aquarium scene is functional but still stylised, not photographic manufacturer-approved product imagery.
+
+## Previous deployed preview — Stage 4B
 
 https://adido-aquarium-stage4b-preview.adidogroup.workers.dev/
 
