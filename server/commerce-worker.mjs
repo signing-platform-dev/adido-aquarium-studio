@@ -1,5 +1,5 @@
 import {validateRequest, calculateDraftQuote, assertTransition, clean} from "./commerce-model.mjs";
-import {STAFF_HTML_V5C as STAFF_HTML} from "./staff-page-stage5c.mjs";
+import {STAFF_HTML_V5D as STAFF_HTML} from "./staff-page-stage5d.mjs";
 import {handle5BAdmin,handle5BPublic} from "./commerce-stage5b.mjs";
 import {handle5CAdmin} from "./commerce-stage5c.mjs";
 import {handle5DAdmin} from "./commerce-stage5d.mjs";
