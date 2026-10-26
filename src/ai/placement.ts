@@ -96,7 +96,7 @@ export function roomCandidates(detections:readonly Detection[],imageAspect:numbe
       avoided:Array.from(new Set(avoided)),
       explanation:colliding.length?
         "This composition overlaps "+colliding.map(d=>d.label+" ("+Math.round(d.score*100)+"%)").join(", ")+"."
-        :"Few detected obstructions in this photographic region.",
+        :detections.length?"Few detected obstructions in this photographic region.":"No supported furniture was recognised. This is only a generic photographic placement idea.",
       caution
     };
   });
