@@ -11,14 +11,14 @@ if (!app) throw new Error("Missing #app mount");
 app.innerHTML = `
 <header class="site-bar">
   <a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/aquariums">Collection</a><span class="studio-status">STAGE 4B / DEPTH + VISION</span></nav>
+  <nav aria-label="Studio navigation"><a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/aquariums">Collection</a><span class="studio-status">STAGE 5A / 3D + AI + COMMERCE</span></nav>
 </header>
 <main>
   <div class="intro">
     <div><span class="eyebrow">The next generation of aquarium design</span>
     <h1>Shape a world.<br><em>Make it yours.</em></h1>
     <p>Design in three dimensions. Explore the light on the glass, fine water movement, aquatic plants and natural materials while making the aquarium your own.</p></div>
-    <span class="intro-meta">Stage 4B · Two real pretrained vision models, relative-depth maps and explainable object-aware placement · No metric size or safety claim</span>
+    <span class="intro-meta">Stage 5A · 3D design, dual-model room planning and secure-by-default manufacturer enquiry workflows</span>
   </div>
   <div class="ai-entrance">
     <div><span class="eyebrow">New · AI-assisted room planning</span>
@@ -119,7 +119,7 @@ app.innerHTML = `
     </div>
     <div class="right-actions"><button class="subtle" id="save">Save on this device</button><button class="primary" id="briefButton">Prepare a design brief</button></div>
   </div>
-  <p class="disclaimer">This design studio is an experimental Stage 4B dual-model AI room-planning system and cannot be used to certify glass strength, fish welfare, manufacturing availability or final prices.</p>
+  <p class="disclaimer">This Stage 5A studio is a design and experimental AI visualisation service. Enquiries are disabled until manufacturer and privacy approval. It cannot certify glass strength, fish welfare, availability, or final prices.</p>
 </main>
 <div class="modal-back" id="modalBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
