@@ -66,8 +66,24 @@ async function turnstile(token,request,env){
   return answer.success===true &&
     (!env.TURNSTILE_EXPECTED_HOSTNAME || answer.hostname===env.TURNSTILE_EXPECTED_HOSTNAME);
 }
-const accepting=(env)=>Boolean(env.DB&&env.ENABLE_REQUEST_INTAKE==="true"&&
-  env.TURNSTILE_SITEKEY&&env.TURNSTILE_SECRET&&env.TURNSTILE_EXPECTED_HOSTNAME&&env.PRIVACY_POLICY_URL);
+/** Customer PII collection must never be enabled by a single mistaken deploy flag.
+ * Validate the public origin and privacy URL as well as the configured business gate.
+ * Staging and preview bindings intentionally leave BUSINESS_APPROVED unset.
+ */
+export function intakeReady(env,requestUrl){
+  try{
+    if(!env.DB || env.ENABLE_REQUEST_INTAKE!=="true" || env.BUSINESS_APPROVED!=="true" ||
+       !env.TURNSTILE_SITEKEY || !env.TURNSTILE_SECRET ||
+       !env.TURNSTILE_EXPECTED_HOSTNAME || !env.PRIVACY_POLICY_URL ||
+       !env.PUBLIC_SITE_ORIGIN)return false;
+    const site=new URL(env.PUBLIC_SITE_ORIGIN),policy=new URL(env.PRIVACY_POLICY_URL);
+    if(site.protocol!=="https:" || site.username || site.password || site.pathname!=="/" ||
+       site.search || site.hash || policy.protocol!=="https:" ||
+       new URL(requestUrl).origin!==site.origin ||
+       env.TURNSTILE_EXPECTED_HOSTNAME!==site.hostname)return false;
+    return true;
+  }catch{return false}
+}
 function sameOrigin(request){
   const supplied=request.headers.get("origin");
   return supplied!==null && supplied===new URL(request.url).origin;
@@ -151,11 +167,12 @@ export default {
   async fetch(request,env){
     const path=new URL(request.url).pathname;
     if(path==="/api/commerce/config" && request.method==="GET")
-      return respond({acceptingRequests:accepting(env),sitekey:accepting(env)?env.TURNSTILE_SITEKEY:null,
-        privacyUrl:accepting(env)?env.PRIVACY_POLICY_URL:null,
-        message:accepting(env)?"Requests are reviewed by a human; no price or order is guaranteed.":"Online quotation requests are not yet open."});
+      return respond({acceptingRequests:intakeReady(env,request.url),
+        sitekey:intakeReady(env,request.url)?env.TURNSTILE_SITEKEY:null,
+        privacyUrl:intakeReady(env,request.url)?env.PRIVACY_POLICY_URL:null,
+        message:intakeReady(env,request.url)?"Requests are reviewed by a human; no price or order is guaranteed.":"Online quotation requests are not yet open."});
     if(path==="/api/commerce/requests" && request.method==="POST"){
-      if(!accepting(env))return fail("Online requests are not yet open",503);
+      if(!intakeReady(env,request.url))return fail("Online requests are not yet open",503);
       if(!sameOrigin(request))return fail("Cross-origin requests are not accepted",403);
       try{
         const input=await parseJSON(request);
