@@ -58,7 +58,19 @@ export function validateRequest(input) {
   if (input.consent !== true || input.consentVersion !== "commerce-2026-10-26")
     throw new Error("Explicit data-processing consent is required");
   if (!validateDesign(input.design)) throw new Error("Aquarium design is invalid");
-  const design=JSON.stringify(input.design);
+  // Persist only the versioned design fields the renderer understands.
+  // Rejecting unknown parts from storage prevents unexpected private room data
+  // from being smuggled into an otherwise valid design object.
+  const d=input.design;
+  const canonical={
+    version:d.version,
+    ...(d.version===3?{structure:{family:d.structure.family,canopy:d.structure.canopy}}:{}),
+    widthCm:d.widthCm,depthCm:d.depthCm,heightCm:d.heightCm,
+    light:d.light,mood:d.mood,
+    options:Object.fromEntries(Object.keys(OPTIONS).map(key=>[key,d.options[key]])),
+    placements:d.placements.map(p=>({id:p.id,assetId:p.assetId,x:p.x,z:p.z,rotationY:p.rotationY,scale:p.scale}))
+  };
+  const design=JSON.stringify(canonical);
   if (design.length>14500) throw new Error("Design exceeds the request size limit");
   return {name,email,phone,location,note,design};
 }

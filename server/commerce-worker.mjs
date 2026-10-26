@@ -46,13 +46,27 @@ export async function authorizeStaff(request,env){
   }catch{return null}
 }
 async function parseJSON(request,limit=17000){
-  const len=Number(request.headers.get("content-length")||0);
-  if(len>limit)throw new Error("Request body too large");
-  if(!String(request.headers.get("content-type")).toLowerCase().includes("application/json"))
+  if(!/^application\/json(?:\s*;|\s*$)/i.test(request.headers.get("content-type")||""))
     throw new Error("JSON request required");
-  const body=await request.text();
-  if(body.length>limit)throw new Error("Request body too large");
-  return JSON.parse(body);
+  const advertised=request.headers.get("content-length");
+  if(advertised && (!/^\d+$/.test(advertised)||Number(advertised)>limit))
+    throw new Error("Request body too large");
+  if(!request.body)throw new Error("JSON request required");
+  const reader=request.body.getReader(),parts=[];
+  let total=0;
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      total+=value.byteLength;
+      if(total>limit){await reader.cancel();throw new Error("Request body too large")}
+      parts.push(value);
+    }
+  }finally{reader.releaseLock()}
+  const joined=new Uint8Array(total);
+  let offset=0;
+  for(const part of parts){joined.set(part,offset);offset+=part.byteLength}
+  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(joined));
 }
 async function turnstile(token,request,env){
   if(!env.TURNSTILE_SECRET || typeof token!=="string"||token.length>2048)return false;
@@ -121,6 +135,7 @@ async function admin(request,env,path,identity){
     return respond({request:{...row,token_hash:undefined}});
   }
   if(request.method!=="POST")return fail("Unsupported method",405);
+  if(!sameOrigin(request))return fail("Cross-origin staff changes are not accepted",403);
   const input=await parseJSON(request,7000);
   if(!Number.isInteger(input.revision)||input.revision!==row.revision)return fail("Stale request. Refresh.",409);
 
