@@ -4,6 +4,7 @@ import { assetById } from "../catalog";
 import { clamp, type AquariumDesign, type Placement } from "../state/design";
 import { disposeTree, makeAssetMesh } from "./meshFactory";
 import { AquariumAtmosphere, type RenderQuality } from "./AquariumAtmosphere";
+import { snapPosition } from "../configurator/logic";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -18,6 +19,11 @@ export class AquariumScene {
   private readonly orbit: OrbitControls;
   private readonly tank = new THREE.Group();
   private readonly stand = new THREE.Group();
+  private readonly cabinet = new THREE.Group();
+  private readonly legMeshes: THREE.Mesh[] = [];
+  private readonly grid = new THREE.Group();
+  private gridVisible = false;
+  private readonly cabinetMaterial = new THREE.MeshStandardMaterial({color: 0x1b2c2c,roughness:.69,metalness:.05});
   private readonly objects = new THREE.Group();
   private readonly atmosphere = new AquariumAtmosphere();
   private readonly ownedTextures: THREE.Texture[] = [];
@@ -115,7 +121,8 @@ export class AquariumScene {
 
   private buildTank(): void {
     this.scene.add(this.tank, this.stand);
-    this.tank.add(this.objects);
+    this.tank.add(this.objects, this.grid);
+    this.stand.add(this.cabinet);
     const frame = new THREE.MeshStandardMaterial({ color: 0x16292b, roughness: 0.35, metalness: 0.48 });
     const sandTexture = this.makeSandTexture();
     const sand = new THREE.MeshStandardMaterial({
@@ -134,7 +141,13 @@ export class AquariumScene {
     };
     add(this.stand, 4.55, 0.2, 1.95, 0, -0.05, 0, frame);
     for (const x of [-2.08, 2.08]) for (const z of [-0.78, 0.78]) {
-      add(this.stand, 0.14, 0.74, 0.14, x, -0.45, z, frame);
+      this.legMeshes.push(add(this.stand, 0.14, 0.74, 0.14, x, -0.45, z, frame));
+    }
+    const cabinetBody = add(this.cabinet, 4.34, 0.79, 1.78, 0, -0.47, 0, this.cabinetMaterial);
+    cabinetBody.castShadow = true;
+    for (const x of [-1.06, 1.06]) {
+      add(this.cabinet, 2.06, .69, .05, x, -.47, .92, this.cabinetMaterial);
+      add(this.cabinet, .07, .21, .08, x + (x < 0 ? .86 : -.86), -.48, .974, frame);
     }
     add(this.tank, 4.44, 0.16, 1.86, 0, 0.20, 0, sand);
     this.addScatteredPebbles();
@@ -162,6 +175,10 @@ export class AquariumScene {
     this.accentLight.color.setHex(mood[2]);
     this.accentLight.intensity = design.light / 4;
     this.atmosphere.setMood(design.mood, design.light);
+    this.cabinet.visible = design.options.standType === "cabinet";
+    this.legMeshes.forEach(leg=>{leg.visible=!this.cabinet.visible});
+    this.cabinetMaterial.color.setHex({black:0x1c2928,oak:0xaa9074,walnut:0x584438}[design.options.finish]);
+    if (this.gridVisible) this.drawGrid();
     const wanted = new Set(design.placements.map(p => p.id));
     for (const [id, obj] of this.entities) {
       if (!wanted.has(id)) { this.objects.remove(obj); disposeTree(obj); this.entities.delete(id); }
@@ -240,7 +257,9 @@ export class AquariumScene {
     if (!model || !previous) return;
     const x = clamp(model.position.x / 1.8, -1, 1);
     const z = clamp(model.position.z / 0.69, -1, 1);
-    if (Math.abs(previous.x - x) > 0.001 || Math.abs(previous.z - z) > 0.001) this.handlers.onMove(id, x, z);
+    const snapped = snapPosition(x, z, this.current);
+    if (Math.abs(previous.x - snapped.x) > 0.001 || Math.abs(previous.z - snapped.z) > 0.001) this.handlers.onMove(id, snapped.x, snapped.z);
+    else model.position.set(previous.x*1.8,model.position.y,previous.z*.69);
   };
 
   private resizeCanvas(): void {
@@ -252,6 +271,50 @@ export class AquariumScene {
     this.renderer.setSize(width, height, false);
   }
 
+
+
+  setGridVisible(visible: boolean):void {
+    this.gridVisible = visible;
+    this.grid.visible = visible;
+    if (visible) this.drawGrid();
+  }
+
+  private drawGrid(): void {
+    for (const child of [...this.grid.children]) {
+      this.grid.remove(child);
+      if (child instanceof THREE.LineSegments) {
+        child.geometry.dispose();
+        (child.material as THREE.Material).dispose();
+      }
+    }
+    const d=this.current;
+    const xStep=4.4*10/d.widthCm;
+    const zStep=1.82*10/d.depthCm;
+    const vertices:number[]=[];
+    for (let x=0; x<=2.2+.0001; x+=xStep) {
+      for (const sign of x===0?[1]:[-1,1]) {
+        const a=sign*x;
+        if(a< -2.17||a>2.17)continue;
+        vertices.push(a,.306,-.89,a,.306,.89);
+      }
+    }
+    for (let z=0; z<=.91+.0001; z+=zStep) {
+      for(const sign of z===0?[1]:[-1,1]){
+        const a=sign*z;
+        if(a<-.89||a>.89)continue;
+        vertices.push(-2.16,.306,a,2.16,.306,a);
+      }
+    }
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+    const material=new THREE.LineBasicMaterial({
+      color:0xddf3e3,transparent:true,opacity:.28,depthWrite:false
+    });
+    const lines=new THREE.LineSegments(geometry,material);
+    lines.renderOrder=9;
+    this.grid.add(lines);
+    this.grid.visible=this.gridVisible;
+  }
 
   setQuality(quality: RenderQuality): void {
     this.quality = quality;
