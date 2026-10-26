@@ -92,7 +92,9 @@ export function intakeReady(env,requestUrl){
     if(!env.DB || env.ENABLE_REQUEST_INTAKE!=="true" || env.BUSINESS_APPROVED!=="true" ||
        !env.TURNSTILE_SITEKEY || !env.TURNSTILE_SECRET ||
        !env.TURNSTILE_EXPECTED_HOSTNAME || !env.PRIVACY_POLICY_URL ||
-       !env.PUBLIC_SITE_ORIGIN)return false;
+       !env.PUBLIC_SITE_ORIGIN||!env.PUBLIC_RATE_LIMITER||
+       typeof env.PUBLIC_RATE_LIMITER.limit!=="function"||
+       typeof env.RATE_LIMIT_SALT!=="string"||env.RATE_LIMIT_SALT.length<16)return false;
     const site=new URL(env.PUBLIC_SITE_ORIGIN),policy=new URL(env.PRIVACY_POLICY_URL);
     if(site.protocol!=="https:" || site.username || site.password || site.pathname!=="/" ||
        site.search || site.hash || policy.protocol!=="https:" ||
@@ -104,6 +106,25 @@ export function intakeReady(env,requestUrl){
 function sameOrigin(request){
   const supplied=request.headers.get("origin");
   return supplied!==null && supplied===new URL(request.url).origin;
+}
+/** Fail closed: Cloudflare Rate Limiting binding, salted network actor, no raw IP in DB.
+ * The binding is location-local and approximate; external WAF controls still required.
+ * No public tracking/quote/intake feature is enabled when binding or salt is absent.
+ */
+async function publicLimit(request,env,action){
+  const limiter=env.PUBLIC_RATE_LIMITER;
+  const ip=request.headers.get("CF-Connecting-IP");
+  if(!limiter||typeof limiter.limit!=="function"||!ip||
+     typeof env.RATE_LIMIT_SALT!=="string"||env.RATE_LIMIT_SALT.length<16)
+    return fail("Public customer service is not yet configured",503);
+  const key=await sha256(env.RATE_LIMIT_SALT+":"+ip+":"+action);
+  try{
+    const result=await limiter.limit({key:action+":"+key});
+    return result?.success===true?null:
+      fail("Too many requests. Please try again later.",429);
+  }catch{
+    return fail("Public customer service temporarily unavailable",503);
+  }
 }
 async function event(db,ticket,actor,action,details=""){
   await db.prepare("INSERT INTO audit_log(ticket,actor,action,details,created_at) VALUES(?,?,?,?,?)")
@@ -200,6 +221,8 @@ export default {
     if(path==="/api/commerce/requests" && request.method==="POST"){
       if(!intakeReady(env,request.url))return fail("Online requests are not yet open",503);
       if(!sameOrigin(request))return fail("Cross-origin requests are not accepted",403);
+      const limited=await publicLimit(request,env,"enquiry");
+      if(limited)return limited;
       try{
         const input=await parseJSON(request);
         if(!await turnstile(input.turnstileToken,request,env))return fail("Human verification failed; retry",403);
@@ -220,8 +243,11 @@ export default {
       }
     }
     if(path==="/api/commerce/track"&&request.method==="POST"){
-      if(!env.DB)return fail("Tracking unavailable",503);
+      if(!env.DB||env.BUSINESS_APPROVED!=="true"||env.ENABLE_CUSTOMER_TRACKING!=="true")
+        return fail("Tracking is not yet open",503);
       if(!sameOrigin(request))return fail("Cross-origin requests are not accepted",403);
+      const limited=await publicLimit(request,env,"tracking");
+      if(limited)return limited;
       try{
         const {ticket,secret}=await parseJSON(request,1200);
         if(!parts(ticket)||typeof secret!=="string"||! /^[0-9a-f]{64}$/.test(secret))return fail("Invalid tracking credentials",400);
@@ -233,6 +259,11 @@ export default {
       }catch{return fail("Invalid tracking request",400)}
     }
     if(path.startsWith("/api/commerce/customer/")){
+      if(env.BUSINESS_APPROVED!=="true"||env.ENABLE_CUSTOMER_QUOTE_PORTAL!=="true")
+        return fail("Customer quotation portal is not yet open",503);
+      if(!sameOrigin(request))return fail("Cross-origin requests are not accepted",403);
+      const limited=await publicLimit(request,env,"private-quote");
+      if(limited)return limited;
       const result=await handle5BPublic(request,env,{parseJSON,sameOrigin});
       if(result)return result;
       return fail("Unknown customer quote endpoint",404);
