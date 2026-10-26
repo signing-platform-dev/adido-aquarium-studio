@@ -119,7 +119,7 @@ app.innerHTML = `
     </div>
     <div class="right-actions"><button class="subtle" id="save">Save on this device</button><button class="primary" id="briefButton">Prepare a design brief</button></div>
   </div>
-  <p class="disclaimer">This design studio is an experimental Stage 4A room-planning system and cannot be used to certify glass strength, fish welfare, manufacturing availability or final prices.</p>
+  <p class="disclaimer">This design studio is an experimental Stage 4B dual-model AI room-planning system and cannot be used to certify glass strength, fish welfare, manufacturing availability or final prices.</p>
 </main>
 <div class="modal-back" id="modalBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
