@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS verified_payment_events (
  verified_by TEXT,
  verified_at TEXT,
  refund_version INTEGER NOT NULL DEFAULT 0,
+ last_refund_event TEXT,
  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','verified')),
  CHECK((kind='receipt' AND original_event IS NULL) OR (kind='refund' AND original_event IS NOT NULL))
 );
