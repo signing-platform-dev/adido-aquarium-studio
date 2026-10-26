@@ -27,11 +27,11 @@ describe("Visual V7 furniture detail fidelity without private supplier scans",()
     const low=makeFinishMaterial("walnut","balanced");
     expect(high.normalMap).not.toBeNull();
     expect(high.roughnessMap).not.toBeNull();
-    expect(high.normalMap?.image.width).toBe(256);
+    expect((high.normalMap?.image as {width:number}).width).toBe(256);
     expect(high.normalScale.x).toBeLessThan(.5);
     expect(low.normalMap).toBeNull();
     expect(low.roughnessMap).toBeNull();
-    expect(low.map?.image.width).toBe(128);
+    expect((low.map?.image as {width:number}).width).toBe(128);
     for(const m of [high,low]){
       m.map?.dispose();m.bumpMap?.dispose();m.normalMap?.dispose();
       m.roughnessMap?.dispose();m.dispose();
