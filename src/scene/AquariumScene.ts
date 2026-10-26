@@ -19,11 +19,11 @@ export class AquariumScene {
   private readonly orbit: OrbitControls;
   private readonly tank = new THREE.Group();
   private readonly stand = new THREE.Group();
-  private readonly cabinet = new THREE.Group();
-  private readonly legMeshes: THREE.Mesh[] = [];
+  private readonly canopy = new THREE.Group();
+  private furnitureKey = "";
+  private lastFamily: string | null = null;
   private readonly grid = new THREE.Group();
   private gridVisible = false;
-  private readonly cabinetMaterial = new THREE.MeshStandardMaterial({color: 0x1b2c2c,roughness:.69,metalness:.05});
   private readonly objects = new THREE.Group();
   private readonly atmosphere = new AquariumAtmosphere();
   private readonly ownedTextures: THREE.Texture[] = [];
@@ -110,7 +110,7 @@ export class AquariumScene {
     this.scene.add(this.accentLight);
     const groundMaterial = new THREE.MeshStandardMaterial({ color: 0x536d62, roughness: 0.94 });
     const ground = new THREE.Mesh(new THREE.BoxGeometry(40, 0.2, 40), groundMaterial);
-    ground.position.y = -0.43;
+    ground.position.y = -2.06;
     ground.receiveShadow = true;
     this.scene.add(ground);
     const wall = new THREE.Mesh(new THREE.BoxGeometry(40, 20, 0.4),
@@ -121,8 +121,7 @@ export class AquariumScene {
 
   private buildTank(): void {
     this.scene.add(this.tank, this.stand);
-    this.tank.add(this.objects, this.grid);
-    this.stand.add(this.cabinet);
+    this.tank.add(this.objects, this.grid, this.canopy);
     const frame = new THREE.MeshStandardMaterial({ color: 0x16292b, roughness: 0.35, metalness: 0.48 });
     const sandTexture = this.makeSandTexture();
     const sand = new THREE.MeshStandardMaterial({
@@ -139,16 +138,6 @@ export class AquariumScene {
       target.add(mesh);
       return mesh;
     };
-    add(this.stand, 4.55, 0.2, 1.95, 0, -0.05, 0, frame);
-    for (const x of [-2.08, 2.08]) for (const z of [-0.78, 0.78]) {
-      this.legMeshes.push(add(this.stand, 0.14, 0.74, 0.14, x, -0.45, z, frame));
-    }
-    const cabinetBody = add(this.cabinet, 4.34, 0.79, 1.78, 0, -0.47, 0, this.cabinetMaterial);
-    cabinetBody.castShadow = true;
-    for (const x of [-1.06, 1.06]) {
-      add(this.cabinet, 2.06, .69, .05, x, -.47, .92, this.cabinetMaterial);
-      add(this.cabinet, .07, .21, .08, x + (x < 0 ? .86 : -.86), -.48, .974, frame);
-    }
     add(this.tank, 4.44, 0.16, 1.86, 0, 0.20, 0, sand);
     this.addScatteredPebbles();
     add(this.tank, 4.45, 2.40, 1.86, 0, 1.34, 0, this.waterMaterial);
@@ -175,9 +164,7 @@ export class AquariumScene {
     this.accentLight.color.setHex(mood[2]);
     this.accentLight.intensity = design.light / 4;
     this.atmosphere.setMood(design.mood, design.light);
-    this.cabinet.visible = design.options.standType === "cabinet";
-    this.legMeshes.forEach(leg=>{leg.visible=!this.cabinet.visible});
-    this.cabinetMaterial.color.setHex({black:0x1c2928,oak:0xaa9074,walnut:0x584438}[design.options.finish]);
+    this.buildFurniture(design);
     if (this.gridVisible) this.drawGrid();
     const wanted = new Set(design.placements.map(p => p.id));
     for (const [id, obj] of this.entities) {
@@ -196,6 +183,91 @@ export class AquariumScene {
       model.scale.setScalar(p.scale * assetById[p.assetId].suggestedScale);
     }
     this.markSelection(this.selectedId);
+  }
+
+
+  /** Parametric architecture, not a structural plan or manufacturer-certified product.
+   * Built only when structure/material options change; object dragging does not regenerate meshes.
+   */
+  private buildFurniture(d: AquariumDesign): void {
+    const key=[d.structure.family,d.structure.canopy,d.options.finish,d.options.standType].join(":");
+    if(key===this.furnitureKey)return;
+    this.furnitureKey=key;
+    for(const child of [...this.stand.children]) {
+      this.stand.remove(child);disposeTree(child);
+    }
+    for(const child of [...this.canopy.children]) {
+      this.canopy.remove(child);disposeTree(child);
+    }
+    const finishes:Record<AquariumDesign["options"]["finish"],number>={
+      black:0x26302e,oak:0xb19776,walnut:0x634939,
+      ivory:0xe5e0d2,marble:0xd9d1c0,graphite:0x333a3d
+    };
+    const face=new THREE.MeshStandardMaterial({color:finishes[d.options.finish],roughness: d.options.finish==="marble"?.35:.67,metalness:.025});
+    const side=new THREE.MeshStandardMaterial({color:finishes[d.options.finish],roughness:.79,metalness:.02});
+    const trim=new THREE.MeshStandardMaterial({color:0x263335,roughness:.31,metalness:.52});
+    const detail=new THREE.MeshStandardMaterial({color:d.options.finish==="ivory"?0xa99d83:0x9c9e92,roughness:.48,metalness:.40});
+    const slab=(parent:THREE.Group,w:number,h:number,depth:number,x:number,y:number,z:number,mat:THREE.Material)=>{
+      const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,depth),mat);
+      mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;
+      parent.add(mesh);return mesh;
+    };
+    // A common horizontal aquarium support; no implied strength/load capacity.
+    slab(this.stand,4.58,.14,2.04,0,-.075,0,trim);
+    const isFrame=d.options.standType==="metal"&&d.structure.family!=="integrated";
+    if(isFrame){
+      for(const x of [-2.12,2.12])for(const z of [-.87,.87])
+        slab(this.stand,.105,1.82,.105,x,-1.05,z,trim);
+      for(const z of [-.87,.87])
+        slab(this.stand,4.35,.075,.095,0,-1.85,z,trim);
+    }else{
+      const family=d.structure.family;
+      slab(this.stand,4.52,1.70,1.91,0,-.99,0,side);
+      const sections=family==="compact"?2:family==="integrated"?4:3;
+      for(let i=0;i<sections;i++){
+        const unit=4.38/sections;
+        const x=-2.19+unit*(i+.5);
+        slab(this.stand,unit-.042,1.48,.068,x,-.99,1.005,face);
+        if(family==="compact"||family==="statement"){
+          slab(this.stand,.036,.205,.048,x+(i%2?-.24:.24),-.97,1.063,detail);
+        }
+      }
+      // Plinth and edge reveal: physical construction remains indicative.
+      slab(this.stand,4.46,.11,1.89,0,-1.87,0,trim);
+      slab(this.stand,4.43,.045,1.98,0,-.16,0,trim);
+      if(family==="statement"){
+        for(const x of [-2.14,2.14])
+          slab(this.stand,.045,1.58,.06,x,-.99,1.022,detail);
+      }
+      if(family==="integrated"){
+        // Behind the tank is a conceptual feature wall, with a floating TV panel
+        // rather than an actual electrical or cabinetry installation plan.
+        const wood=new THREE.MeshStandardMaterial({color:d.options.finish==="walnut"?0x795b48:0x9d8063,roughness:.86});
+        const shadow=new THREE.MeshStandardMaterial({color:0x121f23,roughness:.24,metalness:.16});
+        slab(this.stand,5.10,7.0,.16,0,2.15,-1.42,wood);
+        for(let i=0;i<17;i++)
+          slab(this.stand,.023,7.0,.018,-2.42+i*.30,2.15,-1.323,detail);
+        slab(this.stand,3.53,1.83,.13,0,3.86,-1.18,trim);
+        slab(this.stand,3.38,1.68,.025,0,3.86,-1.093,shadow);
+        // Thin lower media ledge visually continues beyond the tank frontage.
+        slab(this.stand,5.08,.13,2.08,0,-.15,0,trim);
+      }
+    }
+    const canopy=d.structure.canopy;
+    if(canopy!=="open"){
+      const capHeight=canopy==="hood"?.37:.13;
+      slab(this.canopy,4.63,capHeight,2.06,0,2.71+capHeight/2,0,face);
+      slab(this.canopy,4.66,.035,2.09,0,2.65,0,trim);
+      if(canopy==="hood")
+        slab(this.canopy,4.42,.09,1.90,0,3.11,0,trim);
+    }
+    if(this.lastFamily!==d.structure.family){
+      this.lastFamily=d.structure.family;
+      const integrated=d.structure.family==="integrated";
+      this.orbit.target.set(0,integrated?1.72:1.12,0);
+      this.camera.position.set(integrated?9.3:7.2,integrated?5.9:4.8,integrated?14.2:10.2);
+      this.orbit.update();
+    }
   }
 
   markSelection(id: string | null): void {
