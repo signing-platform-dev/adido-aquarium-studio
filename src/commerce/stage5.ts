@@ -1,4 +1,5 @@
 import "./stage5.css";
+import {loadPrivateQuote} from "./stage5b-customer";
 import {loadDesign,cloneDesign,validateDesign,type AquariumDesign} from "../state/design";
 
 type IntakeConfig={acceptingRequests:boolean;sitekey:string|null;privacyUrl:string|null;message:string};
@@ -65,7 +66,7 @@ root.innerHTML=`
     <form id="commerceTrackForm"><label>Ticket<input name="ticket" maxlength="45" placeholder="AQ-…"
       autocomplete="off" required></label><label>Private tracking key<input name="secret" maxlength="64" minlength="64" placeholder="64-character private key"
       autocomplete="off" required></label><button type="submit" class="subtle">Check progress</button>
-      <output id="commerceTrackOutput" aria-live="polite"></output></form>
+      <output id="commerceTrackOutput" aria-live="polite"></output><div id="commercePrivateQuote" class="commerce-private-quote"></div></form>
   </div>`;
 const actions=document.querySelector(".footer-actions");
 if(actions) actions.insertAdjacentElement("beforebegin",root);
@@ -203,6 +204,7 @@ $<HTMLFormElement>("commerceTrackForm").addEventListener("submit",async e=>{
   const values=new FormData(e.target as HTMLFormElement);
   const result=$<HTMLOutputElement>("commerceTrackOutput");
   result.textContent="Checking…";
+  $<HTMLDivElement>("commercePrivateQuote").replaceChildren();
   try{
     const response=await fetch("/api/commerce/track",{
       method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",
@@ -213,7 +215,8 @@ $<HTMLFormElement>("commerceTrackForm").addEventListener("submit",async e=>{
     if(!response.ok)throw new Error(data.error||"Tracking temporarily unavailable");
     result.textContent="Status: "+data.status?.replaceAll("_"," ")+
       ". Last updated: "+(data.updatedAt||"unknown")+
-      (data.quoteReady?". A manufacturer-reviewed quote is on file; contact Adido Group for details.":". No final price has been confirmed here.");
+      (data.quoteReady?". Manufacturer review completed; an issued quotation can be shown privately below.":". No final price has been confirmed here.");
+    void loadPrivateQuote($<HTMLDivElement>("commercePrivateQuote"),String(values.get("ticket")).trim().toUpperCase(),String(values.get("secret")).trim());
   }catch(err){result.textContent=err instanceof Error?err.message:"Tracking failed"}
 });
 // The form does not persist visitor contact information in localStorage.
