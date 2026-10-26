@@ -59,3 +59,12 @@ CREATE TABLE IF NOT EXISTS commission_payouts (
  confirmed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_commission_payout_status ON commission_payouts(status);
+CREATE TABLE IF NOT EXISTS commission_audit (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ reference TEXT NOT NULL,
+ actor TEXT NOT NULL,
+ action TEXT NOT NULL,
+ details TEXT NOT NULL DEFAULT '',
+ created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_commission_audit ON commission_audit(reference,created_at);
