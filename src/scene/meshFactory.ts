@@ -108,31 +108,52 @@ function leafGeometry(long: boolean): THREE.BufferGeometry {
 
 function plant(kind: "anubias" | "fern" | "grass"): THREE.Group {
   const group = new THREE.Group();
-  const isGrass = kind === "grass";
-  const isFern = kind === "fern";
-  const stem = material(isFern ? 0x3a825a : 0x327450, .83);
-  const leaf = material(isFern ? 0x4f9665 : isGrass ? 0x76ac74 : 0x31805a, .67);
-  const darkLeaf = material(isFern ? 0x357a52 : 0x28694c, .76);
-  const leafShape = leafGeometry(isFern || isGrass);
-  const count = isGrass ? 24 : isFern ? 14 : 10;
-  for(let n = 0; n < count; n++){
-    const angle = n * 2.39996;
-    const varied = ((n * 31) % 11) / 11;
-    const reach = isGrass ? (.12 + varied*.28) : (.19 + varied*.28);
-    const height = isGrass ? (.27 + varied*.48) : isFern ? (.43 + varied*.43) : (.27 + varied*.33);
-    const tip = new THREE.Vector3(Math.cos(angle)*reach, height*.77, Math.sin(angle)*reach);
-    beam(group, new THREE.Vector3(0,.01,0), tip, isGrass?.008:.013,stem,5);
-    const blade = new THREE.Mesh(leafShape, n%5===0?darkLeaf:leaf);
-    blade.position.copy(tip);
-    blade.rotation.y = angle;
-    blade.rotation.x = isGrass ? .4 + varied*.28 : .22 + varied*.25;
-    blade.rotation.z = isGrass ? .14 : -.13;
-    blade.scale.setScalar(isGrass ? .75+varied*.48 : .85+varied*.5);
-    blade.castShadow = !isGrass;
-    blade.userData.swayPhase = n*.71;
-    blade.userData.originalRotationZ = blade.rotation.z;
-    blade.name = "sway-leaf";
-    group.add(blade);
+  group.name = "AQUAFORM instanced aquatic foliage (illustrative)";
+  const isGrass=kind==="grass",isFern=kind==="fern";
+  const stemMat=material(isFern?0x3a825a:0x327450,.83);
+  const leafMat=material(isFern?0x4f9665:isGrass?0x76ac74:0x31805a,.67);
+  const darkMat=material(isFern?0x357a52:0x28694c,.76);
+  const n=isGrass?24:isFern?14:10;
+  // Four draw calls per plant at most: stems, two foliage tones, rather than
+  // a separate draw for every individual stem and leaf on mobile WebGL.
+  const stems=new THREE.InstancedMesh(new THREE.CylinderGeometry(.59,1,1,5),stemMat,n);
+  stems.name="instanced-stems";
+  stems.castShadow=!isGrass;
+  const leafGeom=leafGeometry(isFern||isGrass);
+  const darkCount=Math.ceil(n/5);
+  const foliage=new THREE.InstancedMesh(leafGeom,leafMat,n-darkCount);
+  const darker=new THREE.InstancedMesh(leafGeom,darkMat,darkCount);
+  foliage.name="instanced-leaves";
+  darker.name="instanced-shadow-leaves";
+  foliage.castShadow=darker.castShadow=!isGrass;
+  const pivot=new THREE.Object3D();
+  const up=new THREE.Vector3(0,1,0);
+  const base=new THREE.Vector3(0,.01,0);
+  let lightIndex=0,darkIndex=0;
+  for(let i=0;i<n;i++){
+    const angle=i*2.39996,varied=((i*31)%11)/11;
+    const reach=isGrass?(.12+varied*.28):(.19+varied*.28);
+    const height=isGrass?(.27+varied*.48):isFern?(.43+varied*.43):(.27+varied*.33);
+    const tip=new THREE.Vector3(Math.cos(angle)*reach,height*.77,Math.sin(angle)*reach);
+    const direction=tip.clone().sub(base);
+    const length=direction.length();
+    const radius=isGrass?.008:.013;
+    pivot.position.copy(base).addScaledVector(direction,.5);
+    pivot.quaternion.setFromUnitVectors(up,direction.normalize());
+    pivot.scale.set(radius,length,radius);
+    pivot.updateMatrix();
+    stems.setMatrixAt(i,pivot.matrix);
+    pivot.position.copy(tip);
+    pivot.rotation.set(isGrass?.4+varied*.28:.22+varied*.25,angle,isGrass?.14:-.13);
+    pivot.scale.setScalar(isGrass?.75+varied*.48:.85+varied*.5);
+    pivot.updateMatrix();
+    if(i%5===0)darker.setMatrixAt(darkIndex++,pivot.matrix);
+    else foliage.setMatrixAt(lightIndex++,pivot.matrix);
+  }
+  for(const instance of [stems,foliage,darker]){
+    instance.instanceMatrix.needsUpdate=true;
+    instance.computeBoundingSphere();
+    group.add(instance);
   }
   return group;
 }
