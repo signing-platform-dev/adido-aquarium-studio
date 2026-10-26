@@ -8,6 +8,7 @@ import { snapPosition } from "../configurator/logic";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { makeFinishMaterial } from "./materialLibrary";
 import { initialRenderQuality, renderProfile } from "./quality";
+import { makeOpticalStudio,studioFrame,type StudioView } from "./opticalStudio";
 import { makeCabinetDoor, makeGlassAccents, studioContactShadowTexture, LocalFrameMeter, type FrameReading } from "./premiumDetails";
 
 export interface SceneHandlers {
@@ -32,6 +33,10 @@ export class AquariumScene {
   private gridVisible = false;
   private readonly objects = new THREE.Group();
   private readonly glassAccents = new THREE.Group();
+  private optical = new THREE.Group();
+  private opticsKey = "";
+  private viewMode:StudioView="orbit";
+  private cameraWasMoved=false;
   private readonly frameMeter = new LocalFrameMeter();
   private contactShadow:THREE.Mesh | null = null;
   private readonly atmosphere = new AquariumAtmosphere();
@@ -54,7 +59,7 @@ export class AquariumScene {
     color: 0x58a5bb, roughness: 0.12, metalness: 0.05,
     transparent: true, opacity: 0.075, depthWrite: false, side: THREE.DoubleSide
   });
-  private readonly accentLight = new THREE.PointLight(0xb1e8d9, 17, 8);
+  private readonly accentLight = new THREE.PointLight(0xb1e8d9, 8, 8);
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
   private readonly floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.34);
@@ -90,7 +95,8 @@ export class AquariumScene {
     this.orbit.minDistance = 5.2;
     this.orbit.maxDistance = 24;
     this.orbit.maxPolarAngle = Math.PI * 0.57;
-    this.orbit.target.set(0, 1.4, 0);
+    this.orbit.target.set(0, .5, 0);
+    this.orbit.addEventListener("start",()=>{this.cameraWasMoved=true;});
 
     this.buildEnvironment();
     this.buildTank();
@@ -163,7 +169,7 @@ export class AquariumScene {
 
   private buildTank(): void {
     this.scene.add(this.tank, this.stand);
-    this.tank.add(this.objects, this.grid, this.canopy, this.glassAccents);
+    this.tank.add(this.objects, this.grid, this.canopy, this.glassAccents, this.optical);
     this.replaceGlassAccents();
     const frame = new THREE.MeshStandardMaterial({ color: 0x16292b, roughness: 0.35, metalness: 0.48 });
     const sandTexture = this.makeSandTexture();
@@ -195,6 +201,8 @@ export class AquariumScene {
     this.tank.scale.set(design.widthCm / 100, design.heightCm / 50, design.depthCm / 45);
     this.stand.scale.set(design.widthCm / 100, 1, design.depthCm / 45);
     this.contactShadow?.scale.set(design.widthCm / 100, design.depthCm / 45, 1);
+    this.updateOptics(design.mood);
+    if(!this.cameraWasMoved)this.applyFraming();
     const mood = {
       natural: [0x1b3636, 0x58a5bb, 0x9ee5d5],
       evening: [0x101c29, 0x456f9b, 0x7eabcb],
@@ -205,7 +213,7 @@ export class AquariumScene {
     if (this.scene.fog instanceof THREE.FogExp2) this.scene.fog.color.setHex(0x9ba7a1);
     this.waterMaterial.color.setHex(mood[1]);
     this.accentLight.color.setHex(mood[2]);
-    this.accentLight.intensity = design.light / 4;
+    this.accentLight.intensity = design.light / 8;
     this.atmosphere.setMood(design.mood, design.light);
     this.buildFurniture(design);
     if (this.gridVisible) this.drawGrid();
@@ -305,9 +313,11 @@ export class AquariumScene {
     if(this.lastFamily!==d.structure.family){
       this.lastFamily=d.structure.family;
       const integrated=d.structure.family==="integrated";
-      this.orbit.target.set(0,integrated?1.72:1.12,0);
-      this.camera.position.set(integrated?9.3:7.2,integrated?5.9:4.8,integrated?14.2:10.2);
-      this.orbit.update();
+      // Retain the user's angle while resizing; a genuinely new furniture family
+      // requests a fresh view that includes any tall integrated media wall.
+      this.cameraWasMoved=false;
+      this.viewMode="orbit";
+      this.applyFraming();
     }
   }
 
@@ -382,6 +392,7 @@ export class AquariumScene {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
+    if(!this.cameraWasMoved)this.applyFraming();
   }
 
 
@@ -457,8 +468,33 @@ export class AquariumScene {
     if(this.pebbles)this.pebbles.count=profile.pebbles;
     this.atmosphere.setQuality(quality);
     this.replaceGlassAccents();
+    if(this.current)this.updateOptics(this.current.mood);
     if(this.current && this.furnitureKey)this.buildFurniture(this.current);
     this.resizeCanvas();
+  }
+
+  /** Locally generated, mood-tinted aquatic depth. The tank remains a design concept. */
+  private updateOptics(mood:AquariumDesign["mood"]):void{
+    const key=mood+":"+this.quality;
+    if(key===this.opticsKey)return;
+    this.opticsKey=key;
+    this.tank.remove(this.optical);
+    disposeTree(this.optical);
+    this.optical=makeOpticalStudio(this.quality,mood);
+    this.tank.add(this.optical);
+  }
+
+  private applyFraming():void{
+    const aspect=this.camera.aspect>0?this.camera.aspect:1;
+    const d=this.current;
+    if(!d)return;
+    const frame=studioFrame(aspect,d.structure.family,d.widthCm/100,d.heightCm/50,this.viewMode);
+    this.orbit.target.set(...frame.target);
+    this.camera.position.set(...frame.position);
+    this.orbit.minDistance=Math.max(2.8,frame.distance*.46);
+    this.orbit.maxDistance=Math.max(24,frame.distance*2.15);
+    this.camera.updateProjectionMatrix();
+    this.orbit.update();
   }
 
   /** Recreate only lightweight glints when the user explicitly changes quality. */
@@ -523,9 +559,9 @@ export class AquariumScene {
   }
 
   setCamera(view: "front" | "top" | "orbit"): void {
-    const xyz = view === "front" ? [0, 3.1, 10] : view === "top" ? [0.01, 10, 0.05] : [7.2, 4.5, 9.5];
-    this.camera.position.set(xyz[0], xyz[1], xyz[2]);
-    this.orbit.update();
+    this.viewMode=view;
+    this.cameraWasMoved=false;
+    this.applyFraming();
   }
 
   snapshotPng(): string {
