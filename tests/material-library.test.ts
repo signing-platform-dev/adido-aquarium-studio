@@ -25,7 +25,7 @@ describe("visual V3 local procedural PBR cabinet finishes",()=>{
     const low=makeFinishMaterial("oak","balanced");
     expect(high.map).toBeTruthy();
     expect(high.bumpMap).toBeTruthy();
-    expect(low.map?.image.width).toBe(128);
+    expect((low.map?.image as {width:number}).width).toBe(128);
     expect(low.bumpMap).toBeNull();
     high.map?.dispose();high.bumpMap?.dispose();high.dispose();
     low.map?.dispose();low.dispose();
