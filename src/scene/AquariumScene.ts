@@ -563,12 +563,9 @@ export class AquariumScene {
           if (assetById[p.assetId].category !== "plants") continue;
           const group = this.entities.get(p.id);
           if (!group) continue;
-          group.traverse(child => {
-            if (child.name !== "sway-leaf") return;
-            const phase = Number(child.userData.swayPhase) || 0;
-            const rotation = Number(child.userData.originalRotationZ) || 0;
-            child.rotation.z = rotation + Math.sin(this.elapsed * 1.35 + phase) * .035;
-          });
+          // Instanced foliage trades per-leaf meshes for a handful of draw calls.
+          // A restrained whole-cluster sway preserves life without rebuilding GPU buffers.
+          group.rotation.z = Math.sin(this.elapsed * 1.1 + p.id.length*.71)*.009;
         }
       }
       this.orbit.update();
