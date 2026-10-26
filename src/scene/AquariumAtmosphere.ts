@@ -20,11 +20,11 @@ export class AquariumAtmosphere {
         uPower: { value: .35 },
         uTint: { value: new THREE.Color(0xc5f8e8) }
       },
-      vertexShader: \`
+      vertexShader: `
         varying vec2 vUv;
         void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}
-      \`,
-      fragmentShader: \`
+      `,
+      fragmentShader: `
         uniform float uTime;uniform float uPower;uniform vec3 uTint;
         varying vec2 vUv;
         void main(){
@@ -35,7 +35,7 @@ export class AquariumAtmosphere {
           float intensity=pow(max(0.0,(a+b+c)/3.0*.5+.5),7.0);
           gl_FragColor=vec4(uTint,min(.53,intensity*uPower));
         }
-      \`,
+      `,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide
     });
@@ -52,7 +52,7 @@ export class AquariumAtmosphere {
         uTint: { value: new THREE.Color(0x95ddd3) },
         uOpacity: { value: .45 }
       },
-      vertexShader: \`
+      vertexShader: `
         uniform float uTime;uniform float uAmp;
         varying vec2 vUv;
         void main(){
@@ -61,8 +61,8 @@ export class AquariumAtmosphere {
                 sin(p.x*13.0-p.y*7.0+uTime*1.05)*.35)*uAmp;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
         }
-      \`,
-      fragmentShader: \`
+      `,
+      fragmentShader: `
         uniform float uTime;uniform vec3 uTint;uniform float uOpacity;
         varying vec2 vUv;
         void main(){
@@ -72,7 +72,7 @@ export class AquariumAtmosphere {
           vec3 c=mix(vec3(.02,.16,.18),uTint,.58+shine*.38);
           gl_FragColor=vec4(c,uOpacity*(.21+shine*.48));
         }
-      \`,
+      `,
       transparent: true, depthWrite: false, side: THREE.DoubleSide
     });
     const surface = new THREE.Mesh(new THREE.PlaneGeometry(4.42,1.83,48,24),this.ripples);
@@ -130,7 +130,7 @@ export class AquariumAtmosphere {
         uAlpha:{value:.5},
         uTexture:{value:texture}
       },
-      vertexShader: \`
+      vertexShader: `
         uniform float uTime;attribute vec3 drift;varying float vLight;
         void main(){
           vec3 p=position;
@@ -141,15 +141,15 @@ export class AquariumAtmosphere {
           gl_PointSize=clamp(33.0/max(2.0,-mv.z),1.5,7.0);
           vLight=.55+sin(uTime*drift.y+drift.x)*.2;
         }
-      \`,
-      fragmentShader: \`
+      `,
+      fragmentShader: `
         uniform sampler2D uTexture;uniform float uAlpha;
         varying float vLight;
         void main(){
           vec4 c=texture2D(uTexture,gl_PointCoord);
           gl_FragColor=vec4(c.rgb,c.a*uAlpha*vLight);
         }
-      \`,
+      `,
       transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
     });
     this.motes=new THREE.Points(geom,particleMaterial);
