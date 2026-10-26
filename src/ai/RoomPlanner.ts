@@ -1,0 +1,265 @@
+import { describeFindings, roomCandidates, type Detection, type RoomCandidate, type RoomRect } from "./placement";
+
+export interface RoomPlannerCallbacks {
+  captureDesign():string|null;
+  aspectRatio():number;
+}
+export class RoomPlanner {
+  private root:HTMLElement;
+  private photoCanvas:HTMLCanvasElement;
+  private overlay:HTMLDivElement;
+  private detectionCanvas:HTMLCanvasElement;
+  private fileUrl:string|null=null;
+  private detections:Detection[]=[];
+  private candidates:RoomCandidate[]=[];
+  private imageWidth=0;
+  private imageHeight=0;
+  private active:RoomRect={x:.32,y:.45,width:.36,height:.29};
+  private drag:{x:number;y:number;startX:number;startY:number}|null=null;
+  private drawing=false;
+  private reportReady=false;
+
+  constructor(host:HTMLElement,private callbacks:RoomPlannerCallbacks){
+    host.innerHTML=`
+    <div class="room-heading">
+      <div><span class="eyebrow">04A / On-device computer vision</span>
+        <h2>Your room. <em>A new perspective.</em></h2>
+        <p>Upload a photograph to detect visible furnishings and explore possible aquarium placements. This uses a genuine pretrained neural network—not a pretend AI response.</p></div>
+      <span class="room-badge">PHOTO-PRIVATE · VISUAL PREVIEW</span>
+    </div>
+    <div class="room-workspace">
+      <div class="room-visual">
+        <div class="upload-intro" id="roomEmpty">
+          <span class="room-glyph" aria-hidden="true">⌂</span>
+          <h3>Begin with your space.</h3><p>Choose a photo showing the room and visible furniture. You control what is analysed.</p>
+          <label class="room-upload primary" for="roomFile">Choose room photograph</label>
+          <p class="room-privacy">JPEG, PNG or WebP · up to 8 MB · Image stays in this browser</p>
+        </div>
+        <div class="room-photo" id="roomPhoto" hidden>
+          <canvas id="roomPhotoCanvas" class="room-image" aria-label="Uploaded room preview"></canvas>
+          <canvas id="roomBoxes" class="room-boxes" aria-hidden="true"></canvas>
+          <div class="tank-projection" id="tankProjection" role="img" aria-label="Draggable conceptual 3D aquarium preview">
+            <img id="aquariumConcept" alt="Preview captured from your 3D aquarium design">
+            <span>YOUR AQUARIUM CONCEPT</span>
+          </div>
+          <span class="room-hint">Drag the aquarium · adjust scale below · approximate overlay only</span>
+        </div>
+        <div class="room-toolbar">
+          <input id="roomFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <label class="subtle room-file-again" for="roomFile">Change photo</label>
+          <button class="subtle" id="roomRefresh" type="button">Refresh 3D design</button>
+          <button class="subtle" id="roomExport" type="button">Save room mock-up</button>
+        </div>
+      </div>
+      <div class="room-insights">
+        <span class="eyebrow">AI-assisted placement</span><h3>Understand the space.</h3>
+        <p class="ai-description">TensorFlow.js COCO-SSD identifies common furniture in your image and supplies confidence-scored boxes. Our spatial planner then ranks visual placement options. It cannot verify walls, floors, electrical safety, or real dimensions.</p>
+        <button class="primary" type="button" id="roomAnalyze" disabled>Analyse room with AI</button>
+        <div class="ai-state" id="roomStatus" role="status" aria-live="polite">Upload a photograph to enable AI analysis.</div>
+        <div class="ai-findings" id="roomFindings" hidden>
+          <div class="ai-summary" id="aiSummary"></div>
+          <div class="ai-detected" id="aiDetected"></div>
+          <div class="candidate-heading">Suggested visual compositions</div>
+          <div id="roomCandidates" class="candidate-list"></div>
+        </div>
+        <label class="overlay-scale">Mock-up width <output id="roomScaleOutput">36% of image</output></label>
+        <input id="roomScale" type="range" min="18" max="70" value="36" aria-label="Visual size of aquarium in room image">
+        <div class="ai-boundary"><b>What this AI does—and doesn't do</b>
+        <p><strong>Learned inference:</strong> Detects common furnishings using a pretrained computer-vision model. <strong>Our algorithm:</strong> Scores image regions to reduce overlap with detected furnishings.</p>
+        <p><strong>Not yet supported:</strong> Metric 3D reconstruction, actual installation fit, wall or floor load tests, electrical inspection, or scene-specific image generation.</p></div>
+      </div>
+    </div>`;
+    this.root=host;
+    this.photoCanvas=this.el<HTMLCanvasElement>("roomPhotoCanvas");
+    this.detectionCanvas=this.el<HTMLCanvasElement>("roomBoxes");
+    this.overlay=this.el<HTMLDivElement>("tankProjection");
+    this.bind();
+  }
+
+  private el<T extends HTMLElement>(id:string):T {const e=this.root.querySelector<T>("#"+id);if(!e)throw new Error("Room planner missing "+id);return e}
+  private status(text:string,kind:"normal"|"error"|"success"="normal"):void{
+    const el=this.el<HTMLDivElement>("roomStatus");el.textContent=text;el.dataset.kind=kind;
+  }
+  private async photoSelected(file:File):Promise<void>{
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024){
+      this.status("Choose a JPEG, PNG or WebP photo under 8 MB.","error");return;
+    }
+    try {
+      if(this.fileUrl)URL.revokeObjectURL(this.fileUrl);
+      this.fileUrl=URL.createObjectURL(file);
+      const bitmap=await createImageBitmap(file);
+      const scale=Math.min(1,1180/Math.max(bitmap.width,bitmap.height));
+      this.imageWidth=Math.max(1,Math.round(bitmap.width*scale));
+      this.imageHeight=Math.max(1,Math.round(bitmap.height*scale));
+      this.photoCanvas.width=this.detectionCanvas.width=this.imageWidth;
+      this.photoCanvas.height=this.detectionCanvas.height=this.imageHeight;
+      const ctx=this.photoCanvas.getContext("2d",{alpha:false});
+      if(!ctx)throw new Error("2D Canvas unavailable");
+      ctx.drawImage(bitmap,0,0,this.imageWidth,this.imageHeight);
+      bitmap.close();
+      const area=this.el<HTMLDivElement>("roomPhoto");
+      area.style.aspectRatio=this.imageWidth+" / "+this.imageHeight;
+      area.hidden=false;
+      this.el<HTMLDivElement>("roomEmpty").hidden=true;
+      this.detections=[];this.candidates=[];this.reportReady=false;
+      this.el<HTMLDivElement>("roomFindings").hidden=true;
+      this.el<HTMLButtonElement>("roomAnalyze").disabled=false;
+      this.refreshComposition();
+      this.drawDetections();
+      this.drawOverlay();
+      this.status("Photo ready. Press Analyse room with AI to run the trained object detector locally.");
+    }catch(error){
+      this.status("Could not decode this photo. Try a smaller JPEG, PNG or WebP.","error");
+      console.error("Room photo decode failed",error);
+    }
+  }
+  private drawDetections():void {
+    const ctx=this.detectionCanvas.getContext("2d");if(!ctx)return;
+    const {width,height}=this.detectionCanvas;ctx.clearRect(0,0,width,height);
+    for(const d of this.detections){
+      const [x,y,w,h]=d.bbox,px=x*width,py=y*height,pw=w*width,ph=h*height;
+      ctx.strokeStyle="rgba(193,241,208,.92)";ctx.lineWidth=Math.max(2,width/440);ctx.strokeRect(px,py,pw,ph);
+      const caption=d.label+" · "+Math.round(d.score*100)+"%";
+      ctx.font="700 "+Math.max(12,width/65)+"px sans-serif";
+      const tw=ctx.measureText(caption).width;
+      const labelY=Math.max(0,py-26);
+      ctx.fillStyle="rgba(8,45,39,.88)";
+      ctx.fillRect(px,labelY,tw+16,23);
+      ctx.fillStyle="#f5fff8";ctx.fillText(caption,px+8,labelY+16);
+    }
+  }
+  private refreshComposition():void{
+    const snapshot=this.callbacks.captureDesign();
+    if(snapshot){
+      this.el<HTMLImageElement>("aquariumConcept").src=snapshot;
+    }else{
+      this.el<HTMLImageElement>("aquariumConcept").removeAttribute("src");
+      this.el<HTMLImageElement>("aquariumConcept").alt="3D model unavailable; visual placeholder only";
+    }
+  }
+  private drawOverlay():void {
+    this.overlay.style.left=(this.active.x*100)+"%";
+    this.overlay.style.top=(this.active.y*100)+"%";
+    this.overlay.style.width=(this.active.width*100)+"%";
+    this.overlay.style.height=(this.active.height*100)+"%";
+    const slider=this.el<HTMLInputElement>("roomScale");
+    slider.value=String(Math.round(this.active.width*100));
+    this.el<HTMLOutputElement>("roomScaleOutput").textContent=Math.round(this.active.width*100)+"% of image";
+  }
+  private setCandidate(c:RoomCandidate):void {
+    this.active={...c.rect};this.drawOverlay();
+    this.root.querySelectorAll<HTMLButtonElement>("[data-candidate]").forEach(b=>{
+      const active=b.dataset.candidate===c.id;
+      b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));
+    });
+    this.status("Visual placement selected: "+c.id+". Drag it to experiment. Manufacturer must assess real-world suitability.","success");
+  }
+  private showFindings(backend:string,runtimeMs:number):void{
+    const summary=this.el<HTMLDivElement>("aiSummary");
+    const observed=describeFindings(this.detections);
+    const counts=this.detections.length;
+    summary.replaceChildren();
+    const b=document.createElement("b");b.textContent=counts+" detected object"+(counts===1?"":"s")+" · "+backend.toUpperCase()+" inference · "+(runtimeMs/1000).toFixed(1)+"s";
+    const p=document.createElement("p");
+    p.textContent="These confidence percentages describe object recognition, NOT certainty that an aquarium fits.";
+    summary.append(b,p);
+    const found=this.el<HTMLDivElement>("aiDetected");found.replaceChildren();
+    observed.forEach(text=>{const p=document.createElement("p");p.textContent=text;found.append(p)});
+    const target=this.el<HTMLDivElement>("roomCandidates");target.replaceChildren();
+    for(let i=0;i<this.candidates.length;i++){
+      const c=this.candidates[i];
+      const button=document.createElement("button");
+      button.type="button";
+      button.dataset.candidate=c.id;
+      button.className="candidate"+(i===0?" active":"");
+      button.setAttribute("aria-pressed",String(i===0));
+      const heading=document.createElement("strong");heading.textContent=(i+1)+". "+c.id;
+      const desc=document.createElement("span");desc.textContent=c.explanation;
+      const small=document.createElement("small");small.textContent="Ranked by visible furniture overlap · not a safety or fit score";
+      button.append(heading,desc,small);
+      button.addEventListener("click",()=>this.setCandidate(c));
+      target.append(button);
+    }
+    this.el<HTMLDivElement>("roomFindings").hidden=false;
+  }
+
+  private bind():void{
+    this.el<HTMLInputElement>("roomFile").addEventListener("change",e=>{
+      const file=(e.target as HTMLInputElement).files?.[0];if(file)void this.photoSelected(file);
+    });
+    this.el<HTMLButtonElement>("roomAnalyze").addEventListener("click",async()=>{
+      if(this.drawing||!this.imageWidth)return;
+      this.drawing=true;
+      const button=this.el<HTMLButtonElement>("roomAnalyze");
+      button.disabled=true;
+      try{
+        // Lazy model import keeps neural libraries out of the main 3D bundle.
+        const {detectRoom}=await import("./roomVision");
+        const input=document.createElement("canvas");
+        const down=Math.min(1,640/Math.max(this.imageWidth,this.imageHeight));
+        input.width=Math.round(this.imageWidth*down);
+        input.height=Math.round(this.imageHeight*down);
+        const ctx=input.getContext("2d");
+        if(!ctx)throw new Error("Canvas unavailable");
+        ctx.drawImage(this.photoCanvas,0,0,input.width,input.height);
+        const result=await detectRoom(input,msg=>this.status(msg));
+        this.detections=result.detections;
+        this.drawDetections();
+        this.candidates=roomCandidates(this.detections,this.imageWidth/this.imageHeight,this.callbacks.aspectRatio());
+        if(this.candidates[0])this.active={...this.candidates[0].rect};
+        this.drawOverlay();
+        this.showFindings(result.backend,result.runtimeMs);
+        this.reportReady=true;
+        this.status("Real on-device neural inference complete. "+this.detections.length+" objects recognised. Review the suggested composition and safety limits.","success");
+      }catch(error){
+        console.error("Local vision failed",error);
+        this.status("AI could not run on this device or connection. Your photo was not uploaded. You can still drag the mock-up manually.","error");
+      }finally{this.drawing=false;button.disabled=false}
+    });
+    this.el<HTMLButtonElement>("roomRefresh").addEventListener("click",()=>{
+      this.refreshComposition();
+      this.status("Refreshed the room concept using your current 3D aquarium design.");
+    });
+    this.el<HTMLInputElement>("roomScale").addEventListener("input",e=>{
+      const w=Math.max(.18,Math.min(.70,Number((e.target as HTMLInputElement).value)/100));
+      this.active.x=Math.max(0,Math.min(1-w,this.active.x+this.active.width/2-w/2));
+      this.active.width=w;
+      this.active.height=Math.max(.12,Math.min(.59,w/(this.callbacks.aspectRatio()||1.7)*1.2));
+      this.active.y=Math.max(0,Math.min(1-this.active.height,this.active.y));
+      this.drawOverlay();
+    });
+    this.overlay.addEventListener("pointerdown",e=>{
+      if(e.pointerType==="mouse"&&e.button!==0)return;
+      e.preventDefault();
+      this.drag={x:e.clientX,y:e.clientY,startX:this.active.x,startY:this.active.y};
+      this.overlay.setPointerCapture(e.pointerId);
+    });
+    this.overlay.addEventListener("pointermove",e=>{
+      if(!this.drag)return;
+      const area=this.el<HTMLDivElement>("roomPhoto").getBoundingClientRect();
+      this.active.x=Math.max(0,Math.min(1-this.active.width,this.drag.startX+(e.clientX-this.drag.x)/area.width));
+      this.active.y=Math.max(0,Math.min(1-this.active.height,this.drag.startY+(e.clientY-this.drag.y)/area.height));
+      this.drawOverlay();
+    });
+    this.overlay.addEventListener("pointerup",()=>this.drag=null);
+    this.overlay.addEventListener("pointercancel",()=>this.drag=null);
+    this.el<HTMLButtonElement>("roomExport").addEventListener("click",()=>this.exportPreview());
+  }
+
+  private async exportPreview():Promise<void>{
+    if(!this.imageWidth){this.status("Choose a photo first.","error");return}
+    const canvas=document.createElement("canvas");canvas.width=this.imageWidth;canvas.height=this.imageHeight;
+    const ctx=canvas.getContext("2d");if(!ctx)return;
+    ctx.drawImage(this.photoCanvas,0,0);
+    const x=this.active.x*canvas.width,y=this.active.y*canvas.height,w=this.active.width*canvas.width,h=this.active.height*canvas.height;
+    const image=this.el<HTMLImageElement>("aquariumConcept");
+    if(image.complete&&image.naturalWidth){ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(image,x,y,w,h);ctx.restore()}
+    else {const gradient=ctx.createLinearGradient(x,y,x,y+h);gradient.addColorStop(0,"#589d9b");gradient.addColorStop(1,"#184654");ctx.fillStyle=gradient;ctx.fillRect(x,y,w,h)}
+    ctx.strokeStyle="#d9f7e8";ctx.lineWidth=4;ctx.strokeRect(x,y,w,h);
+    ctx.fillStyle="rgba(10,40,36,.89)";ctx.fillRect(0,canvas.height-42,canvas.width,42);
+    ctx.fillStyle="#effff4";ctx.font="bold 15px sans-serif";ctx.fillText("AQUAFORM · CONCEPTUAL ROOM OVERLAY · NOT ACTUAL SIZE",15,canvas.height-15);
+    const link=document.createElement("a");link.download="aquaform-room-concept.png";link.href=canvas.toDataURL("image/png");link.click();
+    this.status("Saved an illustrative room mock-up on your device. Not a calibrated installation image.","success");
+  }
+  dispose():void{if(this.fileUrl)URL.revokeObjectURL(this.fileUrl);this.root.replaceChildren()}
+}
