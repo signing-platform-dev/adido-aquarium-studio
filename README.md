@@ -4,15 +4,17 @@ A premium, interactive **3D aquarium design configurator** for AQUAFORM, an Adid
 
 ## Status
 
-**Stages 1–3 implemented and tested** (2026-10-26). Next user-directed milestone is **Stage 4 — AI-assisted room planning**. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
+**Stages 1–3 implemented and Stage 4A genuine neural room analysis delivered** (2026-10-26). Next user-directed milestone: **Stage 4B — Monocular depth estimation and spatial reasoning**. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
 
-## Working Stage 3 preview
+## Working Stage 4A neural room-planning preview
 
-https://adido-aquarium-stage3-preview.adidogroup.workers.dev/
+https://adido-aquarium-stage4a-preview.adidogroup.workers.dev/
+
+Earlier Stage 3 professional configurator: https://adido-aquarium-stage3-preview.adidogroup.workers.dev/
 
 Previous Stage 2 rendering preview: https://adido-aquarium-stage2-preview.adidogroup.workers.dev/
 
-This preview runs on **Adido Group Cloudflare Workers**. GitHub Actions automatically runs source checks and publishes compiled assets to a private `preview-build` branch. Cloudflare preview deployment is manual; no production orders are being collected. See [Stage 3 specification](docs/CONFIGURATOR_STAGE3.md), [Stage 2 visuals](docs/VISUAL_REALISM.md), and [the stage tracker](docs/ROADMAP.md).
+This preview runs on **Adido Group Cloudflare Workers**. GitHub Actions automatically runs source checks and publishes compiled assets to a private `preview-build` branch. Cloudflare preview deployment is manual; no production orders are being collected. See [AI architecture and truthful portfolio description](docs/AI_ROOM_PLANNING_STAGE4.md), [Stage 3 specification](docs/CONFIGURATOR_STAGE3.md), [Stage 2 visuals](docs/VISUAL_REALISM.md), and [the stage tracker](docs/ROADMAP.md).
 
 ## Local setup
 
