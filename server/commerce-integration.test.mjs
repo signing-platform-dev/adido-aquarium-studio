@@ -49,7 +49,7 @@ const ops="/api/commerce/admin/operations";
 const comm="/api/commerce/admin/commissions";
 function post(path,body,headers={}){
   return new Request(origin+path,{method:"POST",
-    headers:{"content-type":"application/json",origin,...headers},body:JSON.stringify(body)});
+    headers:{"content-type":"application/json",origin,"CF-Connecting-IP":"203.0.113.7",...headers},body:JSON.stringify(body)});
 }
 function get(path,headers={}){
   return new Request(origin+path,{headers});
@@ -88,7 +88,10 @@ test("complete isolated Stage 5A–5D signed JWT → quote → customer decision
       return Response.json({keys:[publicKey]});
     throw Error("Unexpected network access during isolated test");
   };
-  const env={DB:db,BUSINESS_APPROVED:"true",ENABLE_REQUEST_INTAKE:"true",
+  let limiterAllowed=true;
+  const env={DB:db,PUBLIC_RATE_LIMITER:{limit:async()=>({success:limiterAllowed})},
+    RATE_LIMIT_SALT:"SYNTHETIC-RANDOM-SALT-ONLY",ENABLE_CUSTOMER_TRACKING:"true",
+    BUSINESS_APPROVED:"true",ENABLE_REQUEST_INTAKE:"true",
     ENABLE_CUSTOMER_QUOTE_PORTAL:"true",ENABLE_COMMISSION_OPERATIONS:"true",
     ENABLE_OPERATIONS_WRITES:"true",TURNSTILE_SECRET:"TEST_ONLY",TURNSTILE_SITEKEY:"synthetic-site",
     TURNSTILE_EXPECTED_HOSTNAME:"aquaform-stage.test",PUBLIC_SITE_ORIGIN:origin,
@@ -99,6 +102,10 @@ test("complete isolated Stage 5A–5D signed JWT → quote → customer decision
     location:"Example City",note:"Synthetic only",design:design(),consent:true,
     consentVersion:"commerce-2026-10-26",turnstileToken:"synthetic-turnstile"};
   try{
+    limiterAllowed=false;
+    const throttled=await send("/api/commerce/requests",env,fixture);
+    assert.equal(throttled.status,429);
+    limiterAllowed=true;
     const tokens={
       staff:await signedJWT("staff@aquaform.invalid",keys.privateKey,env),
       maker:await signedJWT("maker@aquaform.invalid",keys.privateKey,env),
@@ -254,7 +261,8 @@ test("complete isolated Stage 5A–5D signed JWT → quote → customer decision
 test("production gating and origin checks fail closed with real 0001–0004 SQL",async()=>{
  const {sqlite,db}=localD1();
  try{
-  const env={DB:db,ENABLE_REQUEST_INTAKE:"true",TURNSTILE_SITEKEY:"synthetic",
+  const env={DB:db,PUBLIC_RATE_LIMITER:{limit:async()=>({success:true})},
+    RATE_LIMIT_SALT:"SYNTHETIC-RANDOM-SALT-ONLY",ENABLE_REQUEST_INTAKE:"true",TURNSTILE_SITEKEY:"synthetic",
     TURNSTILE_SECRET:"synthetic",TURNSTILE_EXPECTED_HOSTNAME:"aquaform-stage.test",
     PRIVACY_POLICY_URL:origin+"/privacy"};
   for(const config of [env,{...env,BUSINESS_APPROVED:"true"},
