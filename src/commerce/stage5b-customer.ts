@@ -1,0 +1,81 @@
+/** Stage 5B private quotation reader: no browser storage, URLs or analytics contain the receipt. */
+type QuoteLine={description:string;quantity:number;unitMinor:number;lineMinor:number};
+type Quote={currency:string;items:QuoteLine[];totalMinor:number;deliveryMinor:number;installationMinor:number;
+  taxMinor:number;validUntil:string;qualifications?:string;manufacturerReference?:string};
+type Quoted={ticket:string;quote:Quote;quoteHash:string;issuedAt:string;
+  decision?:{decision:string;recorded_at:string}|null;notice:string};
+const money=(minor:number)=>new Intl.NumberFormat("en-GH",{style:"currency",currency:"GHS"})
+  .format(minor/100);
+async function post(path:string,payload:object){
+  const res=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},
+    cache:"no-store",body:JSON.stringify(payload)});
+  const result=await res.json() as Record<string,unknown>;
+  if(!res.ok)throw new Error(String(result.error||"Private quote unavailable"));
+  return result;
+}
+export async function loadPrivateQuote(target:HTMLElement,ticket:string,secret:string):Promise<void>{
+  target.replaceChildren();
+  const title=document.createElement("h3");title.textContent="Private quotation review";
+  const notice=document.createElement("p");notice.className="commerce-quote-notice";
+  const box=document.createElement("section");box.className="commerce-quote-result";box.append(title,notice);
+  target.append(box);
+  try{
+    const data=await post("/api/commerce/customer/quote",{ticket,secret}) as unknown as Quoted;
+    const quote=data.quote;
+    notice.textContent="A manufacturer-reviewed quotation was recorded as delivered through an external channel. Review exact terms below. No payment is collected here.";
+    const date=document.createElement("p");date.textContent="Quote expiry: "+quote.validUntil;
+    const list=document.createElement("ul");list.className="commerce-quote-lines";
+    for(const line of quote.items){
+      const row=document.createElement("li");
+      row.textContent=line.description+" · "+line.quantity+" × "+money(line.unitMinor)+" = "+money(line.lineMinor);
+      list.append(row);
+    }
+    const total=document.createElement("strong");total.textContent="Quotation total: "+money(quote.totalMinor);
+    const extra=document.createElement("p");
+    extra.textContent="Delivery: "+money(quote.deliveryMinor)+" · Installation: "+money(quote.installationMinor)+
+      " · Explicit tax amount: "+money(quote.taxMinor);
+    box.append(date,list,extra,total);
+    if(quote.qualifications){
+      const constraints=document.createElement("p");constraints.textContent="Manufacturer qualifications: "+quote.qualifications;box.append(constraints);
+    }
+    const advisory=document.createElement("p");advisory.className="commerce-quote-notice";
+    advisory.textContent="This acknowledgement is only a request for staff verification. It is not a signed contract, final order, guarantee or payment.";
+    box.append(advisory);
+    if(data.decision){
+      const current=document.createElement("p");
+      current.textContent="Your earlier response: "+data.decision.decision+". No additional response can be recorded for this quotation.";
+      box.append(current);return;
+    }
+    const confirmation=document.createElement("label");confirmation.className="commerce-quote-confirm";
+    const checkbox=document.createElement("input");checkbox.type="checkbox";
+    const detail=document.createElement("span");detail.textContent="I reviewed these exact quotation terms and understand that staff must verify my response.";
+    confirmation.append(checkbox,detail);box.append(confirmation);
+    const actions=document.createElement("div");actions.className="commerce-quote-actions";
+    const feedback=document.createElement("output");feedback.setAttribute("aria-live","polite");
+    for(const [decision,label] of [["accept","Request acceptance review"],["decline","Decline quotation"]] as const){
+      const button=document.createElement("button");button.type="button";button.textContent=label;
+      button.className=decision==="accept"?"primary":"subtle";
+      button.addEventListener("click",async()=>{
+        if(!checkbox.checked){feedback.textContent="Confirm that you have reviewed the quotation.";return}
+        const currentButtons=actions.querySelectorAll<HTMLButtonElement>("button");
+        currentButtons.forEach(b=>b.disabled=true);feedback.textContent="Recording response…";
+        try{
+          await post("/api/commerce/customer/decision",{
+            ticket,secret,quoteHash:data.quoteHash,decision,acknowledged:true
+          });
+          feedback.textContent="Response recorded for human verification. No order or payment was created.";
+          confirmation.hidden=true;
+        }catch(e){
+          feedback.textContent=e instanceof Error?e.message:"Unable to record response";
+          currentButtons.forEach(b=>b.disabled=false);
+        }
+      });
+      actions.append(button);
+    }
+    box.append(actions,feedback);
+  }catch{
+    // No issued quote, unavailable backend, or invalid receipt:
+    // don't pretend that an approved internal draft has been delivered.
+    target.replaceChildren();
+  }
+}
