@@ -1,5 +1,5 @@
 import {
- validateAgreement,validateManufacturerAgreement,validatePaymentProof,
+ validateAgreement,validateManufacturerAgreement,validatePaymentProof,refundCommissionDelta,
  verifyPaymentEvidence,validatePayout,calcCommission,contractActiveAt
 } from "./commerce-stage5c-model.mjs";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{
@@ -148,24 +148,40 @@ export async function handle5CAdmin(request,env,identity,deps){
     if(event.entered_by===identity.email)return fail("Independent finance and manufacturer verification required",403);
     const agreement=await query(db,"SELECT * FROM commission_agreements WHERE reference=?",event.agreement_reference);
     if(!agreement) return fail("Signed agreement missing",422);
-    // A retired agreement may still have old pending bank evidence; immutable rate and reference survive.
+    // Verify each documented cash movement exactly once; a refund is computed
+    // against cumulative earlier verified refunds, with optimistic CAS on the
+    // original receipt to prevent concurrent round-off races.
+    let signed=calcCommission(event.amount_minor,agreement.rate_bps);
+    let expectedVersion=null;
     if(event.kind==="refund"){
-      const original=await query(db,"SELECT status FROM verified_payment_events WHERE event_id=?",event.original_event);
+      const original=await query(db,"SELECT status,amount_minor,refund_version FROM verified_payment_events WHERE event_id=?",event.original_event);
       if(original?.status!=="verified")return fail("Original verified receipt required before refund",422);
+      const previous=await query(db,"SELECT COALESCE(SUM(r.amount_minor),0) AS amount FROM verified_payment_events r JOIN commission_ledger l ON l.event_id=r.event_id WHERE r.original_event=? AND r.kind='refund' AND r.status='verified'",event.original_event);
+      signed=refundCommissionDelta(Number(previous.amount),event.amount_minor,original.amount_minor,agreement.rate_bps);
+      expectedVersion=original.refund_version;
     }
-    const amount=calcCommission(event.amount_minor,agreement.rate_bps);
-    const signed=event.kind==="refund"?-amount:amount;
-    const created=stamp();
-    const results=await db.batch([
-      db.prepare("UPDATE verified_payment_events SET status='verified',verified_by=?,manufacturer_evidence=?,verified_at=? WHERE event_id=? AND status='pending'")
-        .bind(identity.email,manufacturerEvidence,created,event.event_id),
+    const created=stamp(),statements=[];
+    if(event.kind==="refund"){
+      statements.push(db.prepare("UPDATE verified_payment_events SET refund_version=refund_version+1 WHERE event_id=? AND status='verified' AND refund_version=? AND EXISTS(SELECT 1 FROM verified_payment_events WHERE event_id=? AND status='pending')")
+        .bind(event.original_event,expectedVersion,event.event_id));
+    }
+    const safeStatus=event.kind==="refund"?
+      "UPDATE verified_payment_events SET status='verified',verified_by=?,manufacturer_evidence=?,verified_at=? WHERE event_id=? AND status='pending' AND EXISTS(SELECT 1 FROM verified_payment_events WHERE event_id=? AND refund_version=?)":
+      "UPDATE verified_payment_events SET status='verified',verified_by=?,manufacturer_evidence=?,verified_at=? WHERE event_id=? AND status='pending'";
+    const update=event.kind==="refund"?
+      db.prepare(safeStatus).bind(identity.email,manufacturerEvidence,created,event.event_id,event.original_event,expectedVersion+1):
+      db.prepare(safeStatus).bind(identity.email,manufacturerEvidence,created,event.event_id);
+    statements.push(
+      update,
       db.prepare("INSERT INTO commission_ledger(event_id,ticket,agreement_reference,rate_bps,commission_minor,created_at) SELECT event_id,ticket,agreement_reference,?,?,? FROM verified_payment_events WHERE event_id=? AND status='verified' AND NOT EXISTS (SELECT 1 FROM commission_ledger WHERE event_id=?)")
         .bind(agreement.rate_bps,signed,created,event.event_id,event.event_id),
       db.prepare("INSERT INTO commission_audit(reference,actor,action,details,created_at) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM commission_ledger WHERE event_id=?)")
         .bind(event.event_id,identity.email,"payment_verified_and_commission_recorded",manufacturerEvidence,created,event.event_id)
-    ]);
-    if(results[0].meta?.changes!==1||results[1].meta?.changes!==1)
-      return fail("Evidence was already verified or ledger state changed",409);
+    );
+    const results=await db.batch(statements);
+    const needed=event.kind==="refund"?3:2;
+    if(results.slice(0,needed).some(x=>x.meta?.changes!==1))
+      return fail("Evidence already verified or refund revision changed; refresh",409);
     return json({eventId:event.event_id,verified:true,currency:"GHS",commissionMinor:signed,
       notice:"Documentary accrual only; no bank transfer or automatic payout."});
   }
