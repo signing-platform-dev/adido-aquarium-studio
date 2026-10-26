@@ -125,6 +125,8 @@ export async function handle5BPublic(request,env,deps){
   const path=new URL(request.url).pathname;
   if(path!=="/api/commerce/customer/quote"&&path!=="/api/commerce/customer/decision")return null;
   if(request.method!=="POST")return fail("Method not supported",405);
+  if(env.ENABLE_CUSTOMER_QUOTE_PORTAL!=="true" || env.BUSINESS_APPROVED!=="true")
+    return fail("Customer quotation portal is not yet open",503);
   if(!env.DB)return fail("Quote tracking unavailable",503);
   if(!deps.sameOrigin(request))return fail("Cross-origin access denied",403);
   try{
