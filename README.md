@@ -4,7 +4,7 @@ A premium, interactive **3D aquarium design configurator** for AQUAFORM, an Adid
 
 ## Status
 
-**Stage 1 — Architecture and interaction foundation (in progress).** This repository is private. Development assets and procedural geometry are placeholders, not representations of finished products.
+**Stage 1 — Architecture and interaction foundation completed** (2026-10-26; TypeScript, tests and production build passed in GitHub Actions). **Stage 2 — Premium realism is next**, when the user says “Continue”. This repository is private. Development assets and procedural geometry are placeholders, not representations of finished products.
 
 ## Local setup
 
