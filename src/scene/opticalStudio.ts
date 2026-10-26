@@ -29,7 +29,7 @@ export function backdropSize(q:RenderQuality):number{return q==="high"?256:128}
 export function makeBackdropTexture(q:RenderQuality,mood:WaterMood):THREE.DataTexture{
   const size=backdropSize(q),bytes=new Uint8Array(size*size*4);
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const rgba=backdropPixel(x/(size-1),y/(size-1),mood),offset=(y*size+x)*4;
+    const rgba=backdropPixel(x/(size-1),1-y/(size-1),mood),offset=(y*size+x)*4;
     for(let i=0;i<4;i++)bytes[offset+i]=rgba[i];
   }
   const texture=new THREE.DataTexture(bytes,size,size,THREE.RGBAFormat,THREE.UnsignedByteType);
