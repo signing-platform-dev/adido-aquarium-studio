@@ -4,7 +4,7 @@ A premium, interactive **3D aquarium design configurator** for AQUAFORM, an Adid
 
 ## Status
 
-**Stages 1–4B implemented; Stage 5A commerce source delivered (2026-10-26), NOT DEPLOYED OR ACCEPTING CUSTOMER DATA.** Two real pretrained vision models were confirmed in browser. The next user-directed milestone is **Stage 5A commerce verification / staging integration**, after Visual V4 source implementation. Procedural materials are not photo-accurate approved manufacturer finishes. Stage 5B remains pending on the commerce track. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
+**Stages 1–4B implemented; Stage 5A commerce source delivered (2026-10-26), NOT DEPLOYED OR ACCEPTING CUSTOMER DATA.** Two real pretrained vision models were confirmed in browser. The next user-directed implementation milestone is **Stage 5B — approved catalogue, quotations and order tracking**. Stage 5A now has a non-public Cloudflare D1 + Worker staging deployment and local SQL integration tests; public/customer-facing release remains blocked by privacy, Access and manufacturer approval. Procedural materials are not photo-accurate approved manufacturer finishes. Stage 5B remains pending on the commerce track. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
 
 ## Deployed preview (Stage 4B; Stage 5A is source-only for now)
 
@@ -31,6 +31,9 @@ The 3D studio now includes first-party procedural PBR textures for six finish co
 
 ## Visual V4 — connected customer journey
 The private collection can hand off any approved editorial **concept ID**, not a photograph, to the Three.js studio. A visitor must explicitly accept the suggested architecture and finish; existing saved designs and aquascapes are not silently overwritten. A five-step mobile journey links curated references, architecture, customisation, the separate opt-in AI room planner and the Stage 5A enquiry area. The commerce summary listens for validated in-memory design changes, so it reflects the current editor. Customer intake remains disabled without independently configured approvals. See [Visual V4 report](docs/VISUAL_REDESIGN_V4.md). There is no new Cloudflare deployment in this source stage.
+
+## Stage 5A — locked-down Cloudflare staging, not accepting customers
+Isolated staging D1 `aquaform-commerce-staging` was migrated and verified with a synthetic-only insert/read/delete check. Staging Worker `aquaform-commerce-staging` is bound to the DB but not publicly routed; workers.dev and preview URLs are disabled and the intake and commercial release gates are both false. See [staging verification report](docs/STAGE_5A_STAGING_VERIFICATION.md). Front-end public Stage 4B preview remains untouched.
 
 ## Local setup
 

@@ -59,6 +59,13 @@ new → reviewing → quoted → accepted → in_production → ready → comple
 
 npm test executes existing Vitest tests plus Node commerce regression tests. npm run check and npm run build verify browser integration. These are source-level checks, not evidence of a live D1 deployment or a production security assessment.
 
+
+## 2026-10-26: verified Cloudflare staging (strictly non-public)
+
+An **isolated** D1 database named `aquaform-commerce-staging` now exists in the connected Cloudflare account, with the 0001 migration applied and both tables verified. A synthetic insert/read/delete smoke test left zero records. A dedicated `aquaform-commerce-staging` Worker is bound to that database but has **no public route or workers.dev/preview URLs** and both release flags off; no customer intake is possible. Real SQLite-backed application-level tests exercise the complete mocked Cloudflare Access / Turnstile enquiry-to-approval process. See [Cloudflare staging verification](STAGE_5A_STAGING_VERIFICATION.md). The existing public aquarium Worker was not modified.
+
+This is a **deployment of locked-down backend infrastructure**, not customer-facing Cloudflare integration. Access, origin, privacy, retention, maker authorisation and rate-limit gates must be explicitly approved before any public intake.
+
 ### Next: Stage 5B
 
 Manufacturer-signed catalogue and real pricing, customer quote delivery, order milestones, commission-agreement ledger and reconciliation, privacy deletion/retention automation, security/performance checks, physical-device QA and production launch. There is no invented inventory, payment route or commission rate.

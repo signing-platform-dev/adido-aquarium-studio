@@ -1,0 +1,28 @@
+{
+  // Informational read-only template for the isolated staging Worker.
+  // No routes; workers.dev and preview URLs are explicitly disabled in Cloudflare.
+  // Do not activate intake, add Access identities or change route bindings
+  // without the written Stage 5A release approvals.
+  "name": "aquaform-commerce-staging",
+  "main": "./commerce-worker.mjs",
+  "compatibility_date": "2026-10-26",
+  "workers_dev": false,
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "aquaform-commerce-staging",
+    "database_id": "804610a4-dcda-4c9d-9215-126673801993"
+  }],
+  "vars": {
+    "ENABLE_REQUEST_INTAKE": "false",
+    "BUSINESS_APPROVED": "false",
+    "PUBLIC_SITE_ORIGIN": "",
+    "PRIVACY_POLICY_URL": "",
+    "TURNSTILE_SITEKEY": "",
+    "TURNSTILE_EXPECTED_HOSTNAME": "",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "STAFF_EMAILS": "",
+    "MANUFACTURER_EMAILS": "",
+    "FINANCE_EMAILS": ""
+  }
+}
