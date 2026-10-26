@@ -1,4 +1,6 @@
 import { describeFindings, roomCandidates, type Detection, type RoomCandidate, type RoomRect } from "./placement";
+import { heatmapRGBA, type DepthField } from "./depthFusion";
+import type { RelativeDepthMap } from "./depthInference";
 
 export interface RoomPlannerCallbacks {
   captureDesign():string|null;
@@ -9,6 +11,12 @@ export class RoomPlanner {
   private photoCanvas:HTMLCanvasElement;
   private overlay:HTMLDivElement;
   private detectionCanvas:HTMLCanvasElement;
+  private depthCanvas:HTMLCanvasElement;
+  private depthField:RelativeDepthMap | null=null;
+  private detectionBackend="";
+  private detectorRuntimeMs=0;
+  private photoRevision=0;
+  private depthRunning=false;
   private fileUrl:string|null=null;
   private detections:Detection[]=[];
   private candidates:RoomCandidate[]=[];
@@ -22,9 +30,9 @@ export class RoomPlanner {
   constructor(host:HTMLElement,private callbacks:RoomPlannerCallbacks){
     host.innerHTML=`
     <div class="room-heading">
-      <div><span class="eyebrow">04A / On-device computer vision</span>
+      <div><span class="eyebrow">04B / Multimodal spatial intelligence</span>
         <h2>Your room. <em>A new perspective.</em></h2>
-        <p>Upload a photograph to detect visible furnishings and explore possible aquarium placements. This uses a genuine pretrained neural network—not a pretend AI response.</p></div>
+        <p>Two real neural models can analyse your photograph: object recognition identifies furniture, while monocular depth estimates relative scene structure. They work with an explainable spatial-ranking algorithm.</p></div>
       <span class="room-badge">PHOTO-PRIVATE · VISUAL PREVIEW</span>
     </div>
     <div class="room-workspace">
@@ -37,6 +45,7 @@ export class RoomPlanner {
         </div>
         <div class="room-photo" id="roomPhoto" hidden>
           <canvas id="roomPhotoCanvas" class="room-image" aria-label="Uploaded room preview"></canvas>
+          <canvas id="roomDepthCanvas" class="room-depth" aria-hidden="true" hidden></canvas>
           <canvas id="roomBoxes" class="room-boxes" aria-hidden="true"></canvas>
           <div class="tank-projection" id="tankProjection" role="img" aria-label="Draggable conceptual 3D aquarium preview">
             <img id="aquariumConcept" alt="Preview captured from your 3D aquarium design">
@@ -53,9 +62,30 @@ export class RoomPlanner {
       </div>
       <div class="room-insights">
         <span class="eyebrow">AI-assisted placement</span><h3>Understand the space.</h3>
-        <p class="ai-description">TensorFlow.js COCO-SSD identifies common furniture in your image and supplies confidence-scored boxes. Our spatial planner then ranks visual placement options. It cannot verify walls, floors, electrical safety, or real dimensions.</p>
+        <p class="ai-description">COCO-SSD identifies common objects. Depth Anything V2 estimates photo-relative depth. Our separately implemented spatial algorithm combines these signals into *visual* placement suggestions—not engineering approvals.</p>
         <button class="primary" type="button" id="roomAnalyze" disabled>Analyse room with AI</button>
         <div class="ai-state" id="roomStatus" role="status" aria-live="polite">Upload a photograph to enable AI analysis.</div>
+        <section class="depth-lab" aria-label="Optional relative depth model">
+          <span class="eyebrow">02 / Depth Anything V2 · pretrained model</span>
+          <h4>Reveal the room’s layers.</h4>
+          <p>Opt in to a large model download to estimate **relative** scene depth. This cannot calculate centimetres, identify load-bearing surfaces, or prove installation clearance.</p>
+          <label class="depth-opt"><input type="checkbox" id="depthConsent"> I understand a substantial model will download from Hugging Face; my photo stays on this device.</label>
+          <label class="depth-backend" for="depthBackend">Inference mode
+            <select id="depthBackend"><option value="wasm">Compatible · CPU/WASM</option><option value="webgpu">Accelerated · WebGPU (fallback to CPU)</option></select>
+          </label>
+          <button class="primary" type="button" id="depthAnalyze" disabled>Estimate relative depth</button>
+          <div id="depthStatus" class="depth-status" role="status" aria-live="polite">Choose a room photo and opt in to the model download.</div>
+          <div class="depth-results" id="depthResults" hidden>
+            <p id="depthMetrics"></p>
+            <div class="depth-views" role="group" aria-label="Room visualisation mode">
+              <button type="button" id="showPhoto" class="depth-view active" aria-pressed="true">Room photo</button>
+              <button type="button" id="showDepth" class="depth-view" aria-pressed="false">Relative depth heatmap</button>
+            </div>
+            <div class="depth-legend"><span>Lower model output</span><span class="depth-legend-strip"></span><span>Higher model output</span></div>
+            <p class="depth-warning">Colours compare model predictions **within this photo only**. They are not measurements or universal near/far distances.</p>
+            <button class="subtle" type="button" id="exportEvidence">Export privacy-safe AI evidence (JSON)</button>
+          </div>
+        </section>
         <div class="ai-findings" id="roomFindings" hidden>
           <div class="ai-summary" id="aiSummary"></div>
           <div class="ai-detected" id="aiDetected"></div>
@@ -66,12 +96,13 @@ export class RoomPlanner {
         <input id="roomScale" type="range" min="18" max="70" value="36" aria-label="Visual size of aquarium in room image">
         <div class="ai-boundary"><b>What this AI does—and doesn't do</b>
         <p><strong>Learned inference:</strong> Detects common furnishings using a pretrained computer-vision model. <strong>Our algorithm:</strong> Scores image regions to reduce overlap with detected furnishings.</p>
-        <p><strong>Not yet supported:</strong> Metric 3D reconstruction, actual installation fit, wall or floor load tests, electrical inspection, or scene-specific image generation.</p></div>
+        <p><strong>Still not supported:</strong> Metric 3D reconstruction, actual installation fit, wall or floor load tests, electrical inspection, or scene-specific image generation. Relative depth may fail on mirrors, textureless walls and dim scenes.</p></div>
       </div>
     </div>`;
     this.root=host;
     this.photoCanvas=this.el<HTMLCanvasElement>("roomPhotoCanvas");
     this.detectionCanvas=this.el<HTMLCanvasElement>("roomBoxes");
+    this.depthCanvas=this.el<HTMLCanvasElement>("roomDepthCanvas");
     this.overlay=this.el<HTMLDivElement>("tankProjection");
     this.bind();
   }
@@ -101,7 +132,16 @@ export class RoomPlanner {
       area.style.aspectRatio=this.imageWidth+" / "+this.imageHeight;
       area.hidden=false;
       this.el<HTMLDivElement>("roomEmpty").hidden=true;
+      this.photoRevision++;
       this.detections=[];this.candidates=[];this.reportReady=false;
+      this.depthField=null;
+      this.detectionBackend="";
+      this.detectorRuntimeMs=0;
+      this.depthCanvas.hidden=true;
+      this.el<HTMLDivElement>("depthResults").hidden=true;
+      this.el<HTMLDivElement>("depthStatus").textContent="Photo ready. Confirm the model-download notice to enable relative depth inference.";
+      this.el<HTMLButtonElement>("depthAnalyze").disabled=!this.el<HTMLInputElement>("depthConsent").checked;
+      this.setDepthView(false);
       this.el<HTMLDivElement>("roomFindings").hidden=true;
       this.el<HTMLButtonElement>("roomAnalyze").disabled=false;
       this.refreshComposition();
@@ -194,6 +234,7 @@ export class RoomPlanner {
       this.drawing=true;
       const button=this.el<HTMLButtonElement>("roomAnalyze");
       button.disabled=true;
+      const revision=this.photoRevision;
       try{
         // Lazy model import keeps neural libraries out of the main 3D bundle.
         const {detectRoom}=await import("./roomVision");
@@ -205,9 +246,12 @@ export class RoomPlanner {
         if(!ctx)throw new Error("Canvas unavailable");
         ctx.drawImage(this.photoCanvas,0,0,input.width,input.height);
         const result=await detectRoom(input,msg=>this.status(msg));
+        if(revision!==this.photoRevision)return;
         this.detections=result.detections;
+        this.detectionBackend=result.backend;
+        this.detectorRuntimeMs=result.runtimeMs;
         this.drawDetections();
-        this.candidates=roomCandidates(this.detections,this.imageWidth/this.imageHeight,this.callbacks.aspectRatio());
+        this.candidates=roomCandidates(this.detections,this.imageWidth/this.imageHeight,this.callbacks.aspectRatio(),this.depthField ?? undefined);
         if(this.candidates[0])this.active={...this.candidates[0].rect};
         this.drawOverlay();
         this.showFindings(result.backend,result.runtimeMs);
@@ -218,6 +262,7 @@ export class RoomPlanner {
         this.status("AI could not run on this device or connection. Your photo was not uploaded. You can still drag the mock-up manually.","error");
       }finally{this.drawing=false;button.disabled=false}
     });
+    this.bindDepth();
     this.el<HTMLButtonElement>("roomRefresh").addEventListener("click",()=>{
       this.refreshComposition();
       this.status("Refreshed the room concept using your current 3D aquarium design.");
