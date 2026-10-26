@@ -107,8 +107,11 @@ export async function handle5CAdmin(request,env,identity,deps){
     if(!identity.finance)return fail("Finance role required for bank records",403);
     const proof=validatePaymentProof(await deps.parseJSON(request,2800));
     const enquiry=await query(db,"SELECT e.ticket,e.status,e.quote_json,d.ticket AS issued FROM enquiries e LEFT JOIN quote_deliveries d ON d.ticket=e.ticket WHERE e.ticket=?",proof.ticket);
-    if(!enquiry||!["accepted","in_production","ready","completed"].includes(enquiry.status)||!enquiry.issued)
-      return fail("Accepted enquiry with documented manufacturer-issued quotation required",422);
+    const statusAllowed=proof.kind==="refund"?
+      ["accepted","in_production","ready","completed","closed"]:
+      ["accepted","in_production","ready","completed"];
+    if(!enquiry||!statusAllowed.includes(enquiry.status)||!enquiry.issued)
+      return fail("Documented accepted quotation (or historical refund after closure) required",422);
     let agreement;
     if(proof.kind==="receipt"){
       agreement=await query(db,"SELECT * FROM commission_agreements WHERE status='active'");
