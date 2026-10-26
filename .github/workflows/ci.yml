@@ -17,3 +17,33 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: aquarium-build
+          path: dist/
+          retention-days: 7
+  preview-bundle:
+    needs: test-build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aquarium-build
+          path: output/
+      - name: Publish immutable preview branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_REPO: ${{ github.repository }}
+        run: |
+          cd output
+          git init -b preview-build
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'build: compiled preview assets [skip ci]'
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${SOURCE_REPO}.git"
+          git push --force origin HEAD:refs/heads/preview-build
