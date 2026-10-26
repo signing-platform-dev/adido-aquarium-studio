@@ -86,23 +86,58 @@ function makeTexture(data:Uint8Array,size:number,srgb:boolean):THREE.DataTexture
   texture.needsUpdate=true;
   return texture;
 }
+/** Surface micro-relief is deliberately conceptual rather than an actual scanned supplier finish.
+ * Maps are local-only and transient. No proprietary or private customer media.
+ */
+export function normalFromHeight(left:number,right:number,up:number,down:number,
+  strength=.95):readonly [number,number,number]{
+  const x=(left-right)*strength,y=(up-down)*strength;
+  const length=Math.hypot(x,y,1);
+  return [byte((x/length*.5+.5)*255),byte((y/length*.5+.5)*255),
+    byte((1/length*.5+.5)*255)];
+}
+export function roughnessForFinish(finish:CabinetFinish,height:number):number{
+  const base=FINISH_SPECS[finish].roughness;
+  // Grain pores look mildly dull; stone vein edges slightly polished.
+  const delta=finish==="oak"||finish==="walnut"?
+    (.5-height)*.24:finish==="marble"?(height-.5)*.22:
+    (height-.5)*.07;
+  return Math.max(.12,Math.min(.97,base+delta));
+}
+
 export function makeFinishMaterial(finish:CabinetFinish,quality:RenderQuality,role:FaceRole="front"):THREE.MeshStandardMaterial {
   const size=textureSize(quality);
   const rgba=new Uint8Array(size*size*4);
   const heightmap=new Uint8Array(size*size*4);
+  const normalmap=quality==="high"?new Uint8Array(size*size*4):null;
+  const roughmap=quality==="high"?new Uint8Array(size*size*4):null;
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
     const sample=sampleFinish(finish,x/(size-1),y/(size-1));
     const i=(y*size+x)*4;
     rgba[i]=sample.r;rgba[i+1]=sample.g;rgba[i+2]=sample.b;rgba[i+3]=255;
     const h=byte(sample.height*255);
     heightmap[i]=h;heightmap[i+1]=h;heightmap[i+2]=h;heightmap[i+3]=255;
+    if(normalmap&&roughmap){
+      const u=x/(size-1),v=y/(size-1),d=1/(size-1);
+      const strength=finish==="marble"?.92:finish==="oak"||finish==="walnut"?1.23:.24;
+      const left=sampleFinish(finish,u-d,v).height,right=sampleFinish(finish,u+d,v).height;
+      const up=sampleFinish(finish,u,v+d).height,down=sampleFinish(finish,u,v-d).height;
+      const normal=normalFromHeight(left,right,up,down,strength);
+      normalmap.set([normal[0],normal[1],normal[2],255],i);
+      const rough=byte(roughnessForFinish(finish,sample.height)*255);
+      roughmap.set([rough,rough,rough,255],i);
+    }
   }
   const mat=new THREE.MeshStandardMaterial({
     color:0xffffff,
     map:makeTexture(rgba,size,true),
     bumpMap:quality==="high"?makeTexture(heightmap,size,false):null,
-    bumpScale:finish==="marble"?.005:finish==="oak"||finish==="walnut"?.018:.004,
-    roughness:Math.min(.97,FINISH_SPECS[finish].roughness+(role==="body"?.08:0)),
+    bumpScale:finish==="marble"?.005:finish==="oak"||finish==="walnut"?.015:.003,
+    normalMap:normalmap?makeTexture(normalmap,size,false):null,
+    normalScale:new THREE.Vector2(.35,.35),
+    roughnessMap:roughmap?makeTexture(roughmap,size,false):null,
+    roughness:quality==="high"?.93:
+      Math.min(.97,FINISH_SPECS[finish].roughness+(role==="body"?.08:0)),
     metalness:FINISH_SPECS[finish].metalness
   });
   mat.name="AQUAFORM "+finish+" ("+role+")";
