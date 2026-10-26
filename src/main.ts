@@ -132,6 +132,18 @@ let design = loadDesign();
 let hasExistingDraft = false;
 try { hasExistingDraft = window.localStorage.getItem(STORAGE_KEY) !== null; }
 catch { /* browsing mode without localStorage */ }
+if (window.location.hash.startsWith("#design=")) {
+  try {
+    const encoded = window.location.hash.slice(8);
+    if (encoded.length > 8500) throw new Error("Share link too large");
+    const shared = validateDesign(JSON.parse(decodeURIComponent(encoded)));
+    if (shared && window.confirm("Load this shared aquarium? It will replace your current local draft. Cancel to keep your existing design.")) {
+      design = shared;
+      hasExistingDraft = true;
+      saveDesign(shared);
+    }
+  } catch (error) { console.warn("Invalid design share link", error); }
+}
 if (!hasExistingDraft) {
   const initialScene: Array<[AssetId, number, number, number]> = [
     ["seiryu", -.80, -.44, 1.18],
@@ -207,6 +219,7 @@ function render(): void {
     ? "This is a dense concept. Check swimming room, cleaning access, filtration and species compatibility before manufacturing."
     : "This is a visual concept. Glass thickness, structural support, water systems and animal welfare must be reviewed by a specialist.";
   editor?.markSelection(selected);
+  renderConfigurator();
 }
 function mutate(action: (state: AquariumDesign) => void): void {
   history.record(design);
@@ -280,7 +293,7 @@ document.querySelectorAll<HTMLButtonElement>("[data-mood]").forEach(b => b.addEv
 }));
 $<HTMLButtonElement>("rotatePiece").addEventListener("click", () => mutate(d => {
   const p = d.placements.find(p => p.id === selected);
-  if (p) p.rotationY += Math.PI / 4;
+  if (p) p.rotationY += Math.PI / 12;
 }));
 $<HTMLButtonElement>("removePiece").addEventListener("click", () => mutate(d => {
   d.placements = d.placements.filter(p => p.id !== selected);
@@ -319,16 +332,7 @@ $<HTMLButtonElement>("capture").addEventListener("click", () => {
 const modal = $<HTMLDivElement>("modalBack");
 function closeModal(): void { modal.hidden = true; document.body.classList.remove("modal-open"); }
 $<HTMLButtonElement>("briefButton").addEventListener("click", () => {
-  const counts = new Map<string, number>();
-  for (const p of design.placements) { const name = assetById[p.assetId].name; counts.set(name, (counts.get(name) ?? 0) + 1); }
-  $<HTMLTextAreaElement>("briefText").value = [
-    "AQUAFORM — CUSTOMER DESIGN CONCEPT", "",
-    `Dimensions: ${design.widthCm} × ${design.depthCm} × ${design.heightCm} cm`,
-    `Approximate exterior volume: ${externalVolumeLitres(design)} litres`,
-    `Visual atmosphere: ${design.mood}`, `Light setting: ${design.light}%`,
-    "", "Selected components:", ...[...counts].map(([name, count]) => `${count} × ${name}`),
-    "", "FOR MANUFACTURER REVIEW — concept only, not a confirmed price or an engineering plan."
-  ].join("\n");
+  $<HTMLTextAreaElement>("briefText").value = createBrief(design);
   modal.hidden = false;
   document.body.classList.add("modal-open");
   $<HTMLButtonElement>("closeModal").focus();
@@ -341,7 +345,230 @@ $<HTMLButtonElement>("copyBrief").addEventListener("click", async () => {
   catch { $<HTMLTextAreaElement>("briefText").select(); toast("Select and copy your brief"); }
 });
 $<HTMLButtonElement>("exportJson").addEventListener("click", () => {
-  download(JSON.stringify(design, null, 2), "aquaform-design-v1.json", "application/json");
+  download(JSON.stringify(design, null, 2), "aquaform-design-v2.json", "application/json");
 });
+
+type OptionId = Exclude<keyof AquariumOptions, "snapCm">;
+const optionIds: OptionId[] = ["waterSystem","standType","finish","filtration","lighting","services"];
+let showGrid = false;
+
+function renderConfigurator(): void {
+  for (const key of optionIds) {
+    $<HTMLSelectElement>(key).value = design.options[key];
+  }
+  $<HTMLSelectElement>("snapValue").value = String(design.options.snapCm);
+  $<HTMLInputElement>("showGrid").checked = showGrid;
+  for (const [key, id] of [["widthCm","widthExact"],["depthCm","depthExact"],["heightCm","heightExact"]] as const) {
+    $<HTMLInputElement>(id).value = String(design[key]);
+  }
+  const selectedItem=design.placements.find(x=>x.id===selected);
+  $<HTMLDivElement>("objectControls").hidden = !selectedItem;
+  if (selectedItem) {
+    const location=placementOffsetsCm(selectedItem,design);
+    $<HTMLInputElement>("selectedX").value = String(location.xCm);
+    $<HTMLInputElement>("selectedZ").value = String(location.zCm);
+    $<HTMLInputElement>("selectedX").min=String(-design.widthCm*.4);
+    $<HTMLInputElement>("selectedX").max=String(design.widthCm*.4);
+    $<HTMLInputElement>("selectedZ").min=String(-design.depthCm*.35);
+    $<HTMLInputElement>("selectedZ").max=String(design.depthCm*.35);
+    $<HTMLInputElement>("selectedScale").value=String(Math.round(selectedItem.scale*100));
+    $("scaleOut").textContent=Math.round(selectedItem.scale*100)+"%";
+    const degrees=((Math.round(selectedItem.rotationY*180/Math.PI)+180)%360+360)%360-180;
+    $<HTMLInputElement>("selectedRotation").value=String(degrees);
+    $("rotationOut").textContent=degrees+"°";
+  }
+  const checks=reviewDesign(design);
+  const warnings=checks.filter(x=>x.level==="attention");
+  $("advice").textContent=warnings.length
+    ? warnings.length+" item(s) need special manufacturer review."
+    : "Design concept only. Manufacturer confirmation remains required.";
+  const list=$("reviewList");
+  list.replaceChildren();
+  for (const item of checks) {
+    const li=document.createElement("li");
+    li.className="review-"+item.level;
+    const b=document.createElement("strong");
+    b.textContent=item.heading;
+    const p=document.createElement("p");
+    p.textContent=item.detail;
+    li.append(b,p);
+    list.append(li);
+  }
+}
+
+function editSelected(action:(item: AquariumDesign["placements"][number], d:AquariumDesign)=>void):void {
+  if (!selected) return;
+  if (!design.placements.some(p=>p.id===selected)) return;
+  mutate(d=>{
+    const p=d.placements.find(x=>x.id===selected);
+    if (p) action(p,d);
+  });
+}
+
+function copyShareUrl():string|null {
+  const encoded=encodeURIComponent(JSON.stringify(design));
+  if(encoded.length>8500) return null;
+  return window.location.origin+window.location.pathname+"#design="+encoded;
+}
+
+function renderPresets():void{
+  const root=$("presetCards");
+  root.replaceChildren();
+  for(const preset of DESIGN_PRESETS){
+    const button=document.createElement("button");
+    button.type="button";button.className="preset-card";
+    const title=document.createElement("strong");
+    title.textContent=preset.title;
+    const info=document.createElement("span");
+    info.textContent=preset.subtitle;
+    button.append(title,info);
+    button.addEventListener("click",()=>{
+      if (design.placements.length && !confirm("Replace the current composition with "+preset.title+"? Save your concept first if you want to keep it.")) return;
+      mutate(d=>{
+        const chosen=applyPreset(d,preset.id,"preset-"+Date.now());
+        d.placements=chosen.placements;
+        d.options=chosen.options;
+        d.mood=chosen.mood;
+        selected=null;
+      });
+      toast(preset.title+" composition loaded");
+    });
+    root.append(button);
+  }
+}
+
+type SavedConcept={id:string;name:string;updated:string;design:AquariumDesign};
+const galleryKey="aquaform-personal-concepts-v1";
+function readGallery():SavedConcept[]{
+  try {
+    const incoming:unknown=JSON.parse(window.localStorage.getItem(galleryKey)||"[]");
+    if(!Array.isArray(incoming))return [];
+    return incoming.slice(0,8).flatMap((c):SavedConcept[]=>{
+      if(!c||typeof c!=="object")return [];
+      const r=c as Record<string,unknown>;
+      const d=validateDesign(r.design);
+      if(!d||typeof r.name!=="string"||typeof r.id!=="string"||typeof r.updated!=="string")return [];
+      return [{id:r.id,name:r.name.slice(0,60),updated:r.updated,design:d}];
+    });
+  }catch{return []}
+}
+function writeGallery(list:SavedConcept[]):boolean{
+  try {localStorage.setItem(galleryKey,JSON.stringify(list.slice(0,8)));return true}
+  catch{return false}
+}
+function renderGallery():void{
+  const root=$("conceptGallery");
+  root.replaceChildren();
+  const items=readGallery();
+  if(!items.length){
+    const small=document.createElement("p");small.textContent="No saved concepts yet. Keep up to eight ideas on this device.";root.append(small);return;
+  }
+  for(const c of items){
+    const div=document.createElement("div");div.className="saved-item";
+    const label=document.createElement("span");
+    label.textContent=c.name;
+    const row=document.createElement("div");
+    const open=document.createElement("button");open.className="subtle";open.type="button";open.textContent="Open";
+    open.addEventListener("click",()=>{
+      if(!confirm("Open "+c.name+"? It will replace your current draft."))return;
+      history.record(design);selected=null;restore(cloneDesign(c.design));toast("Concept restored");
+    });
+    const remove=document.createElement("button");remove.className="icon-button";remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Delete "+c.name);
+    remove.addEventListener("click",()=>{if(!confirm("Delete this saved concept?"))return;writeGallery(readGallery().filter(x=>x.id!==c.id));renderGallery()});
+    row.append(open,remove);div.append(label,row);root.append(div);
+  }
+}
+function stage3Setup():void{
+  renderPresets();
+  renderGallery();
+  for(const key of optionIds){
+    $<HTMLSelectElement>(key).addEventListener("change",e=>{
+      const value=(e.target as HTMLSelectElement).value;
+      mutate(d=>{(d.options as unknown as Record<string,string>)[key]=value});
+    });
+  }
+  $("snapValue").addEventListener("change",e=>{
+    const val=Number((e.target as HTMLSelectElement).value);
+    if(![0,2,5,10].includes(val)) return;
+    mutate(d=>{d.options.snapCm=val as AquariumOptions["snapCm"]});
+  });
+  $<HTMLInputElement>("showGrid").addEventListener("change",e=>{
+    showGrid=(e.target as HTMLInputElement).checked;
+    editor?.setGridVisible(showGrid);
+  });
+  for (const [key,id,min,max] of [
+    ["widthCm","widthExact",60,200],["depthCm","depthExact",30,80],["heightCm","heightExact",35,80]
+  ] as const){
+    $<HTMLInputElement>(id).addEventListener("change",e=>{
+      const val=Number((e.target as HTMLInputElement).value);
+      if(!Number.isFinite(val)||val<min||val>max){toast("Enter a dimension between "+min+" and "+max+" cm");render();return}
+      if(val!==design[key])mutate(d=>{d[key]=val});
+    });
+  }
+  for(const id of ["selectedX","selectedZ"] as const){
+    $<HTMLInputElement>(id).addEventListener("change",e=>{
+      const input=Number((e.target as HTMLInputElement).value);
+      if(!Number.isFinite(input)){render();return}
+      editSelected((p,d)=>{
+        const prior=placementOffsetsCm(p,d);
+        const coordinates=offsetsToNormalised(id==="selectedX"?input:prior.xCm,id==="selectedZ"?input:prior.zCm,d);
+        const position=snapPosition(coordinates.x,coordinates.z,d);
+        p.x=position.x;p.z=position.z;
+      });
+    });
+  }
+  $<HTMLInputElement>("selectedScale").addEventListener("input",e=>{
+    const value=Math.min(300,Math.max(25,Number((e.target as HTMLInputElement).value)));
+    editSelected(p=>{p.scale=value/100});
+  });
+  $<HTMLInputElement>("selectedRotation").addEventListener("input",e=>{
+    const value=Math.min(180,Math.max(-180,Number((e.target as HTMLInputElement).value)));
+    editSelected(p=>{p.rotationY=value*Math.PI/180});
+  });
+  for(const [id,dx,dz] of [
+    ["nudgeLeft",-1,0],["nudgeRight",1,0],["nudgeBack",0,-1],["nudgeFront",0,1]
+  ] as const){
+    $(id).addEventListener("click",()=>{
+      editSelected((p,d)=>{
+        const old=placementOffsetsCm(p,d);
+        const step=d.options.snapCm||2;
+        const coords=offsetsToNormalised(old.xCm+dx*step,old.zCm+dz*step,d);
+        const moved=snapPosition(coords.x,coords.z,d);
+        p.x=moved.x;p.z=moved.z;
+      });
+    });
+  }
+  $("centerPiece").addEventListener("click",()=>editSelected(p=>{p.x=0;p.z=0}));
+  $("duplicatePiece").addEventListener("click",()=>{
+    if(!selected)return;
+    mutate(d=>{
+      const p=d.placements.find(x=>x.id===selected);
+      if(!p||d.placements.length>=120)return;
+      const newPlace={...p,id:"duplicate-"+Date.now()+"-"+(++idCounter),x:Math.min(1,p.x+.12),z:Math.min(1,p.z+.12)};
+      d.placements.push(newPlace);
+      selected=newPlace.id;
+    });
+  });
+  $("saveConcept").addEventListener("click",()=>{
+    const now=new Date();
+    const list=readGallery();
+    const concept:SavedConcept={
+      id:"saved-"+Date.now(),name:"Concept "+(list.length+1)+" · "+design.widthCm+" cm",updated:now.toISOString(),design:cloneDesign(design)
+    };
+    if(writeGallery([concept,...list].slice(0,8))){renderGallery();toast("Concept saved on this device")}
+    else toast("Cannot save gallery on this browser");
+  });
+  $("shareDesign").addEventListener("click",async()=>{
+    const link=copyShareUrl();
+    if(!link){toast("Design too large for a link. Export JSON instead.");return}
+    try {await navigator.clipboard.writeText(link);toast("Private design link copied")}
+    catch {window.prompt("Copy your private design link:",link)}
+  });
+  $("shareBrief").addEventListener("click",()=>{
+    const message=$<HTMLTextAreaElement>("briefText").value;
+    window.open("https://api.whatsapp.com/send?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
+  });
+}
+
 window.addEventListener("pagehide", () => editor?.dispose(), { once: true });
-renderLibrary(); render();
+stage3Setup(); renderLibrary(); render();
