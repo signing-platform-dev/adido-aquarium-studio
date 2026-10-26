@@ -1,7 +1,7 @@
 import "./styles.css";
 import { catalog, assetById, type AssetCategory, type AssetId } from "./catalog";
 import { AquariumScene } from "./scene/AquariumScene";
-import { DEFAULT_DESIGN, DesignHistory, cloneDesign, externalVolumeLitres, loadDesign, makePlacement, saveDesign, type AquariumDesign } from "./state/design";
+import { DEFAULT_DESIGN, DesignHistory, cloneDesign, externalVolumeLitres, loadDesign, makePlacement, saveDesign, STORAGE_KEY, type AquariumDesign } from "./state/design";
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Missing #app mount");
@@ -105,6 +105,27 @@ app.innerHTML = `
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const history = new DesignHistory();
 let design = loadDesign();
+// A considered, plant-rich first impression; user-created drafts are never replaced.
+let hasExistingDraft = false;
+try { hasExistingDraft = window.localStorage.getItem(STORAGE_KEY) !== null; }
+catch { /* browsing mode without localStorage */ }
+if (!hasExistingDraft) {
+  const initialScene: Array<[AssetId, number, number, number]> = [
+    ["seiryu", -.80, -.44, 1.18],
+    ["riverstone", -.46, .32, .76],
+    ["driftwood", -.1, -.13, 1.26],
+    ["anubias", -.61, -.68, 1.04],
+    ["fern", .60, -.64, 1.08],
+    ["grass", -.12, .64, 1.26],
+    ["anubias", .79, .16, .72],
+    ["goldfish", .47, .25, .93],
+    ["bluefish", -.18, .15, .8]
+  ];
+  design.placements = initialScene.map(([asset, x, z, scale], i) => ({
+    ...makePlacement(asset, `intro-${i}`, x, z), scale
+  }));
+  saveDesign(design);
+}
 let selected: string | null = null;
 let assetCategory: AssetCategory = "hardscape";
 let editor: AquariumScene | null = null;
