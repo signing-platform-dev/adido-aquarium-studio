@@ -1,6 +1,8 @@
 import "./styles.css";
 import { catalog, assetById, type AssetCategory, type AssetId } from "./catalog";
 import { AquariumScene } from "./scene/AquariumScene";
+import { DESIGN_PRESETS, applyPreset, createBrief, placementOffsetsCm, offsetsToNormalised, reviewDesign, snapPosition } from "./configurator/logic";
+import { validateDesign, type AquariumOptions } from "./state/design";
 import { DEFAULT_DESIGN, DesignHistory, cloneDesign, externalVolumeLitres, loadDesign, makePlacement, saveDesign, STORAGE_KEY, type AquariumDesign } from "./state/design";
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -9,14 +11,14 @@ if (!app) throw new Error("Missing #app mount");
 app.innerHTML = `
 <header class="site-bar">
   <a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/aquariums">Collection</a><span class="studio-status">STAGE 2 / VISUAL REALISM</span></nav>
+  <nav aria-label="Studio navigation"><a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/aquariums">Collection</a><span class="studio-status">STAGE 3 / PRO DESIGN TOOLS</span></nav>
 </header>
 <main>
   <div class="intro">
     <div><span class="eyebrow">The next generation of aquarium design</span>
     <h1>Shape a world.<br><em>Make it yours.</em></h1>
     <p>Design in three dimensions. Explore the light on the glass, fine water movement, aquatic plants and natural materials while making the aquarium your own.</p></div>
-    <span class="intro-meta">Stage 2 visual preview · Procedural graphics, not yet photorealistic manufacturer assets</span>
+    <span class="intro-meta">Stage 3 professional configurator · All materials and equipment choices remain conceptual until manufacturer approval</span>
   </div>
   <div class="workspace">
     <aside class="panel library" aria-label="3D design components">
@@ -28,6 +30,8 @@ app.innerHTML = `
         <button class="tab" data-category="fish" aria-pressed="false">Fish</button>
       </div>
       <div id="assetList" class="asset-grid"></div>
+      <div class="concept-presets"><span class="eyebrow">Start with a composition</span><div id="presetCards" class="preset-cards"></div></div>
+      <div class="saved-concepts"><div class="saved-heading"><span class="eyebrow">Your saved concepts</span><button id="saveConcept" class="subtle" type="button">Save concept</button></div><div id="conceptGallery" class="saved-list"></div></div>
       <div class="library-notice">All models are design placeholders. Available materials and fish compatibility must be confirmed before purchase.</div>
     </aside>
     <section class="panel stage-panel" aria-label="Interactive 3D aquarium">
@@ -54,15 +58,16 @@ app.innerHTML = `
         <div><span>External volume</span><b id="volumeText">225 litres</b></div>
         <div><span>Placed components</span><b id="countText">0 pieces</b></div>
       </div>
-      <div class="stage-help"><b>Explore:</b> drag empty space to rotate · pinch or scroll to zoom.<br><b>Edit:</b> tap a component and drag it across the substrate. <b>Graphics:</b> select Balanced on slower phones, Immersive for richer lighting and motion.</div>
+      <div class="precision-bar"><label class="toggle"><input type="checkbox" id="showGrid"> Show 10 cm grid</label><label>Position snapping <select id="snapValue"><option value="0">Off</option><option value="2">2 cm</option><option value="5">5 cm</option><option value="10">10 cm</option></select></label></div>
+      <div class="stage-help"><b>Explore:</b> drag empty space to orbit · pinch or scroll to zoom.<br><b>Position:</b> select a piece and drag across the substrate, or enter offsets below. Measurements are conceptual centres, not certified clearances.</div>
     </section>
     <aside class="panel inspector" aria-label="Aquarium settings">
       <div class="panel-title"><span class="eyebrow">02 / Fine tuning</span><h2>Make it personal.</h2>
       <p>Explore dimensions, lighting and design direction.</p></div>
       <section class="inspector-section"><h3>Proportions</h3>
-        <label for="width">Width <output id="widthOut">100 cm</output></label><input id="width" type="range" min="60" max="200" step="10" value="100">
-        <label for="depth">Depth <output id="depthOut">45 cm</output></label><input id="depth" type="range" min="30" max="80" step="5" value="45">
-        <label for="height">Height <output id="heightOut">50 cm</output></label><input id="height" type="range" min="35" max="80" step="5" value="50">
+        <label for="width">Length <output id="widthOut">100 cm</output></label><input id="width" type="range" min="60" max="200" step="10" value="100"><input type="number" id="widthExact" aria-label="Exact length in centimetres" min="60" max="200" step="1" class="exact-number" value="100">
+        <label for="depth">Front-to-back depth <output id="depthOut">45 cm</output></label><input id="depth" type="range" min="30" max="80" step="5" value="45"><input type="number" id="depthExact" aria-label="Exact depth in centimetres" min="30" max="80" step="1" class="exact-number" value="45">
+        <label for="height">Height <output id="heightOut">50 cm</output></label><input id="height" type="range" min="35" max="80" step="5" value="50"><input type="number" id="heightExact" aria-label="Exact height in centimetres" min="35" max="80" step="1" class="exact-number" value="50">
       </section>
       <section class="inspector-section"><h3>Atmosphere</h3>
         <div class="moods" role="group" aria-label="Aquarium lighting colour">
@@ -73,11 +78,28 @@ app.innerHTML = `
         <label for="light">Light intensity <output id="lightOut">70%</output></label>
         <input id="light" type="range" min="25" max="100" value="70">
       </section>
+      <section class="inspector-section"><h3>Build preferences</h3><p class="inspector-note">Choose what you like. Availability, technical suitability and price require your manufacturer's approval.</p>
+        <div class="option-fields">
+        <label for="waterSystem">Water system</label><select id="waterSystem"><option value="undecided">Help me choose</option><option value="freshwater">Freshwater</option><option value="marine">Marine / saltwater</option></select>
+        <label for="standType">Stand design</label><select id="standType"><option value="metal">Metal-frame stand</option><option value="cabinet">Storage cabinet</option></select>
+        <label for="finish">Stand finish</label><select id="finish"><option value="black">Matte black</option><option value="oak">Light wood</option><option value="walnut">Dark walnut</option></select>
+        <label for="filtration">Filtration preference</label><select id="filtration"><option value="undecided">Ask the manufacturer</option><option value="internal">Internal filtration</option><option value="canister">External canister</option><option value="sump">Sump filtration</option></select>
+        <label for="lighting">Lighting preference</label><select id="lighting"><option value="standard">Subtle white</option><option value="planted">Planted-tank lighting</option><option value="reef">Reef-inspired lighting</option></select>
+        <label for="services">Services</label><select id="services"><option value="quote">Aquarium only</option><option value="delivery">Delivery requested</option><option value="installation">Delivery and installation</option></select>
+        </div></section>
       <section class="inspector-section"><h3>Selected piece</h3>
         <p class="selected" id="selectedText">Select a piece in the aquarium</p>
-        <div class="two-buttons"><button class="subtle" id="rotatePiece" disabled>Rotate</button><button class="subtle" id="removePiece" disabled>Remove</button></div>
+        <div class="object-controls" id="objectControls" hidden>
+          <label for="selectedX">Left / right offset (cm)</label><input id="selectedX" type="number" step="1" aria-label="Selected piece left or right offset in centimetres">
+          <label for="selectedZ">Front / back offset (cm)</label><input id="selectedZ" type="number" step="1" aria-label="Selected piece front or back offset in centimetres">
+          <label for="selectedScale">Visual scale</label><input id="selectedScale" type="range" min="25" max="300" step="5"><output id="scaleOut">100%</output>
+          <label for="selectedRotation">Rotation (degrees)</label><input id="selectedRotation" type="range" min="-180" max="180" step="5"><output id="rotationOut">0°</output>
+          <div class="nudge"><button class="subtle" id="nudgeLeft" aria-label="Nudge selected piece left">←</button><button class="subtle" id="nudgeBack" aria-label="Nudge piece backward">↑</button><button class="subtle" id="nudgeFront" aria-label="Nudge piece forward">↓</button><button class="subtle" id="nudgeRight" aria-label="Nudge piece right">→</button></div>
+          <div class="two-buttons"><button class="subtle" id="centerPiece">Centre</button><button class="subtle" id="duplicatePiece">Duplicate</button></div>
+        </div>
+        <div class="two-buttons"><button class="subtle" id="rotatePiece" disabled>Rotate 15°</button><button class="subtle" id="removePiece" disabled>Remove</button></div>
         <div class="two-buttons"><button class="subtle" id="undo" disabled>Undo</button><button class="subtle" id="redo" disabled>Redo</button></div>
-        <div class="advisor"><b>Design guidance</b><p id="advice">Glass specifications, filtration and animal welfare require professional review. This is an artistic concept.</p></div>
+        <div class="advisor"><b>Design review</b><p id="advice">Manufacturer review required before a quotation.</p><ul id="reviewList" class="review-list"></ul></div>
       </section>
     </aside>
   </div>
@@ -86,17 +108,18 @@ app.innerHTML = `
       <button class="subtle" id="preset">Try a starter layout</button>
       <button class="subtle" id="clear">Start again</button>
       <button class="subtle" id="capture">Capture image</button>
+      <button class="subtle" id="shareDesign">Copy share link</button>
     </div>
     <div class="right-actions"><button class="subtle" id="save">Save on this device</button><button class="primary" id="briefButton">Prepare a design brief</button></div>
   </div>
-  <p class="disclaimer">This design studio is an experimental Stage 2 visual preview and cannot be used to certify glass strength, fish welfare, manufacturing availability or final prices.</p>
+  <p class="disclaimer">This design studio is an experimental Stage 3 professional configurator and cannot be used to certify glass strength, fish welfare, manufacturing availability or final prices.</p>
 </main>
 <div class="modal-back" id="modalBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-title"><div><span class="eyebrow">Your personalised plan</span><h2 id="modalTitle">Your design, captured.</h2></div><button class="close" id="closeModal" aria-label="Close dialog">×</button></div>
     <p>The manufacturer must review all dimensions, materials and equipment before issuing a quotation.</p>
     <textarea id="briefText" readonly aria-label="Design summary"></textarea>
-    <div class="modal-actions"><button id="copyBrief" class="primary">Copy design brief</button><button id="exportJson" class="subtle">Export JSON</button></div>
+    <div class="modal-actions"><button id="copyBrief" class="primary">Copy design brief</button><button id="exportJson" class="subtle">Export JSON</button><button id="shareBrief" class="subtle">Share via WhatsApp</button></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
