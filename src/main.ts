@@ -1,7 +1,7 @@
 import "./styles.css";
 import "./architecture/architecture.css";
 import "./journey/journey.css";
-import { inspirationFromSearch, designFromInspiration, stepHref } from "./journey/flow";
+import { inspirationFromSearch, designFromInspiration } from "./journey/flow";
 import { ARCHITECTURE_FAMILIES, chooseArchitecture } from "./architecture/families";
 import type { CanopyStyle } from "./state/design";
 import { catalog, assetById, type AssetCategory, type AssetId } from "./catalog";
@@ -728,8 +728,12 @@ $<HTMLButtonElement>("journeyRoom").addEventListener("click",()=>{
   $<HTMLButtonElement>("openRoomPlanner").click();
 });
 if(!pendingInspiration&&window.location.hash==="#roomPlannerArea"){
-  // Opening the room planner is explicit through a button; a link does not
-  // silently start third-party neural model downloads.
-  window.history.replaceState(null,"",stepHref("design"));
-  document.getElementById("journeyRoom")?.focus();
+  // Route navigation is an explicit request to open the local planner UI.
+  // The ML models still require separate user action and depth download consent.
+  $<HTMLButtonElement>("openRoomPlanner").click();
 }
+// Cross-module initial sync also covers browsers that disallow localStorage.
+// Both module entrypoints attach listeners before DOMContentLoaded is dispatched.
+document.addEventListener("DOMContentLoaded",()=>{
+  window.dispatchEvent(new CustomEvent("aquaform:designchange",{detail:cloneDesign(design)}));
+},{once:true});

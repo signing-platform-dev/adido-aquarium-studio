@@ -4,7 +4,7 @@ A premium, interactive **3D aquarium design configurator** for AQUAFORM, an Adid
 
 ## Status
 
-**Stages 1–4B implemented; Stage 5A commerce source delivered (2026-10-26), NOT DEPLOYED OR ACCEPTING CUSTOMER DATA.** Two real pretrained vision models were confirmed in browser. The next user-directed milestone is **Visual V4 — showroom/3D/AI journey integration**, after V3 source verification. Procedural materials are not photo-accurate approved manufacturer finishes. Stage 5B remains pending on the commerce track. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
+**Stages 1–4B implemented; Stage 5A commerce source delivered (2026-10-26), NOT DEPLOYED OR ACCEPTING CUSTOMER DATA.** Two real pretrained vision models were confirmed in browser. The next user-directed milestone is **Stage 5A commerce verification / staging integration**, after Visual V4 source implementation. Procedural materials are not photo-accurate approved manufacturer finishes. Stage 5B remains pending on the commerce track. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
 
 ## Deployed preview (Stage 4B; Stage 5A is source-only for now)
 
@@ -28,6 +28,9 @@ The 3D studio now offers **compact**, **statement**, and **media-wall integrated
 
 ## Visual V3 — locally generated rendering improvements
 The 3D studio now includes first-party procedural PBR textures for six finish concepts, softer architectural lighting, high-mode local reflections, a more organic fish silhouette and conservative Balanced/Immersive hardware budgets. See [V3 implementation and asset rights](docs/VISUAL_REDESIGN_V3.md). Real Android FPS and high-fidelity licensed assets remain outstanding.
+
+## Visual V4 — connected customer journey
+The private collection can hand off any approved editorial **concept ID**, not a photograph, to the Three.js studio. A visitor must explicitly accept the suggested architecture and finish; existing saved designs and aquascapes are not silently overwritten. A five-step mobile journey links curated references, architecture, customisation, the separate opt-in AI room planner and the Stage 5A enquiry area. The commerce summary listens for validated in-memory design changes, so it reflects the current editor. Customer intake remains disabled without independently configured approvals. See [Visual V4 report](docs/VISUAL_REDESIGN_V4.md). There is no new Cloudflare deployment in this source stage.
 
 ## Local setup
 
