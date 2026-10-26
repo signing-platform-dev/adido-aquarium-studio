@@ -109,18 +109,24 @@ export async function handle5CAdmin(request,env,identity,deps){
     const enquiry=await query(db,"SELECT e.ticket,e.status,e.quote_json,d.ticket AS issued FROM enquiries e LEFT JOIN quote_deliveries d ON d.ticket=e.ticket WHERE e.ticket=?",proof.ticket);
     if(!enquiry||!["accepted","in_production","ready","completed"].includes(enquiry.status)||!enquiry.issued)
       return fail("Accepted enquiry with documented manufacturer-issued quotation required",422);
-    const agreement=await query(db,"SELECT * FROM commission_agreements WHERE status='active'");
-    if(!agreement||!contractActiveAt(agreement,today()))return fail("Effective signed commission agreement required",422);
+    let agreement;
     if(proof.kind==="receipt"){
+      agreement=await query(db,"SELECT * FROM commission_agreements WHERE status='active'");
+      if(!agreement||!contractActiveAt(agreement,today()))
+        return fail("Effective signed commission agreement required",422);
       const totals=await query(db,"SELECT COALESCE(SUM(amount_minor),0) AS amount FROM verified_payment_events WHERE ticket=? AND kind='receipt'",proof.ticket);
       const quote=JSON.parse(enquiry.quote_json||"{}");
       if(!Number.isSafeInteger(quote.totalMinor)||totals.amount+proof.amountMinor>quote.totalMinor)
         return fail("Evidence of receipts exceeds issued quoted total; review amendment first",422);
     }else{
       const original=await query(db,"SELECT event_id,ticket,kind,amount_minor,status,agreement_reference FROM verified_payment_events WHERE event_id=?",proof.originalEvent);
-      if(!original||original.kind!=="receipt"||original.status!=="verified"||
-        original.ticket!==proof.ticket||original.agreement_reference!==agreement.reference)
-        return fail("Refund must reference a verified original receipt under the same agreement",422);
+      if(!original||original.kind!=="receipt"||original.status!=="verified"||original.ticket!==proof.ticket)
+        return fail("Refund must reference a verified receipt on the same enquiry",422);
+      // Refunds follow the exact historical written rate. Retiring or replacing a
+      // contract cannot erase customer refunds or inflate/claw back at a new rate.
+      agreement=await query(db,"SELECT * FROM commission_agreements WHERE reference=?",original.agreement_reference);
+      if(!agreement||!["active","retired"].includes(agreement.status))
+        return fail("Original signed agreement missing",422);
       const refunds=await query(db,"SELECT COALESCE(SUM(amount_minor),0) AS amount FROM verified_payment_events WHERE original_event=? AND kind='refund'",original.event_id);
       if(refunds.amount+proof.amountMinor>original.amount_minor)
         return fail("Refund evidence exceeds original verified receipt",422);
