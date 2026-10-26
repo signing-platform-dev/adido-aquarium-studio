@@ -37,11 +37,21 @@ Status: **RENDERING UPGRADE DELIVERED (2026-10-26). Licensed asset and device-QA
 **The delivered experience is richer and genuinely interactive 3D, but not yet photorealistic.** See [VISUAL_REALISM.md](VISUAL_REALISM.md). Outstanding material polish carries forward. When the user says “Continue”, the next numbered stage is **Stage 3 — Professional configurator tools**.
 
 ## Stage 3 — True custom product configurator
-Status: **NOT STARTED**.
+Status: **INTERACTIVE CONFIGURATOR PROTOTYPE DELIVERED (2026-10-26). Actual manufacturer catalogue remains pending.**
 
-- Real manufacturer catalogue: glass, stands, filters, lighting, fish stocking rules and optional services.
-- Snap/grid tools, physical dimensions, save/share, guided presets and customer design gallery.
-- Engineering guardrails and *manufacturer validation*, never imply that 3D visualisation proves structural safety.
+- [x] Precise dimension entry in centimetres and conservative external-volume estimate.
+- [x] Visual 10 cm grid, 2/5/10 cm snap settings, object nudging, offset editing, scaling, rotation and duplication.
+- [x] Conceptual cabinet / metal-frame stands and selectable wood/black finishes.
+- [x] Equipment preferences for water system, filtration, lighting and delivery/installation; nothing suggests stock or a confirmed price.
+- [x] Four compositional starting points, user-device concept gallery, save/export/share and quotation brief.
+- [x] Compatibility reminders and a manufacturer-approval checklist that does not claim structural or livestock safety.
+- [x] TypeScript, tests, Vite build and 390 px / 1440 px browser interaction checks.
+- [x] Live Adido Group Cloudflare preview: https://adido-aquarium-stage3-preview.adidogroup.workers.dev/
+- [ ] Replace conceptual options with confirmed manufacturer SKUs, product specifications, available dimensions and service zones.
+- [ ] Manufacturer review of real glass, stand, equipment and husbandry constraints.
+- [ ] Physical device and user acceptance testing.
+
+See [Stage 3 specification and QA](CONFIGURATOR_STAGE3.md). **Next Continue advances to Stage 4, not another Stage 3 planning cycle.**
 
 ## Stage 4 — Optional AI room planning
 Status: **NOT STARTED**.
