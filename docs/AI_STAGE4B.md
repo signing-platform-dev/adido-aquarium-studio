@@ -2,7 +2,7 @@
 
 **Implementation date:** 26 October 2026  
 **Repository:** `matetcho-steven/adido-aquarium-studio`  
-**Status:** Source implemented with unit tests, preview browser QA and real-model runtime assessment tracked separately.  
+**Status:** Dual pretrained models and a real browser-executed depth pipeline verified on 26 October 2026; quantitative production accuracy and physical-device QA remain pending.  
 **Experience:** Privacy-preserving, browser-based 3D aquarium studio for Adido Group.
 
 ## What is genuinely learned
@@ -12,7 +12,7 @@ Two independently pretrained neural networks:
 1. **COCO-SSD / MobileNet V2 Lite** (TensorFlow.js, Stage 4A): image-object bounding boxes, class labels and model confidence for common furniture, people, pets and other COCO categories.
 2. **Depth Anything V2 Small** (`onnx-community/depth-anything-v2-small` via Transformers.js v3.8.1, Stage 4B): a dense *relative* depth field per photograph. Model licensed Apache-2.0 (see https://huggingface.co/onnx-community/depth-anything-v2-small). It is **not** custom-trained by AQUAFORM.
 
-Depth models are optional and only loaded after a user authorises a significant model download. The runtime loads a pinned official browser distribution from jsDelivr, while ONNX weights are retrieved from Hugging Face; GPU preference gracefully falls back to CPU/WASM when available. This external model/runtime dependency may fail with blocked access, poor connectivity, older devices or insufficient RAM. No photo pixels are sent to Adido servers for either model.
+Depth models are optional and only loaded after a user authorises a significant model download. The runtime loads a pinned official browser distribution from jsDelivr, while ONNX weights are **streamed to the browser via an allowlisted same-origin Adido Group Cloudflare Worker proxy** (\`deploy/cloudflare/model-proxy.js\`), which fetches public assets from Hugging Face; GPU preference has CPU/WASM fallback logic. This external model/runtime dependency may fail with blocked access, poor connectivity, older devices or insufficient RAM. No photo pixels are sent to Adido servers for either model.
 
 ## Original algorithms (auditable code, not AI model claims)
 
@@ -29,6 +29,13 @@ Depth models are optional and only loaded after a user authorises a significant 
 Photo-relative depth order and an apparent smooth image region do **not** demonstrate structural feasibility or a safe, empty room area. Large mirrors, shiny glass, dim interiors and patterned surfaces can produce incorrect depth estimates. The visual aquarium mock-up is not real-world AR or physical simulation.
 
 **Accuracy benchmarks are pending human-annotated, consented/lawfully reusable test images.** Do not quote accuracy, precision, recall, depth MAE, or production readiness without actual evidence. Unit tests cover algorithms, not neural-network recognition quality.
+
+## End-to-end browser smoke-test evidence (26 October 2026)
+
+- On the Stage 4B Cloudflare preview, a generated 512×340 test interior produced a real **512×340 relative depth tensor** with the quantized Depth Anything V2 model running on WASM; elapsed inference time reported **11.4 seconds**. The UI displayed a heatmap and three spatial-composition choices.
+- On a real Pexels interior photograph (Pexels photo ID **276724**), the dual-model pipeline completed: COCO-SSD reported **one chair**; Depth Anything V2 produced a **512×288** relative depth field; the browser reported **25.1 seconds** for depth loading/inference and generated three fused visual candidates. These are **single-session smoke tests**, not accuracy/latency benchmarks and do not establish which suggested placement is safe.
+- The initial headless test could not reach Hugging Face directly from the browser; public ONNX model assets were successfully streamed through the allowlisted same-origin Cloudflare Worker and tested there. The app never sent the room photo to this proxy.
+- GPU mode and real Android device performance remain unverified. The tests used browser automation, and should not be presented as Android benchmarks.
 
 ## Reproducible evaluation protocol
 
