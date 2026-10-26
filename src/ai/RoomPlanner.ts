@@ -244,7 +244,9 @@ export class RoomPlanner {
     const context=this.depthCanvas.getContext("2d");
     if(!context)throw new Error("Depth visualisation cannot allocate Canvas");
     const pixels=heatmapRGBA(field);
-    context.putImageData(new ImageData(pixels,field.width,field.height),0,0);
+    const imageBytes = new Uint8ClampedArray(pixels.length);
+    imageBytes.set(pixels);
+    context.putImageData(new ImageData(imageBytes,field.width,field.height),0,0);
     this.el<HTMLDivElement>("depthResults").hidden=false;
     const text=field.lowVariation
       ?"The model produced very little usable depth variation. Depth signals are not used to rank placement suggestions."
