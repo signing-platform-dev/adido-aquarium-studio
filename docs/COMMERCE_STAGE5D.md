@@ -51,7 +51,7 @@ All expected tables were confirmed present. A test used only a **synthetic** enq
 
 Automated tests cover pure templates, false dates, invalid status/template pairings, no automatic outbound, role separation, operational statistics, real local SQLite migrations 0001–0004, transactional draft creation, duplicate rejection, recording external contacts and immutable audit, due dates, assignee task completion and optimistic concurrency, combined staff dashboard script syntax and Vite/TypeScript build.
 
-**Open QA debt from earlier stages**: The old Stage 5A full lifecycle regression remains excluded because Stage 5B requires actual externally recorded quote delivery and signed customer acknowledgement. Stage 5B/5C full in-memory and live staging D1 transaction/race testing, actual Cloudflare Access/JWKS identities, Turnstile, rate limiting, GDPR/ Ghana DPA privacy/retention handling as applicable, provider message opt-in, deployment review and physical mobile QA remain unresolved. Do not treat `npm test` as production security certification.
+**Open QA debt (updated 2026-10-26):** The Stage 5A–5D full lifecycle regression is **restored to required CI** and passes with signed synthetic JWTs, matching Turnstile mocks and actual local SQLite migrations. The Cloudflare Worker has since been privately redeployed with all business flags off. Live staging D1 transaction/race testing, actual Cloudflare Access/JWKS users, real Turnstile, a rate-limiting binding and salt, WAF, Ghana privacy/retention/deletion compliance, provider message opt-in and physical mobile QA remain unresolved. Do not treat `npm test` as production security certification.
 
 ## Next stage after a user says Continue
 
