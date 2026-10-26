@@ -49,7 +49,7 @@ export async function detectRoom(canvas:HTMLCanvasElement,progress?:(message:str
   const start=performance.now();
   const model=await initialize();
   progress?.("Running neural-network object detection on your device");
-  const raw=await model.detect(canvas,20,0.37);
+  const raw=await model.detect(canvas,20,0.22);
   const detections=normalizeDetections(
     raw.map(p=>({class:p.class,score:p.score,bbox:p.bbox as [number,number,number,number]})),
     canvas.width,canvas.height
