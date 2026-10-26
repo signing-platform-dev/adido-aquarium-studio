@@ -11,14 +11,14 @@ if (!app) throw new Error("Missing #app mount");
 app.innerHTML = `
 <header class="site-bar">
   <a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/aquariums">Collection</a><span class="studio-status">STAGE 4A / AI ROOM PLANNING</span></nav>
+  <nav aria-label="Studio navigation"><a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/aquariums">Collection</a><span class="studio-status">STAGE 4B / DEPTH + VISION</span></nav>
 </header>
 <main>
   <div class="intro">
     <div><span class="eyebrow">The next generation of aquarium design</span>
     <h1>Shape a world.<br><em>Make it yours.</em></h1>
     <p>Design in three dimensions. Explore the light on the glass, fine water movement, aquatic plants and natural materials while making the aquarium your own.</p></div>
-    <span class="intro-meta">Stage 4A · Real private on-device neural vision and object-aware room placement · Manufacturer verification still required</span>
+    <span class="intro-meta">Stage 4B · Two real pretrained vision models, relative-depth maps and explainable object-aware placement · No metric size or safety claim</span>
   </div>
   <div class="ai-entrance">
     <div><span class="eyebrow">New · AI-assisted room planning</span>
