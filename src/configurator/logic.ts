@@ -6,7 +6,7 @@ export const EQUIPMENT_OPTIONS = {
     ["undecided", "Help me choose"], ["freshwater", "Freshwater"], ["marine", "Saltwater / marine"]
   ],
   standType: [["metal", "Metal-frame stand"], ["cabinet", "Storage cabinet"]],
-  finish: [["black", "Matte black"], ["oak", "Light wood"], ["walnut", "Dark walnut"]],
+  finish: [["black", "Matte black"], ["oak", "Light wood"], ["walnut", "Dark walnut"], ["ivory", "Soft ivory"], ["marble", "Marble effect"], ["graphite", "Graphite"]],
   filtration: [["undecided", "Help me choose"], ["internal", "Internal filter"], ["canister", "External canister"], ["sump", "Sump filtration"]],
   lighting: [["standard", "Subtle white"], ["planted", "Planted tank"], ["reef", "Reef-inspired"]],
   services: [["quote", "Aquarium only"], ["delivery", "Delivery requested"], ["installation", "Delivery & installation requested"]]
@@ -103,6 +103,10 @@ export function reviewDesign(d: AquariumDesign): DesignReview[] {
     list.push({ id, level, heading, detail });
   const volume = externalVolumeLitres(d);
   const fish = d.placements.filter(p => p.assetId === "goldfish" || p.assetId === "bluefish").length;
+  if (d.structure.family === "integrated")
+    add("integration", "attention", "Built-in engineering required", "Media-wall routing, floor and cabinet load, access panels, moisture protection, ventilation and electrical isolation require an on-site professional review.");
+  if (d.structure.family === "compact" && d.widthCm > 130)
+    add("compact-size", "information", "Custom proportions", "Your current length is larger than the compact inspiration. The manufacturer must confirm which form is feasible.");
   if (d.options.waterSystem === "undecided")
     add("water", "information", "Choose the water system", "Confirm freshwater or marine with the manufacturer before selecting livestock or equipment.");
   if (d.options.filtration === "undecided")
@@ -131,7 +135,7 @@ export function createBrief(d: AquariumDesign): string {
   const labels:Record<string,string> = {
     undecided: "Manufacturer advice requested", freshwater: "Freshwater", marine: "Saltwater / marine",
     metal: "Metal-frame stand", cabinet: "Storage cabinet", black: "Matte black",
-    oak: "Light wood", walnut: "Dark walnut", internal: "Internal",
+    oak: "Light wood", walnut: "Dark walnut", ivory:"Soft ivory", marble:"Marble effect", graphite:"Graphite", internal: "Internal",
     canister: "External canister", sump: "Sump", standard: "Subtle white",
     planted: "Planted", reef: "Reef-inspired", quote: "Aquarium only",
     delivery: "Delivery requested", installation: "Delivery and installation requested"
@@ -142,6 +146,9 @@ export function createBrief(d: AquariumDesign): string {
     "AQUAFORM — CUSTOM AQUARIUM DESIGN BRIEF", "NOT AN ORDER / PRICE OR ENGINEERING APPROVAL", "",
     "DIMENSIONS", `Length: ${d.widthCm} cm`, `Front-to-back depth: ${d.depthCm} cm`,
     `Height: ${d.heightCm} cm`, `Approx. external volume: ${externalVolumeLitres(d)} litres (NOT actual water volume)`,
+    "", "ARCHITECTURAL FORM — VISUAL CONCEPT ONLY",
+    `Family: ${({compact:"Compact cabinet",statement:"Statement cabinet",integrated:"Media-wall integration"} as const)[d.structure.family]}`,
+    `Canopy: ${d.structure.canopy}`,
     "", "PREFERENCES — SUBJECT TO AVAILABILITY",
     `Water system: ${labels[options.waterSystem]}`,
     `Stand: ${labels[options.standType]}`,

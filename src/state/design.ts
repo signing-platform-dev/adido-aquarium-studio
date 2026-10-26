@@ -1,6 +1,8 @@
 import { isAssetId, type AssetId } from "../catalog";
 
-export const DESIGN_VERSION = 2;
+export const DESIGN_VERSION = 3;
+export type AquariumFamily = "compact" | "statement" | "integrated";
+export type CanopyStyle = "open" | "slim" | "hood";
 export type WaterMood = "natural" | "evening" | "marine";
 
 export interface Placement {
@@ -16,7 +18,7 @@ export interface Placement {
 export interface AquariumOptions {
   waterSystem: "undecided" | "freshwater" | "marine";
   standType: "metal" | "cabinet";
-  finish: "black" | "oak" | "walnut";
+  finish: "black" | "oak" | "walnut" | "ivory" | "marble" | "graphite";
   filtration: "undecided" | "internal" | "canister" | "sump";
   lighting: "standard" | "planted" | "reef";
   services: "quote" | "delivery" | "installation";
@@ -28,6 +30,7 @@ export const DEFAULT_OPTIONS: AquariumOptions = {
 };
 export interface AquariumDesign {
   version: typeof DESIGN_VERSION;
+  structure: {family: AquariumFamily; canopy: CanopyStyle};
   widthCm: number;
   depthCm: number;
   heightCm: number;
@@ -38,12 +41,12 @@ export interface AquariumDesign {
 }
 
 export const DEFAULT_DESIGN: AquariumDesign = {
-  version: DESIGN_VERSION, widthCm: 100, depthCm: 45, heightCm: 50,
+  version: DESIGN_VERSION, structure:{family:"statement",canopy:"slim"}, widthCm: 100, depthCm: 45, heightCm: 50,
   mood: "natural", light: 70, placements: [], options: { ...DEFAULT_OPTIONS }
 };
 
 export function cloneDesign(design: AquariumDesign): AquariumDesign {
-  return { ...design, options: { ...design.options }, placements: design.placements.map((p) => ({ ...p })) };
+  return { ...design, structure:{...design.structure}, options: { ...design.options }, placements: design.placements.map((p) => ({ ...p })) };
 }
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -57,8 +60,8 @@ export function makePlacement(assetId: AssetId, id: string, x = 0, z = 0): Place
 export function validateDesign(raw: unknown): AquariumDesign | null {
   if (!raw || typeof raw !== "object") return null;
   const data = raw as Record<string, unknown>;
-  // Local v1 saves are migrated to v2 without discarding the user's aquascape.
-  if (data.version !== DESIGN_VERSION && data.version !== 1) return null;
+  // Local v1/v2 saves are migrated to v3 without discarding the user's aquascape.
+  if (![1, 2, DESIGN_VERSION].includes(data.version as number)) return null;
   if (!["natural", "evening", "marine"].includes(String(data.mood))) return null;
   const inRange = (v: unknown, min: number, max: number) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
   if (!inRange(data.widthCm, 60, 200) || !inRange(data.depthCm, 30, 80) || !inRange(data.heightCm, 35, 80) || !inRange(data.light, 25, 100)) return null;
@@ -73,12 +76,12 @@ export function validateDesign(raw: unknown): AquariumDesign | null {
     placements.push({ id: p.id, assetId: p.assetId, x: p.x, z: p.z, rotationY: p.rotationY, scale: p.scale });
   }
   let options: AquariumOptions = { ...DEFAULT_OPTIONS };
-  if (data.version === DESIGN_VERSION) {
+  if (data.version === 2 || data.version === DESIGN_VERSION) {
     if (!data.options || typeof data.options !== "object") return null;
     const incoming = data.options as Record<string, unknown>;
     const allowed = {
       waterSystem: ["undecided", "freshwater", "marine"],
-      standType: ["metal", "cabinet"], finish: ["black", "oak", "walnut"],
+      standType: ["metal", "cabinet"], finish: data.version === 2 ? ["black", "oak", "walnut"] : ["black","oak","walnut","ivory","marble","graphite"],
       filtration: ["undecided", "internal", "canister", "sump"],
       lighting: ["standard", "planted", "reef"],
       services: ["quote", "delivery", "installation"],
@@ -89,8 +92,16 @@ export function validateDesign(raw: unknown): AquariumDesign | null {
     }
     options = incoming as unknown as AquariumOptions;
   }
+  let structure: AquariumDesign["structure"] = {family:"statement",canopy:"slim"};
+  if (data.version === DESIGN_VERSION) {
+    if (!data.structure || typeof data.structure!=="object") return null;
+    const rawStructure=data.structure as Record<string,unknown>;
+    if (!["compact","statement","integrated"].includes(String(rawStructure.family)) ||
+        !["open","slim","hood"].includes(String(rawStructure.canopy))) return null;
+    structure={family:rawStructure.family as AquariumFamily,canopy:rawStructure.canopy as CanopyStyle};
+  }
   return {
-    version: DESIGN_VERSION, options, widthCm: data.widthCm as number, depthCm: data.depthCm as number,
+    version: DESIGN_VERSION, structure, options, widthCm: data.widthCm as number, depthCm: data.depthCm as number,
     heightCm: data.heightCm as number, light: data.light as number, mood: data.mood as WaterMood,
     placements
   };

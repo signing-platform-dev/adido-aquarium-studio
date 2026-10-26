@@ -24,13 +24,19 @@ export const clean = (value, limit) => typeof value === "string" ? value.trim().
 export const inRange = (n,min,max) => typeof n === "number" && Number.isFinite(n) && n >= min && n <= max;
 
 export function validateDesign(d) {
-  if (!d || typeof d !== "object" || d.version !== 2 ||
+  if (!d || typeof d !== "object" || ![2,3].includes(d.version) ||
       !inRange(d.widthCm,60,200) || !inRange(d.depthCm,30,80) ||
       !inRange(d.heightCm,35,80) || !inRange(d.light,25,100) ||
       !["natural","evening","marine"].includes(d.mood) ||
       !d.options || typeof d.options !== "object" ||
       !Array.isArray(d.placements) || d.placements.length > 120) return false;
-  for (const [k,values] of Object.entries(OPTIONS)) if (!values.includes(d.options[k])) return false;
+  if(d.version===3 && (!d.structure || typeof d.structure!=="object" ||
+     !["compact","statement","integrated"].includes(d.structure.family) ||
+     !["open","slim","hood"].includes(d.structure.canopy)))return false;
+  for (const [k,values] of Object.entries(OPTIONS)){
+    const allowed = d.version===3 && k==="finish" ? [...values,"ivory","marble","graphite"] : values;
+    if(!allowed.includes(d.options[k]))return false;
+  }
   const ids = new Set();
   for (const p of d.placements) {
     if (!p || typeof p !== "object" ||
