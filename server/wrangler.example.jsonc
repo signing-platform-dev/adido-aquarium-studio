@@ -1,0 +1,26 @@
+{
+  // Template: copy to server/wrangler.jsonc and substitute real bindings;
+  // do not commit actual staff e-mail addresses or secrets.
+  "name": "aquaform-commerce-api",
+  "main": "./commerce-worker.mjs",
+  "compatibility_date": "2026-10-26",
+  "workers_dev": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aquaform-commerce",
+      "database_id": "REPLACE_WITH_D1_UUID"
+    }
+  ],
+  "vars": {
+    "ENABLE_REQUEST_INTAKE": "false",
+    "PRIVACY_POLICY_URL": "",
+    "TURNSTILE_SITEKEY": "",
+    "TURNSTILE_EXPECTED_HOSTNAME": "",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "STAFF_EMAILS": "",
+    "MANUFACTURER_EMAILS": "",
+    "FINANCE_EMAILS": ""
+  }
+}
