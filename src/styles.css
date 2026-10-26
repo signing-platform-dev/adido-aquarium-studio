@@ -221,3 +221,18 @@ font-weight:800;gap:15px;margin-top:21px;color:#406a52}
   .depth-lab h4{font-size:36px}
   .depth-opt,.depth-results p{font-size:12px}
 }
+
+/* Visual V5: intentionally lightweight device-local renderer feedback. */
+.render-diagnostics{
+  display:grid;
+  gap:5px;
+  padding:10px 20px 12px;
+  background:#0a2e2c;
+  border-bottom:1px solid #3e675d;
+  color:#b9e5d2;
+  font-variant-numeric:tabular-nums;
+  font-size:11px;
+  line-height:1.5;
+}
+.render-diagnostics small{color:#9fb9ad;font-size:10px;line-height:1.5}
+@media(max-width:620px){.render-diagnostics{padding:11px 15px;font-size:11px}}
