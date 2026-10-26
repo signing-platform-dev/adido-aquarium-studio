@@ -1,117 +1,215 @@
 import * as THREE from "three";
-import { type AssetId } from "../catalog";
+import type { AssetId } from "../catalog";
 
 /**
- * Stage 1 procedural prototype components.
- * Do not use these meshes to claim species accuracy or engineering feasibility.
+ * Stage 2 procedural assets. Enhanced silhouette, curvature, layering and
+ * material variation, not yet species-accurate scans or licensed production GLBs.
  */
-const woodMaterial = () => new THREE.MeshStandardMaterial({ color: 0x846a4d, roughness: 0.94 });
-const leafMaterial = (color: number) => new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.85 });
 
-function connect(group: THREE.Group, start: THREE.Vector3, end: THREE.Vector3, radius: number, material: THREE.Material): void {
-  const direction = new THREE.Vector3().subVectors(end, start);
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.65, radius, direction.length(), 7), material);
-  mesh.position.copy(start).addScaledVector(direction, 0.5);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+const material = (color: number, roughness = .87, metalness = 0): THREE.MeshStandardMaterial =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness, side: THREE.DoubleSide });
+
+function beam(group: THREE.Group, a: THREE.Vector3, b: THREE.Vector3,
+  radius: number, surface: THREE.Material, segments = 8): THREE.Mesh {
+  const length = new THREE.Vector3().subVectors(b, a);
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius * .59, radius, length.length(), segments),
+    surface
+  );
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), length.clone().normalize());
+  mesh.position.copy(a).addScaledVector(length, .5);
   mesh.castShadow = true;
   group.add(mesh);
+  return mesh;
 }
 
-function makeRock(smooth: boolean): THREE.Group {
+function rock(smooth: boolean): THREE.Group {
   const group = new THREE.Group();
-  const stone = new THREE.Mesh(
-    new THREE.DodecahedronGeometry(0.52, smooth ? 1 : 0),
-    new THREE.MeshStandardMaterial({ color: smooth ? 0xa4a096 : 0x788685, roughness: 1 })
-  );
-  stone.scale.set(1.0, smooth ? 0.59 : 0.91, 0.8);
-  stone.castShadow = stone.receiveShadow = true;
-  group.add(stone);
-  return group;
-}
-
-function makeWood(): THREE.Group {
-  const group = new THREE.Group();
-  const material = woodMaterial();
-  const vec = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  connect(group, vec(-0.36, 0, 0), vec(0.16, 0.65, 0), 0.13, material);
-  connect(group, vec(0.16, 0.65, 0), vec(0.72, 1.19, -0.12), 0.083, material);
-  connect(group, vec(0.15, 0.65, 0), vec(-0.36, 1.18, 0.28), 0.07, material);
-  connect(group, vec(0.48, 0.96, -0.09), vec(0.94, 1.27, 0.12), 0.045, material);
-  return group;
-}
-
-function makePlant(type: "anubias" | "fern" | "grass"): THREE.Group {
-  const group = new THREE.Group();
-  const green = type === "anubias" ? 0x37835c : type === "fern" ? 0x5b9b6c : 0x82ad77;
-  const material = leafMaterial(green);
-  const count = type === "grass" ? 19 : 11;
-  for (let i = 0; i < count; i++) {
-    const angle = i * 2.4;
-    const span = type === "grass" ? 0.19 : 0.36;
-    const height = (type === "grass" ? 0.4 : 0.65) + ((i * 13) % 11) / 25;
-    const endpoint = new THREE.Vector3(Math.cos(angle) * span, height, Math.sin(angle) * span);
-    const curve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(endpoint.x * 0.32, height * 0.5, endpoint.z * 0.32),
-      endpoint
-    );
-    const stem = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 8, type === "grass" ? 0.009 : 0.014, 4, false), material
-    );
-    group.add(stem);
-    if (type !== "grass") {
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(1, 9, 7), material);
-      leaf.scale.set(type === "fern" ? 0.09 : 0.16, 0.04, type === "fern" ? 0.21 : 0.28);
-      leaf.position.copy(endpoint);
-      leaf.rotation.y = angle;
-      group.add(leaf);
+  // Deterministic vertex perturbation gives more geological character than
+  // the Stage 1 primitive while remaining entirely local and reproducible.
+  const geom = new THREE.IcosahedronGeometry(.59, smooth ? 2 : 1).toNonIndexed();
+  const pos = geom.getAttribute("position");
+  const colors: number[] = [];
+  const base = new THREE.Color(smooth ? 0x9d9b8b : 0x72868c);
+  const tone = new THREE.Color();
+  for (let i = 0; i < pos.count; i += 3) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const dist = 1 + (smooth ? .035 : .16) * Math.sin(16 * x + 7 * y - 13 * z)
+      + .04 * Math.cos(x * 29 + z * 21);
+    const faceTone = .86 + (Math.sin((x + 1.4) * 22 + (y - z) * 17) + 1) * .13;
+    for (let j = i; j < Math.min(pos.count, i + 3); j++) {
+      pos.setXYZ(j, pos.getX(j) * dist, pos.getY(j) * dist, pos.getZ(j) * dist);
+      tone.copy(base).multiplyScalar(faceTone);
+      colors.push(tone.r, tone.g, tone.b);
     }
   }
+  geom.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geom.computeVertexNormals();
+  const mesh = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 1, flatShading: !smooth, metalness: .02
+  }));
+  mesh.scale.set(1.03, smooth ? .56 : .85, .82);
+  mesh.position.y = .21;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(mesh);
   return group;
 }
 
-function makeFish(blue: boolean): THREE.Group {
+function driftwood(): THREE.Group {
   const group = new THREE.Group();
-  const color = blue ? 0x6aadc1 : 0xd5a56f;
-  const material = new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.12 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), material);
-  body.scale.set(0.31, 0.16, 0.095);
+  const bark = material(0x70583d, .98);
+  const secondary = material(0x9c7550, 1);
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const trunk = [
+    [v(-.53,0,-.14), v(-.21,.35,-.10),.16],
+    [v(-.21,.35,-.10),v(.20,.86,-.03),.11],
+    [v(.20,.86,-.03),v(.68,1.39,-.14),.075],
+    [v(-.08,.62,-.07),v(-.59,1.13,.3),.074],
+    [v(.43,1.12,-.1),v(.88,1.36,.26),.053],
+    [v(-.27,.27,-.09),v(-.91,.45,-.28),.072],
+    [v(.63,1.33,-.12),v(.86,1.71,-.38),.032],
+    [v(-.50,.96,.21),v(-.71,1.29,.45),.035]
+  ] as const;
+  for (let i = 0; i < trunk.length; i++) {
+    const [a,b,radius] = trunk[i];
+    beam(group, a, b, radius, i%3 === 1 ? secondary : bark, 9);
+  }
+  return group;
+}
+
+function leafGeometry(long: boolean): THREE.BufferGeometry {
+  const len = long ? .60 : .38;
+  const width = long ? .075 : .135;
+  const vertices: number[] = [];
+  const indices: number[] = [];
+  // Center vein and two bent sides provide a realistic leaf volume
+  // without expensive subsurface scattering.
+  const rows = 10;
+  for (let i = 0; i <= rows; i++) {
+    const t = i / rows;
+    const w = Math.sin(Math.PI * t) * width * (1 + .15 * t);
+    const y = len * t;
+    const curl = Math.sin(Math.PI * t) * (long ? .07 : .055);
+    vertices.push(-w, y, -.015 - curl*.5);
+    vertices.push(0, y, curl);
+    vertices.push(w, y, -.015 - curl*.5);
+    if (i < rows) {
+      const a = i * 3, b = a + 3;
+      indices.push(a,b,a+1, a+1,b,b+1, a+1,b+1,a+2, a+2,b+1,b+2);
+    }
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function plant(kind: "anubias" | "fern" | "grass"): THREE.Group {
+  const group = new THREE.Group();
+  const isGrass = kind === "grass";
+  const isFern = kind === "fern";
+  const stem = material(isFern ? 0x3a825a : 0x327450, .83);
+  const leaf = material(isFern ? 0x4f9665 : isGrass ? 0x76ac74 : 0x31805a, .67);
+  const darkLeaf = material(isFern ? 0x357a52 : 0x28694c, .76);
+  const leafShape = leafGeometry(isFern || isGrass);
+  const count = isGrass ? 24 : isFern ? 14 : 10;
+  for(let n = 0; n < count; n++){
+    const angle = n * 2.39996;
+    const varied = ((n * 31) % 11) / 11;
+    const reach = isGrass ? (.12 + varied*.28) : (.19 + varied*.28);
+    const height = isGrass ? (.27 + varied*.48) : isFern ? (.43 + varied*.43) : (.27 + varied*.33);
+    const tip = new THREE.Vector3(Math.cos(angle)*reach, height*.77, Math.sin(angle)*reach);
+    beam(group, new THREE.Vector3(0,.01,0), tip, isGrass?.008:.013,stem,5);
+    const blade = new THREE.Mesh(leafShape.clone(), n%5===0?darkLeaf:leaf);
+    blade.position.copy(tip);
+    blade.rotation.y = angle;
+    blade.rotation.x = isGrass ? .4 + varied*.28 : .22 + varied*.25;
+    blade.rotation.z = isGrass ? .14 : -.13;
+    blade.scale.setScalar(isGrass ? .75+varied*.48 : .85+varied*.5);
+    blade.castShadow = !isGrass;
+    blade.userData.swayPhase = n*.71;
+    blade.userData.originalRotationZ = blade.rotation.z;
+    blade.name = "sway-leaf";
+    group.add(blade);
+  }
+  return group;
+}
+
+function fish(blue: boolean): THREE.Group {
+  const group = new THREE.Group();
+  const color = blue ? 0x76b4c0 : 0xcfa76f;
+  const bodyMat = new THREE.MeshPhysicalMaterial({
+    color, metalness: .16, roughness: .31, clearcoat: .43, clearcoatRoughness: .24
+  });
+  const finMat = new THREE.MeshStandardMaterial({
+    color: blue ? 0x5e98ab : 0xbb8d5d, side: THREE.DoubleSide,
+    transparent: true, opacity: .84, roughness: .58, depthWrite: false
+  });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.35, 22, 16),bodyMat);
+  body.scale.set(1,.49,.37);
   body.castShadow = true;
   group.add(body);
-  const fin = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.34, 3), material);
-  fin.rotation.z = -Math.PI / 2;
-  fin.position.x = -0.37;
-  fin.name = "tail";
-  group.add(fin);
-  const eye = new THREE.Mesh(
-    new THREE.SphereGeometry(0.025, 8, 8),
-    new THREE.MeshStandardMaterial({ color: 0x13252a })
-  );
-  eye.position.set(0.22, 0.05, 0.09);
-  group.add(eye);
+  const tailShape = new THREE.Shape();
+  tailShape.moveTo(-.27,0);
+  tailShape.quadraticCurveTo(-.48,.07,-.63,.18);
+  tailShape.quadraticCurveTo(-.55,0,-.63,-.18);
+  tailShape.quadraticCurveTo(-.45,-.07,-.27,0);
+  const tail = new THREE.Mesh(new THREE.ShapeGeometry(tailShape,8),finMat);
+  tail.position.z = .014;
+  tail.name = "tail";
+  group.add(tail);
+  const dorsal = new THREE.Mesh(new THREE.SphereGeometry(.11,10,6),finMat);
+  dorsal.scale.set(1,.23,.085);
+  dorsal.position.set(-.06,.16,0);
+  dorsal.rotation.z=.25;
+  group.add(dorsal);
+  const pelvic = dorsal.clone();
+  pelvic.position.set(.05,-.13,.0);
+  pelvic.rotation.z=-.31;
+  group.add(pelvic);
+  const eyeMat = material(0x14282c,.14);
+  const glintMat = new THREE.MeshBasicMaterial({color:0xf7fbf4});
+  for(const side of [-1,1]){
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),eyeMat);
+    eye.position.set(.245,.045,side*.119);
+    group.add(eye);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(.008,5,5),glintMat);
+    glint.position.set(.252,.053,side*.137);
+    group.add(glint);
+  }
+  const band = new THREE.Mesh(new THREE.TorusGeometry(.091,.008,4,24,Math.PI*1.42),
+    material(blue?0xa3cfd5:0xe7cca4,.44));
+  band.position.set(-.04,.015,.103);
+  band.rotation.y=.22;
+  group.add(band);
   return group;
 }
 
-export function makeAssetMesh(id: AssetId): THREE.Group {
-  switch (id) {
-    case "seiryu": return makeRock(false);
-    case "riverstone": return makeRock(true);
-    case "driftwood": return makeWood();
-    case "anubias": return makePlant("anubias");
-    case "fern": return makePlant("fern");
-    case "grass": return makePlant("grass");
-    case "goldfish": return makeFish(false);
-    case "bluefish": return makeFish(true);
+export function makeAssetMesh(id:AssetId):THREE.Group{
+  switch(id){
+    case "seiryu":return rock(false);
+    case "riverstone":return rock(true);
+    case "driftwood":return driftwood();
+    case "anubias":return plant("anubias");
+    case "fern":return plant("fern");
+    case "grass":return plant("grass");
+    case "goldfish":return fish(false);
+    case "bluefish":return fish(true);
   }
 }
 
-export function disposeTree(object: THREE.Object3D): void {
-  const materials = new Set<THREE.Material>();
-  object.traverse((child) => {
-    if (!(child instanceof THREE.Mesh)) return;
-    child.geometry.dispose();
-    const material = child.material;
-    for (const entry of Array.isArray(material) ? material : [material]) materials.add(entry);
+/** Dispose only objects owned by the removed subtree. */
+export function disposeTree(object:THREE.Object3D):void{
+  const materials=new Set<THREE.Material>();
+  const geometries=new Set<THREE.BufferGeometry>();
+  object.traverse(child=>{
+    if(!(child instanceof THREE.Mesh)&&!(child instanceof THREE.Points))return;
+    geometries.add(child.geometry);
+    const mats=Array.isArray(child.material)?child.material:[child.material];
+    mats.forEach(m=>materials.add(m));
   });
-  for (const material of materials) material.dispose();
+  geometries.forEach(g=>g.dispose());
+  materials.forEach(m=>m.dispose());
 }
