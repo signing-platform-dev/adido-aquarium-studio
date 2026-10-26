@@ -1,5 +1,5 @@
 import "./stage5.css";
-import {loadDesign} from "../state/design";
+import {loadDesign,cloneDesign,validateDesign,type AquariumDesign} from "../state/design";
 
 type IntakeConfig={acceptingRequests:boolean;sitekey:string|null;privacyUrl:string|null;message:string};
 interface TurnstileAPI {
@@ -54,6 +54,11 @@ root.innerHTML=`
       <button type="button" id="commerceFallback" class="subtle" hidden>Open design brief instead</button>
     </div>
   </div>
+  <nav class="commerce-jump" aria-label="Continue designing">
+    <a href="/collection/#projects">← Browse inspirations</a>
+    <a href="#designWorkspace">Edit 3D aquarium</a>
+    <button id="commerceRoomButton" type="button" class="subtle">Preview aquarium in your room</button>
+  </nav>
   <div class="commerce-track">
     <div><span class="eyebrow">03 / Already submitted?</span><h3>Check your request.</h3>
     <p>Use the ticket and private key from your receipt. This shows only progress, not customer details, payment information or a binding offer.</p></div>
@@ -76,13 +81,28 @@ let config:IntakeConfig|null=null;
 let challengeId:string|undefined;
 let challengeToken="";
 let privateReceipt="";
+let liveDesign:AquariumDesign|null=null;
+/** The main editor owns the current draft, while this module owns commerce state.
+ * Capture a validated local snapshot before painting or submitting a request.
+ */
+function currentDesign():AquariumDesign{
+  return cloneDesign(liveDesign??loadDesign());
+}
+window.addEventListener("aquaform:designchange",event=>{
+  if(!(event instanceof CustomEvent))return;
+  const safe=validateDesign(event.detail);
+  if(!safe)return;
+  liveDesign=cloneDesign(safe);
+  updateSpec();
+});
 
 function updateSpec():void{
-  const d=loadDesign();
+  const d=currentDesign();
   const el=$<HTMLDivElement>("commerceSpec");
   el.replaceChildren();
   const rows=[["Dimensions",d.widthCm+" × "+d.depthCm+" × "+d.heightCm+" cm"],
-    ["Stand",d.options.standType+" · "+d.options.finish],
+    ["Architecture",d.structure.family+" · "+d.options.finish+" finish"],
+    ["Stand",d.options.standType+" · "+d.structure.canopy+" canopy"],
     ["Water",d.options.waterSystem],
     ["Service",d.options.services],["Visual pieces",String(d.placements.length)]];
   for(const [label,value] of rows){
@@ -91,7 +111,11 @@ function updateSpec():void{
   }
 }
 updateSpec();
+root.addEventListener("focusin",updateSpec);
 root.addEventListener("pointerenter",updateSpec,{passive:true});
+$("commerceRoomButton").addEventListener("click",()=>{
+  document.querySelector<HTMLButtonElement>("#openRoomPlanner")?.click();
+});
 $("commerceBrief").addEventListener("click",()=>{
   document.querySelector<HTMLButtonElement>("#briefButton")?.click();
 });
@@ -140,7 +164,7 @@ void checkIntake();
 form.addEventListener("submit",async e=>{
   e.preventDefault();
   if(!config?.acceptingRequests || !challengeToken){feedback.textContent="Complete the human verification before sending.";return}
-  const d=loadDesign(),fields=new FormData(form);
+  const d=currentDesign(),fields=new FormData(form);
   if(!form.reportValidity())return;
   if(!fields.get("consent")){feedback.textContent="Consent is required.";return}
   const button=$<HTMLButtonElement>("commerceSend");

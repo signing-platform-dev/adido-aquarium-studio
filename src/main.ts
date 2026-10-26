@@ -1,5 +1,7 @@
 import "./styles.css";
 import "./architecture/architecture.css";
+import "./journey/journey.css";
+import { inspirationFromSearch, designFromInspiration, stepHref } from "./journey/flow";
 import { ARCHITECTURE_FAMILIES, chooseArchitecture } from "./architecture/families";
 import type { CanopyStyle } from "./state/design";
 import { catalog, assetById, type AssetCategory, type AssetId } from "./catalog";
@@ -14,15 +16,30 @@ if (!app) throw new Error("Missing #app mount");
 app.innerHTML = `
 <header class="site-bar">
   <a href="/collection/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="/collection/">Collection</a><span class="studio-status">VISUAL V3 / MATERIAL + LIGHT + WATER</span></nav>
+  <nav aria-label="Studio navigation"><a href="/collection/">Explore designs</a><a href="#designWorkspace">3D Studio</a><a href="#commerceArea">Quote enquiry</a><span class="studio-status">VISUAL V4 / CONNECTED CUSTOMER JOURNEY</span></nav>
 </header>
 <main>
+  <nav class="journey-path" aria-label="Your aquarium design journey">
+    <a href="/collection/#projects"><span>01</span>Discover</a>
+    <a href="#architectureChooser"><span>02</span>Choose style</a>
+    <a href="#designWorkspace"><span>03</span>Customise</a>
+    <button type="button" id="journeyRoom"><span>04</span>Preview in room</button>
+    <a href="#commerceArea"><span>05</span>Enquire</a>
+  </nav>
   <div class="intro">
     <div><span class="eyebrow">AQUAFORM / MANUFACTURING-FIRST 3D ATELIER</span>
     <h1>Shape a world.<br><em>Make it yours.</em></h1>
     <p>Begin with the shape of your aquarium — a compact cabinet, a statement piece, or an architectural media-wall concept. Then personalise its water and interior.</p></div>
     <span class="intro-meta">Visual V3 · Architectural cabinetry, local material relief, studio light and artistic aquatic realism · Concepts only</span>
   </div>
+  <section id="inspirationHandoff" class="inspiration-handoff" hidden aria-labelledby="inspirationTitle">
+    <div><span class="eyebrow">FROM THE COLLECTION · VISUAL CONCEPT</span>
+      <h2 id="inspirationTitle">Create a similar design</h2>
+      <p id="inspirationDescription">Review a starting style before changing your saved aquarium.</p>
+    </div>
+    <div class="inspiration-actions"><button class="primary" type="button" id="applyInspiration">Use this style</button>
+      <button class="subtle" type="button" id="dismissInspiration">Keep my current design</button></div>
+  </section>
   <div class="ai-entrance">
     <div><span class="eyebrow">New · AI-assisted room planning</span>
       <strong>See your design in your own space.</strong>
@@ -39,7 +56,7 @@ app.innerHTML = `
     <div class="architecture-grid" role="group" id="familyCards" aria-label="Aquarium form options"></div>
     <p class="architecture-warning">Visual design references only. An approved manufacturer must review cabinetry, glass, load-bearing support, ventilation, moisture and electrical safety.</p>
   </section>
-  <div class="workspace">
+  <div class="workspace" id="designWorkspace">
     <aside class="panel library" aria-label="3D design components">
       <div class="panel-title"><span class="eyebrow">02 / Aquascape components</span><h2>Choose your pieces.</h2>
         <p>Choose a component to add it to your aquarium. Then select it in the 3D view to reposition.</p></div>
@@ -134,7 +151,7 @@ app.innerHTML = `
     </div>
     <div class="right-actions"><button class="subtle" id="save">Save on this device</button><button class="primary" id="briefButton">Prepare a design brief</button></div>
   </div>
-  <p class="disclaimer">This Stage 5A studio is a design and experimental AI visualisation service. Enquiries are disabled until manufacturer and privacy approval. It cannot certify glass strength, fish welfare, availability, or final prices.</p>
+  <p class="disclaimer">This Visual V4 studio is a design and experimental AI visualisation service. Enquiries are disabled until manufacturer and privacy approval. It cannot certify glass strength, fish welfare, availability, or final prices.</p>
 </main>
 <div class="modal-back" id="modalBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -243,6 +260,7 @@ function render(): void {
   editor?.markSelection(selected);
   renderConfigurator();
   renderArchitectureState();
+  window.dispatchEvent(new CustomEvent("aquaform:designchange", {detail:cloneDesign(design)}));
 }
 function mutate(action: (state: AquariumDesign) => void): void {
   history.record(design);
@@ -368,7 +386,7 @@ $<HTMLButtonElement>("copyBrief").addEventListener("click", async () => {
   catch { $<HTMLTextAreaElement>("briefText").select(); toast("Select and copy your brief"); }
 });
 $<HTMLButtonElement>("exportJson").addEventListener("click", () => {
-  download(JSON.stringify(design, null, 2), "aquaform-design-v2.json", "application/json");
+  download(JSON.stringify(design, null, 2), "aquaform-design-v3.json", "application/json");
 });
 
 type OptionId = Exclude<keyof AquariumOptions, "snapCm">;
@@ -672,3 +690,46 @@ $<HTMLButtonElement>("openRoomPlanner").addEventListener("click",async()=>{
 });
 window.addEventListener("pagehide", () => {roomPlanner?.dispose();editor?.dispose()}, { once: true });
 stage3Setup(); renderLibrary(); render();
+
+const pendingInspiration=inspirationFromSearch(window.location.search);
+if(pendingInspiration){
+  const panel=$<HTMLElement>("inspirationHandoff");
+  panel.hidden=false;
+  $<HTMLElement>("inspirationTitle").textContent="Inspired by "+pendingInspiration.title;
+  $<HTMLElement>("inspirationDescription").textContent=
+    "Choose the "+pendingInspiration.family+" starting format and "+pendingInspiration.finish+
+    " finish. No customer photo will be copied. Existing plants, fish, equipment choices and history are preserved. "+
+    pendingInspiration.note;
+  const cleanInspirationUrl=()=>{
+    const url=new URL(window.location.href);
+    url.searchParams.delete("inspiration");
+    // Keep the navigation anchor, but never carry a stale template ID into a share link.
+    window.history.replaceState(null,"",url.pathname+url.search+url.hash);
+  };
+  $<HTMLButtonElement>("applyInspiration").addEventListener("click",()=>{
+    const next=designFromInspiration(design,pendingInspiration.id);
+    if(!next)return;
+    mutate(d=>{
+      d.structure=next.structure;
+      d.widthCm=next.widthCm;d.depthCm=next.depthCm;d.heightCm=next.heightCm;
+      d.options=next.options;
+    });
+    panel.hidden=true;cleanInspirationUrl();
+    toast("Inspired starting style applied. Your existing aquascape is intact.");
+    document.getElementById("architectureChooser")?.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  $<HTMLButtonElement>("dismissInspiration").addEventListener("click",()=>{
+    panel.hidden=true;cleanInspirationUrl();
+    toast("Your saved aquarium has not changed.");
+  });
+  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+$<HTMLButtonElement>("journeyRoom").addEventListener("click",()=>{
+  $<HTMLButtonElement>("openRoomPlanner").click();
+});
+if(!pendingInspiration&&window.location.hash==="#roomPlannerArea"){
+  // Opening the room planner is explicit through a button; a link does not
+  // silently start third-party neural model downloads.
+  window.history.replaceState(null,"",stepHref("design"));
+  document.getElementById("journeyRoom")?.focus();
+}

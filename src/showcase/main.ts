@@ -1,9 +1,10 @@
 import "./styles.css";
+import { inspirationHref } from "../journey/flow";
 import {studies,categories,selectStudies,reviewPhotoUrl,type Study,type Kind} from "./projects";
 const app=document.querySelector<HTMLElement>("#showcase");if(!app)throw Error("No showcase mount");
 const privateReview=import.meta.env.DEV && import.meta.env.VITE_PRIVATE_MEDIA_REVIEW==="1";
 app.innerHTML=`
-<header class="nav"><a href="/" class="brand">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a><nav><a href="#projects">The collection</a><a class="button line" href="/">3D Studio ↗</a></nav></header>
+<header class="nav"><a href="/" class="brand">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a><nav><a href="#projects">The collection</a><a class="button line" href="/#designWorkspace">3D Studio ↗</a></nav></header>
 <main><section class="hero"><div class="intro"><span class="eyebrow">AQUAFORM / PRIVATE DESIGN REFERENCE ATELIER</span><h1>Water, designed<br><em>for living.</em></h1>
 <p>Imagine aquariums as part of your room: sculptural cabinetry, architectural installations, intimate corners and tranquil interiors.</p>
 <div class="actions"><a class="button primary" href="#projects">Explore inspirations</a><a href="/">Open the 3D designer ↗</a></div>
@@ -28,7 +29,8 @@ app.innerHTML=`
 <div id="detailMedia"></div><div class="dialog-copy"><span class="eyebrow" id="dialogKind"></span><h2 id="dialogTitle"></h2>
 <p id="dialogText"></p><p class="notice">Private design reference only. Publication rights, customer consent and project attribution remain unverified.</p>
 <div class="arrows"><button id="previous" type="button">Previous image</button><span id="photoCounter"></span><button id="next" type="button">Next image</button></div>
-<a href="/" class="button primary">Open the 3D designer ↗</a></div></section></div>`;
+<a href="/#architectureChooser" id="styleDesignerLink" class="button primary">Use this style as a 3D starting point ↗</a>
+<p class="handoff-warning">Illustrative inspiration only. No photographs or unverified manufacturer claims are transferred.</p></div></section></div>`;
 const $=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 let kind:Kind|"all"="all",q="",selected:Study|null=null,photo=0,trigger:HTMLElement|null=null;
 const kindLabel=(k:Kind)=>k==="integrated"?"Integrated interior":k==="statement"?"Statement aquarium":"Compact installation";
@@ -71,6 +73,9 @@ function refresh():void{
 function open(p:Study,from:HTMLElement):void{
  selected=p;trigger=from;photo=0;refresh();
  $("dialogKind").textContent=kindLabel(p.kind);
+ const destination=inspirationHref(p.id);
+ const link=$<HTMLAnchorElement>("styleDesignerLink");
+ link.href=destination??"/#architectureChooser";
  $("dialogTitle").textContent=p.title;$("dialogText").textContent=p.description;
  $("overlay").hidden=false;document.body.classList.add("dialog-open");$<HTMLButtonElement>("close").focus();
 }
