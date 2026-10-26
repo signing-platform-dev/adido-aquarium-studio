@@ -29,3 +29,7 @@
 @media(max-width:600px){.architecture-chooser{padding:21px 15px}.architecture-grid{grid-template-columns:1fr}
 .architecture-card{display:grid;grid-template-columns:40% 1fr}.arch-picture{height:136px}.arch-copy{padding:12px}.architecture-title h2{font-size:44px}}
 @media(prefers-reduced-motion:reduce){.architecture-card{transition:none}}
+
+.render-note{padding:11px 14px;margin:10px 14px 0;background:#e5efe8;color:#486c58;
+  border:1px solid #c8dccd;border-radius:8px;font-size:11px;line-height:1.7}
+@media(max-width:600px){.render-note{margin:8px 9px 0}}

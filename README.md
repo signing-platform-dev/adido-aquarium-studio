@@ -4,7 +4,7 @@ A premium, interactive **3D aquarium design configurator** for AQUAFORM, an Adid
 
 ## Status
 
-**Stages 1–4B implemented; Stage 5A commerce source delivered (2026-10-26), NOT DEPLOYED OR ACCEPTING CUSTOMER DATA.** Two real pretrained vision models were confirmed in browser. The active next milestone is **Visual V3 — premium realism and rendering**, following Visual V2 source implementation, on the separate visual track. Stage 5B remains pending on the commerce track. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
+**Stages 1–4B implemented; Stage 5A commerce source delivered (2026-10-26), NOT DEPLOYED OR ACCEPTING CUSTOMER DATA.** Two real pretrained vision models were confirmed in browser. The next user-directed milestone is **Visual V4 — showroom/3D/AI journey integration**, after V3 source verification. Procedural materials are not photo-accurate approved manufacturer finishes. Stage 5B remains pending on the commerce track. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
 
 ## Deployed preview (Stage 4B; Stage 5A is source-only for now)
 
@@ -25,6 +25,9 @@ The currently deployed Cloudflare preview still represents Stage 4B until a new 
 
 ## Manufacturing-first 3D — Visual V2
 The 3D studio now offers **compact**, **statement**, and **media-wall integrated** architecture templates before aquatic decoration, additional finishes, canopy options, and safe v1/v2 to v3 design-state migration. All sizes/products are conceptual. See [Visual V2 implementation](docs/VISUAL_REDESIGN_V2.md). No public Cloudflare preview claims are made until manual deployment is verified.
+
+## Visual V3 — locally generated rendering improvements
+The 3D studio now includes first-party procedural PBR textures for six finish concepts, softer architectural lighting, high-mode local reflections, a more organic fish silhouette and conservative Balanced/Immersive hardware budgets. See [V3 implementation and asset rights](docs/VISUAL_REDESIGN_V3.md). Real Android FPS and high-fidelity licensed assets remain outstanding.
 
 ## Local setup
 

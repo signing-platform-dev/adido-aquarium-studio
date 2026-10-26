@@ -14,14 +14,14 @@ if (!app) throw new Error("Missing #app mount");
 app.innerHTML = `
 <header class="site-bar">
   <a href="/collection/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="/collection/">Collection</a><span class="studio-status">VISUAL V2 / ARCHITECTURE + AQUASCAPE</span></nav>
+  <nav aria-label="Studio navigation"><a href="/collection/">Collection</a><span class="studio-status">VISUAL V3 / MATERIAL + LIGHT + WATER</span></nav>
 </header>
 <main>
   <div class="intro">
     <div><span class="eyebrow">AQUAFORM / MANUFACTURING-FIRST 3D ATELIER</span>
     <h1>Shape a world.<br><em>Make it yours.</em></h1>
     <p>Begin with the shape of your aquarium — a compact cabinet, a statement piece, or an architectural media-wall concept. Then personalise its water and interior.</p></div>
-    <span class="intro-meta">Visual V2 · Choose structure first, then refine dimensions, cabinetry and aquascape · All options conceptual</span>
+    <span class="intro-meta">Visual V3 · Architectural cabinetry, local material relief, studio light and artistic aquatic realism · Concepts only</span>
   </div>
   <div class="ai-entrance">
     <div><span class="eyebrow">New · AI-assisted room planning</span>
@@ -60,7 +60,7 @@ app.innerHTML = `
           <button data-view="orbit">Perspective</button>
           <button data-view="front">Front</button>
           <button data-view="top">Top</button>
-          <span class="quality-label">Quality</span>
+          <span class="quality-label" title="Balanced conserves mobile GPU and power. Immersive adds local reflections, relief and denser detail.">Render quality</span>
           <button data-quality="balanced" class="quality-button">Balanced</button>
           <button data-quality="high" class="quality-button">Immersive</button>
         </div>
@@ -78,6 +78,7 @@ app.innerHTML = `
         <div><span>Placed components</span><b id="countText">0 pieces</b></div>
       </div>
       <div class="precision-bar"><label class="toggle"><input type="checkbox" id="showGrid"> Show 10 cm grid</label><label>Position snapping <select id="snapValue"><option value="0">Off</option><option value="2">2 cm</option><option value="5">5 cm</option><option value="10">10 cm</option></select></label></div>
+      <div class="render-note" role="note">Balanced favours battery and older phones; Immersive adds local reflections and richer finishes. Actual speed varies by device. No new model downloads are triggered by this setting.</div>
       <div class="stage-help"><b>Explore:</b> drag empty space to orbit · pinch or scroll to zoom.<br><b>Position:</b> select a piece and drag across the substrate, or enter offsets below. Measurements are conceptual centres, not certified clearances.</div>
     </section>
     <aside class="panel inspector" aria-label="Aquarium settings">
