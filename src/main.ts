@@ -1,4 +1,7 @@
 import "./styles.css";
+import "./architecture/architecture.css";
+import { ARCHITECTURE_FAMILIES, chooseArchitecture } from "./architecture/families";
+import type { CanopyStyle } from "./state/design";
 import { catalog, assetById, type AssetCategory, type AssetId } from "./catalog";
 import { AquariumScene } from "./scene/AquariumScene";
 import { DESIGN_PRESETS, applyPreset, createBrief, placementOffsetsCm, offsetsToNormalised, reviewDesign, snapPosition } from "./configurator/logic";
@@ -11,14 +14,14 @@ if (!app) throw new Error("Missing #app mount");
 app.innerHTML = `
 <header class="site-bar">
   <a href="/collection/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="/collection/">Collection</a><span class="studio-status">STAGE 5A / 3D + AI + COMMERCE</span></nav>
+  <nav aria-label="Studio navigation"><a href="/collection/">Collection</a><span class="studio-status">VISUAL V2 / ARCHITECTURE + AQUASCAPE</span></nav>
 </header>
 <main>
   <div class="intro">
-    <div><span class="eyebrow">The next generation of aquarium design</span>
+    <div><span class="eyebrow">AQUAFORM / MANUFACTURING-FIRST 3D ATELIER</span>
     <h1>Shape a world.<br><em>Make it yours.</em></h1>
-    <p>Design in three dimensions. Explore the light on the glass, fine water movement, aquatic plants and natural materials while making the aquarium your own.</p></div>
-    <span class="intro-meta">Stage 5A · 3D design, dual-model room planning and secure-by-default manufacturer enquiry workflows</span>
+    <p>Begin with the shape of your aquarium — a compact cabinet, a statement piece, or an architectural media-wall concept. Then personalise its water and interior.</p></div>
+    <span class="intro-meta">Visual V2 · Choose structure first, then refine dimensions, cabinetry and aquascape · All options conceptual</span>
   </div>
   <div class="ai-entrance">
     <div><span class="eyebrow">New · AI-assisted room planning</span>
@@ -26,9 +29,19 @@ app.innerHTML = `
       <p>Upload a room photograph and run a genuine trained object detector. Explore object-aware placement suggestions before requesting a manufacturer review.</p></div>
     <button id="openRoomPlanner" class="primary" type="button">Try AI Room Planner</button>
   </div>
+  <section id="architectureChooser" class="architecture-chooser" aria-label="Choose your aquarium architecture">
+    <div class="architecture-title">
+      <div><span class="eyebrow">01 / YOUR AQUARIUM'S ARCHITECTURE</span>
+      <h2>Start with its place in the room.</h2>
+      <p>Choose an architectural direction. Each template provides editable starting dimensions and a cabinet finish; your existing planted composition stays intact.</p></div>
+      <strong class="architecture-label">FORMAT FIRST · DECORATE NEXT</strong>
+    </div>
+    <div class="architecture-grid" role="group" id="familyCards" aria-label="Aquarium form options"></div>
+    <p class="architecture-warning">Visual design references only. An approved manufacturer must review cabinetry, glass, load-bearing support, ventilation, moisture and electrical safety.</p>
+  </section>
   <div class="workspace">
     <aside class="panel library" aria-label="3D design components">
-      <div class="panel-title"><span class="eyebrow">01 / Your materials</span><h2>Choose your pieces.</h2>
+      <div class="panel-title"><span class="eyebrow">02 / Aquascape components</span><h2>Choose your pieces.</h2>
         <p>Choose a component to add it to your aquarium. Then select it in the 3D view to reposition.</p></div>
       <div class="tabs" role="group" aria-label="Component categories">
         <button class="tab active" data-category="hardscape" aria-pressed="true">Hardscape</button>
@@ -68,7 +81,7 @@ app.innerHTML = `
       <div class="stage-help"><b>Explore:</b> drag empty space to orbit · pinch or scroll to zoom.<br><b>Position:</b> select a piece and drag across the substrate, or enter offsets below. Measurements are conceptual centres, not certified clearances.</div>
     </section>
     <aside class="panel inspector" aria-label="Aquarium settings">
-      <div class="panel-title"><span class="eyebrow">02 / Fine tuning</span><h2>Make it personal.</h2>
+      <div class="panel-title"><span class="eyebrow">03 / Fine tuning</span><h2>Make it personal.</h2>
       <p>Explore dimensions, lighting and design direction.</p></div>
       <section class="inspector-section"><h3>Proportions</h3>
         <label for="width">Length <output id="widthOut">100 cm</output></label><input id="width" type="range" min="60" max="200" step="10" value="100"><input type="number" id="widthExact" aria-label="Exact length in centimetres" min="60" max="200" step="1" class="exact-number" value="100">
@@ -88,7 +101,8 @@ app.innerHTML = `
         <div class="option-fields">
         <label for="waterSystem">Water system</label><select id="waterSystem"><option value="undecided">Help me choose</option><option value="freshwater">Freshwater</option><option value="marine">Marine / saltwater</option></select>
         <label for="standType">Stand design</label><select id="standType"><option value="metal">Metal-frame stand</option><option value="cabinet">Storage cabinet</option></select>
-        <label for="finish">Stand finish</label><select id="finish"><option value="black">Matte black</option><option value="oak">Light wood</option><option value="walnut">Dark walnut</option></select>
+        <label for="finish">Stand finish</label><select id="finish"><option value="black">Matte black</option><option value="oak">Light wood</option><option value="walnut">Dark walnut</option><option value="ivory">Soft ivory</option><option value="marble">Marble effect</option><option value="graphite">Graphite</option></select>
+        <label for="canopyStyle">Top frame / canopy</label><select id="canopyStyle"><option value="open">Open rim</option><option value="slim">Slim edge</option><option value="hood">Full canopy</option></select>
         <label for="filtration">Filtration preference</label><select id="filtration"><option value="undecided">Ask the manufacturer</option><option value="internal">Internal filtration</option><option value="canister">External canister</option><option value="sump">Sump filtration</option></select>
         <label for="lighting">Lighting preference</label><select id="lighting"><option value="standard">Subtle white</option><option value="planted">Planted-tank lighting</option><option value="reef">Reef-inspired lighting</option></select>
         <label for="services">Services</label><select id="services"><option value="quote">Aquarium only</option><option value="delivery">Delivery requested</option><option value="installation">Delivery and installation</option></select>
@@ -227,6 +241,7 @@ function render(): void {
     : "This is a visual concept. Glass thickness, structural support, water systems and animal welfare must be reviewed by a specialist.";
   editor?.markSelection(selected);
   renderConfigurator();
+  renderArchitectureState();
 }
 function mutate(action: (state: AquariumDesign) => void): void {
   history.record(design);
@@ -359,11 +374,60 @@ type OptionId = Exclude<keyof AquariumOptions, "snapCm">;
 const optionIds: OptionId[] = ["waterSystem","standType","finish","filtration","lighting","services"];
 let showGrid = false;
 
+
+function renderArchitectureState():void{
+  const current=design.structure.family;
+  document.querySelectorAll<HTMLButtonElement>("[data-family]").forEach(button=>{
+    const active=button.dataset.family===current;
+    button.classList.toggle("selected",active);
+    button.setAttribute("aria-pressed",String(active));
+  });
+  const selected=ARCHITECTURE_FAMILIES.find(p=>p.id===current);
+  const subtitle=$<HTMLElement>("currentArchitecture");
+  subtitle.textContent=(selected?.label??"Architectural concept")+" · "+design.widthCm+" × "+design.depthCm+" × "+design.heightCm+" cm";
+}
+function initialiseArchitecture():void{
+  const root=$<HTMLElement>("familyCards");
+  root.replaceChildren();
+  for(const family of ARCHITECTURE_FAMILIES){
+    const button=document.createElement("button");button.type="button";
+    button.className="architecture-card";
+    button.dataset.family=family.id;
+    const drawing=document.createElement("span");drawing.className="arch-picture arch-"+family.id;
+    drawing.setAttribute("aria-hidden","true");
+    const tank=document.createElement("span");tank.className="arch-tank";
+    const cabinet=document.createElement("span");cabinet.className="arch-cabinet";
+    drawing.append(tank,cabinet);
+    const caption=document.createElement("span");caption.className="arch-copy";
+    const name=document.createElement("strong");name.textContent=family.label;
+    const description=document.createElement("small");description.textContent=family.detail;
+    const dimensions=document.createElement("span");dimensions.className="arch-dimensions";
+    dimensions.textContent=family.widthCm+" × "+family.depthCm+" × "+family.heightCm+" cm · inspiration proportions";
+    caption.append(name,description,dimensions);button.append(drawing,caption);
+    button.addEventListener("click",()=>{
+      if(design.structure.family===family.id)return;
+      if(!window.confirm("Switch to "+family.label+"? This updates the starting proportions, canopy and finish. Your saved 3D decorations and other preferences will be kept. You can undo this change."))return;
+      mutate(d=>{
+        const chosen=chooseArchitecture(d,family.id);
+        d.structure=chosen.structure;d.widthCm=chosen.widthCm;d.depthCm=chosen.depthCm;d.heightCm=chosen.heightCm;
+        d.options=chosen.options;
+      });
+      toast("Architectural format selected. Dimensions and finish remain editable.");
+      document.querySelector<HTMLElement>(".stage-panel")?.scrollIntoView({behavior:"smooth",block:"center"});
+    });
+    root.append(button);
+  }
+  const live=document.createElement("p");live.id="currentArchitecture";live.className="architecture-current";
+  live.setAttribute("aria-live","polite");root.insertAdjacentElement("afterend",live);
+  renderArchitectureState();
+}
+
 function renderConfigurator(): void {
   for (const key of optionIds) {
     $<HTMLSelectElement>(key).value = design.options[key];
   }
   $<HTMLSelectElement>("snapValue").value = String(design.options.snapCm);
+  $<HTMLSelectElement>("canopyStyle").value=design.structure.canopy;
   $<HTMLInputElement>("showGrid").checked = showGrid;
   for (const [key, id] of [["widthCm","widthExact"],["depthCm","depthExact"],["heightCm","heightExact"]] as const) {
     $<HTMLInputElement>(id).value = String(design[key]);
@@ -486,6 +550,7 @@ function renderGallery():void{
   }
 }
 function stage3Setup():void{
+  initialiseArchitecture();
   renderPresets();
   renderGallery();
   for(const key of optionIds){
@@ -494,6 +559,11 @@ function stage3Setup():void{
       mutate(d=>{(d.options as unknown as Record<string,string>)[key]=value});
     });
   }
+  $("canopyStyle").addEventListener("change",e=>{
+    const style=(e.target as HTMLSelectElement).value as CanopyStyle;
+    if(!["open","slim","hood"].includes(style))return;
+    mutate(d=>{d.structure.canopy=style});
+  });
   $("snapValue").addEventListener("change",e=>{
     const val=Number((e.target as HTMLSelectElement).value);
     if(![0,2,5,10].includes(val)) return;
