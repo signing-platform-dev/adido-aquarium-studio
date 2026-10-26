@@ -50,7 +50,7 @@ No rates, account numbers, private client records or test payouts have been seed
 
 - TypeScript/Vite and automated model/route-security tests are part of CI. Test amounts and contract percentages are fictitious.
 - **The old full Stage 5A SQLite lifecycle test is still excluded** because Stage 5B intentionally eliminated an unsafe direct quote-status shortcut. That test and a full **real D1 0001+0002+0003 integration suite**, including finance/manufacturer JWT test accounts, transaction constraints, duplicate proofs, racing refunds and payout idempotency, are outstanding.
-- **Neither 0002 nor 0003 is verified as applied to the real Cloudflare staging database**; customer-data collection and commission features are **not exposed**. The existing Cloudflare staging Worker remains locked and the last public website remains the Stage 4B preview.
+- **Both 0002 and 0003 were applied to isolated non-public Cloudflare staging D1 on 2026-10-26; runtime staging Worker integration remains unverified**; customer-data collection and commission features are **not exposed**. The existing Cloudflare staging Worker remains locked and the last public website remains the Stage 4B preview.
 - Commission payments may be subject to tax, refunds, withholding, chargeback, fees, outside sales and attribution disputes. Those terms are not covered by the generic gross basis; manufacturer and Adido must explicitly agree on the underlying books, cash evidence, audit windows and cancellation treatment.
 - This is a documentary business ledger, **not a regulated payment system**, tax engine, audited accounting package or proof of physical bank settlement.
 

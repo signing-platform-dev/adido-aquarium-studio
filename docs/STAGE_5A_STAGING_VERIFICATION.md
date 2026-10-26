@@ -32,3 +32,6 @@
 
 ## Next user-directed implementation stage
 **Stage 5B** — manufacturer-reviewed catalogue, quotation communication, acceptance evidence and order milestones. This stage can advance in source while the Stage 5A production-gating checklist stays unresolved.
+
+## Later schema update, 26 October 2026 (Stage 5D)
+The 0002 manufacturer-order, 0003 commission and 0004 operations migrations have now all been successfully applied **only** to the same inaccessible staging D1 database. Schema presence was verified. A synthetic customer enquiry, communication draft, follow-up task and audit record were created, read and deleted, leaving zero enquiries, communications, tasks or commission-ledger rows. This update does not make the Worker public or test live Access identities. See [Stage 5D report](COMMERCE_STAGE5D.md).

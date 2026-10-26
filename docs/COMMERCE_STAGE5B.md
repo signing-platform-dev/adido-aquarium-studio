@@ -39,7 +39,7 @@ All admin routes require verified Cloudflare Access JWT and role allowlist; admi
 
 ## Database migration
 
-`server/migrations/0002_manufacturer_orders.sql` creates four linked tables and indexes. **This migration has NOT been verified as applied to the real Cloudflare staging D1 database.** Do **not** enable or expose new endpoints to customers before migration, role verification and test data cleanup. Existing Stage 5A staging Worker stays unpublicised and intake disabled.
+`server/migrations/0002_manufacturer_orders.sql` creates four linked tables and indexes. **This migration WAS successfully applied to isolated non-public Cloudflare D1 staging on 2026-10-26.** Do **not** enable or expose new endpoints to customers before migration, role verification and test data cleanup. Existing Stage 5A staging Worker stays unpublicised and intake disabled.
 
 ## Testing and known regression gap
 
