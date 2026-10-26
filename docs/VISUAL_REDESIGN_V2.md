@@ -1,7 +1,7 @@
 # AQUAFORM Visual V2 — Manufacturing-first Three.js Configurator
 
 **Date:** 26 October 2026  
-**Status:** Source delivery. Commercial products and safety engineering are NOT approved; Cloudflare preview deployment is separate and manual.
+**Status:** Source delivery and automated CI successfully verified on GitHub Actions run 40364977345 (TypeScript, Vitest/Node regressions, Vite build; compiled preview-build branch stamped with commit c396e7ddc4dbb57cec3e82bf957fa87a39b9c606). Commercial products and safety engineering are NOT approved; Cloudflare preview deployment is separate and manual.
 
 ## Implemented
 
