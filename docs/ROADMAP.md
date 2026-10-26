@@ -90,12 +90,29 @@ Status: **DUAL-MODEL WORKING PREVIEW DELIVERED; end-to-end inference tested 2026
 **[Stage 4B preview](https://adido-aquarium-stage4b-preview.adidogroup.workers.dev/)**. See [Stage 4B architecture and truthful limitations](AI_STAGE4B.md). On the next **“Continue”**, move to **Stage 5 — Adido commerce and commission workflows**, while keeping Stage 2 visual polish, Stage 4B real-world evaluation and manufacturer-specific constraints open as separate quality tasks.
 
 ## Stage 5 — Adido Group commerce and launch
-Status: **NOT STARTED**.
 
-- Client-signed product catalogue and production photos/videos.
-- Enquiries, quote approval, manufacturing workflow, order status and commission ledger.
-- Customer security, storage policy, admin permissions, analytics, consent, SEO and performance.
-- Production launch under Adido Group only after QA and business agreement.
+### Stage 5A — Customer-to-manufacturer quotation handoff
+Status: **SOURCE IMPLEMENTATION DELIVERED (2026-10-26); NOT LIVE, NO INTAKE ENABLED.**
+
+- [x] Responsive customer quote-request form with v2 design snapshot and explicit consent.
+- [x] Privacy-preserving request tracking with a high-entropy secret; no photo upload.
+- [x] Cloudflare D1 schema, Turnstile verification, same-origin API and secure-by-default disabled intake.
+- [x] Verified Cloudflare Access JWT authorisation for staff dashboard and separately authorised manufacturer quote approval.
+- [x] Audited quote draft arithmetic in GHS minor units, revision checks and conservative status transitions.
+- [x] Versioned migration, manual deployment template, route fragment and regression tests.
+- [ ] Real D1/Access/Turnstile staging deployment and end-to-end test; formal consent/privacy/biz approval.
+- [ ] Manufacturer contact, real signed product catalogue, approved pricing, device/browser QA.
+
+**[Stage 5A implementation and launch gates](COMMERCE_STAGE5A.md).** This does NOT accept live customer enquiries until bindings, identity, privacy notices and business agreements are approved. Stage 4B preview remains the currently deployed version.
+
+### Stage 5B — Actual orders, commissions and launch
+Status: **NOT STARTED. NEXT USER-DIRECTED STAGE.**
+
+- Manufacturer-signed catalogue, product photos/videos, actual costs and quotation procedure.
+- Verified customer quotation delivery and order acceptance, production milestones, delivery/handover.
+- Contract-defined commission agreement, pending/accrued/paid reconciliations with documentary evidence.
+- Role-based permissions, data deletion/retention, notifications, backups, anti-abuse/analytics, SEO and performance.
+- Live Cloudflare launch under Adido Group only after QA and written business agreement.
 
 ## Assets awaited from manufacturer
 
