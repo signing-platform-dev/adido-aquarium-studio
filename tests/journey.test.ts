@@ -25,6 +25,7 @@ describe("Visual V4 portfolio-to-studio safe handoff",()=>{
    original.placements=[makePlacement("anubias","private-plant",.2,-.6)];
    original.options.waterSystem="marine";
    original.options.filtration="sump";
+   const originalFinish=original.options.finish;
    const next=designFromInspiration(original,"marble")!;
    expect(next.structure.family).toBe("statement");
    expect(next.options.finish).toBe("marble");
@@ -32,7 +33,7 @@ describe("Visual V4 portfolio-to-studio safe handoff",()=>{
    expect(next.placements).not.toBe(original.placements);
    expect(next.options.filtration).toBe("sump");
    expect(next.options.waterSystem).toBe("marine");
-   expect(original.options.finish).toBe("black");
+   expect(original.options.finish).toBe(originalFinish);
    expect(validateDesign(next)).not.toBeNull();
  });
  it("never exposes media or customer data in navigation and does not bypass rights",()=>{
