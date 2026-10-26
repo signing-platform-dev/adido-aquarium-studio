@@ -211,14 +211,25 @@ function fish(blue: boolean): THREE.Group {
   tail.position.z = .014;
   tail.name = "tail";
   group.add(tail);
-  const dorsal = new THREE.Mesh(new THREE.SphereGeometry(.11,10,6),finMat);
-  dorsal.scale.set(1,.23,.085);
-  dorsal.position.set(-.06,.16,0);
-  dorsal.rotation.z=.25;
+  // Thin, gently curled silhouette fins read better than miniature spheres.
+  // The translucent surfaces are aesthetic references, not species anatomy.
+  const dorsalShape=new THREE.Shape();
+  dorsalShape.moveTo(-.27,.105);
+  dorsalShape.bezierCurveTo(-.18,.24,-.12,.34,-.01,.275);
+  dorsalShape.bezierCurveTo(.055,.238,.16,.177,.22,.102);
+  dorsalShape.quadraticCurveTo(-.04,.13,-.27,.105);
+  const dorsal=new THREE.Mesh(new THREE.ShapeGeometry(dorsalShape,9),finMat);
+  dorsal.name="dorsal-fin";
+  dorsal.position.z=-.008;
   group.add(dorsal);
-  const pelvic = dorsal.clone();
-  pelvic.position.set(.05,-.13,.0);
-  pelvic.rotation.z=-.31;
+  const pelvicShape=new THREE.Shape();
+  pelvicShape.moveTo(-.13,-.085);
+  pelvicShape.quadraticCurveTo(-.02,-.245,.12,-.23);
+  pelvicShape.quadraticCurveTo(.22,-.20,.21,-.095);
+  pelvicShape.quadraticCurveTo(.04,-.116,-.13,-.085);
+  const pelvic=new THREE.Mesh(new THREE.ShapeGeometry(pelvicShape,8),finMat);
+  pelvic.name="pelvic-fin";
+  pelvic.position.z=.008;
   group.add(pelvic);
   const eyeMat = material(0x14282c,.14);
   const glintMat = new THREE.MeshBasicMaterial({color:0xf7fbf4});
@@ -230,6 +241,27 @@ function fish(blue: boolean): THREE.Group {
     glint.position.set(.252,.053,side*.137);
     group.add(glint);
   }
+  // Gill arcs / fin rays share two draw calls for both sides and avoid textures
+  // or expensive per-segment transparent mesh instances on entry-level phones.
+  const gillPoints:number[]=[];
+  for(const side of [-1,1]){
+    for(let i=0;i<7;i++){
+      const t0=i/7,t1=(i+1)/7;
+      const makePoint=(t:number):[number,number,number]=>{
+        const theta=-.90+t*1.82;
+        return [.135+Math.sin(theta)*.025,Math.cos(theta)*.070-.015,
+          side*(.123-Math.abs(theta)*.022)];
+      };
+      gillPoints.push(...makePoint(t0),...makePoint(t1));
+    }
+  }
+  const gills=new THREE.BufferGeometry();
+  gills.setAttribute("position",new THREE.Float32BufferAttribute(gillPoints,3));
+  const arcs=new THREE.LineSegments(gills,new THREE.LineBasicMaterial({
+    color:blue?0x5a8290:0x9b7751,transparent:true,opacity:.43,depthWrite:false
+  }));
+  arcs.name="subtle-gill-rays";
+  group.add(arcs);
   // Subtle paired lateral lines and flexible pectoral fins give a less toy-like silhouette.
   const lineMaterial=new THREE.MeshStandardMaterial({
     color:blue?0xa1c8c7:0xd3b48e,transparent:true,opacity:.42,roughness:.72
