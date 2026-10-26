@@ -4,13 +4,15 @@ A premium, interactive **3D aquarium design configurator** for AQUAFORM, an Adid
 
 ## Status
 
-**Stage 1 complete; Stage 2 rendering upgrade delivered** on 2026-10-26. The next user-directed milestone is **Stage 3 — Professional configurator tools**. Licensed high-fidelity model replacement and hands-on device testing are still pending visual-polish tasks. The repository is private, and procedural models must not be represented as photographs or exact manufacturer products.
+**Stages 1–3 implemented and tested** (2026-10-26). Next user-directed milestone is **Stage 4 — AI-assisted room planning**. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
 
-## Working Stage 2 preview
+## Working Stage 3 preview
 
-https://adido-aquarium-stage2-preview.adidogroup.workers.dev/
+https://adido-aquarium-stage3-preview.adidogroup.workers.dev/
 
-This preview runs on **Adido Group Cloudflare Workers**. GitHub Actions automatically runs source checks and publishes compiled assets to a private `preview-build` branch. Cloudflare preview deployment is manual; no production orders are being collected. See [Stage 2 visual notes](docs/VISUAL_REALISM.md).
+Previous Stage 2 rendering preview: https://adido-aquarium-stage2-preview.adidogroup.workers.dev/
+
+This preview runs on **Adido Group Cloudflare Workers**. GitHub Actions automatically runs source checks and publishes compiled assets to a private `preview-build` branch. Cloudflare preview deployment is manual; no production orders are being collected. See [Stage 3 specification](docs/CONFIGURATOR_STAGE3.md), [Stage 2 visuals](docs/VISUAL_REALISM.md), and [the stage tracker](docs/ROADMAP.md).
 
 ## Local setup
 
