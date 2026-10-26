@@ -162,14 +162,14 @@ export async function handle5CAdmin(request,env,identity,deps){
     }
     const created=stamp(),statements=[];
     if(event.kind==="refund"){
-      statements.push(db.prepare("UPDATE verified_payment_events SET refund_version=refund_version+1 WHERE event_id=? AND status='verified' AND refund_version=? AND EXISTS(SELECT 1 FROM verified_payment_events WHERE event_id=? AND status='pending')")
-        .bind(event.original_event,expectedVersion,event.event_id));
+      statements.push(db.prepare("UPDATE verified_payment_events SET refund_version=refund_version+1,last_refund_event=? WHERE event_id=? AND status='verified' AND refund_version=? AND EXISTS(SELECT 1 FROM verified_payment_events WHERE event_id=? AND status='pending')")
+        .bind(event.event_id,event.original_event,expectedVersion,event.event_id));
     }
     const safeStatus=event.kind==="refund"?
-      "UPDATE verified_payment_events SET status='verified',verified_by=?,manufacturer_evidence=?,verified_at=? WHERE event_id=? AND status='pending' AND EXISTS(SELECT 1 FROM verified_payment_events WHERE event_id=? AND refund_version=?)":
+      "UPDATE verified_payment_events SET status='verified',verified_by=?,manufacturer_evidence=?,verified_at=? WHERE event_id=? AND status='pending' AND EXISTS(SELECT 1 FROM verified_payment_events WHERE event_id=? AND refund_version=? AND last_refund_event=?)":
       "UPDATE verified_payment_events SET status='verified',verified_by=?,manufacturer_evidence=?,verified_at=? WHERE event_id=? AND status='pending'";
     const update=event.kind==="refund"?
-      db.prepare(safeStatus).bind(identity.email,manufacturerEvidence,created,event.event_id,event.original_event,expectedVersion+1):
+      db.prepare(safeStatus).bind(identity.email,manufacturerEvidence,created,event.event_id,event.original_event,expectedVersion+1,event.event_id):
       db.prepare(safeStatus).bind(identity.email,manufacturerEvidence,created,event.event_id);
     statements.push(
       update,
