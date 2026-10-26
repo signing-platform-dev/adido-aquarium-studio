@@ -3,6 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { assetById } from "../catalog";
 import { clamp, type AquariumDesign, type Placement } from "../state/design";
 import { disposeTree, makeAssetMesh } from "./meshFactory";
+import { AquariumAtmosphere, type RenderQuality } from "./AquariumAtmosphere";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -18,6 +19,12 @@ export class AquariumScene {
   private readonly tank = new THREE.Group();
   private readonly stand = new THREE.Group();
   private readonly objects = new THREE.Group();
+  private readonly atmosphere = new AquariumAtmosphere();
+  private readonly ownedTextures: THREE.Texture[] = [];
+  private quality: RenderQuality = "balanced";
+  private lastRender = 0;
+  private visible = true;
+  private visibilityObserver: IntersectionObserver | null = null;
   private readonly entities = new Map<string, THREE.Group>();
   private readonly waterMaterial = new THREE.MeshPhysicalMaterial({
     color: 0x58a5bb, roughness: 0.12, metalness: 0.05,
@@ -63,12 +70,21 @@ export class AquariumScene {
 
     this.buildEnvironment();
     this.buildTank();
+    this.tank.add(this.atmosphere.root);
+    const weakDevice = window.matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency ?? 4) <= 4;
+    this.setQuality(weakDevice ? "balanced" : "high");
     this.setDesign(design);
     this.renderer.domElement.addEventListener("pointerdown", this.onPointerDown);
     this.renderer.domElement.addEventListener("pointermove", this.onPointerMove);
     this.renderer.domElement.addEventListener("pointerup", this.onPointerEnd);
     this.renderer.domElement.addEventListener("pointercancel", this.onPointerEnd);
     this.resize = new ResizeObserver(() => this.resizeCanvas());
+    if ("IntersectionObserver" in window) {
+      this.visibilityObserver = new IntersectionObserver(entries => {
+        this.visible = entries.some(e => e.isIntersecting);
+      }, { rootMargin: "180px" });
+      this.visibilityObserver.observe(this.container);
+    }
     this.resize.observe(container);
     this.resizeCanvas();
     this.raf = requestAnimationFrame(this.tick);
@@ -101,9 +117,14 @@ export class AquariumScene {
     this.scene.add(this.tank, this.stand);
     this.tank.add(this.objects);
     const frame = new THREE.MeshStandardMaterial({ color: 0x16292b, roughness: 0.35, metalness: 0.48 });
-    const sand = new THREE.MeshStandardMaterial({ color: 0xc7b08d, roughness: 1 });
-    const glass = new THREE.MeshPhysicalMaterial({ color: 0xb2eee6, side: THREE.DoubleSide,
-      transparent: true, opacity: 0.13, depthWrite: false, roughness: 0.045 });
+    const sandTexture = this.makeSandTexture();
+    const sand = new THREE.MeshStandardMaterial({
+      color: 0xc7b08d, roughness: 1,
+      map: sandTexture, bumpMap: sandTexture, bumpScale: 0.028
+    });
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0xbcece6, side: THREE.DoubleSide,
+      transparent: true, opacity: 0.12, depthWrite: false, roughness: 0.05,
+      metalness: 0.05, clearcoat: 0.9, clearcoatRoughness: 0.1, ior: 1.33 });
     const add = (target: THREE.Group, w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
       mesh.position.set(x, y, z);
@@ -116,6 +137,7 @@ export class AquariumScene {
       add(this.stand, 0.14, 0.74, 0.14, x, -0.45, z, frame);
     }
     add(this.tank, 4.44, 0.16, 1.86, 0, 0.20, 0, sand);
+    this.addScatteredPebbles();
     add(this.tank, 4.45, 2.40, 1.86, 0, 1.34, 0, this.waterMaterial);
     for (const z of [-0.96, 0.96]) add(this.tank, 4.52, 2.52, 0.013, 0, 1.32, z, glass);
     for (const x of [-2.25, 2.25]) add(this.tank, 0.013, 2.52, 1.93, x, 1.32, 0, glass);
@@ -139,6 +161,7 @@ export class AquariumScene {
     this.waterMaterial.color.setHex(mood[1]);
     this.accentLight.color.setHex(mood[2]);
     this.accentLight.intensity = design.light / 4;
+    this.atmosphere.setMood(design.mood, design.light);
     const wanted = new Set(design.placements.map(p => p.id));
     for (const [id, obj] of this.entities) {
       if (!wanted.has(id)) { this.objects.remove(obj); disposeTree(obj); this.entities.delete(id); }
@@ -229,6 +252,64 @@ export class AquariumScene {
     this.renderer.setSize(width, height, false);
   }
 
+
+  setQuality(quality: RenderQuality): void {
+    this.quality = quality;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,
+      quality === "high" ? 1.7 : 1.13));
+    this.renderer.shadowMap.enabled = quality === "high";
+    this.atmosphere.setQuality(quality);
+    this.resizeCanvas();
+  }
+
+  private makeSandTexture(): THREE.CanvasTexture {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 192;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas 2D is unavailable");
+    const pixels = ctx.createImageData(192, 192);
+    let seed = 1543;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    for (let i=0; i<pixels.data.length; i+=4) {
+      const shade = rand() * 44 - 22;
+      pixels.data[i] = 212 + shade;
+      pixels.data[i+1] = 190 + shade;
+      pixels.data[i+2] = 152 + shade;
+      pixels.data[i+3] = 255;
+    }
+    ctx.putImageData(pixels, 0, 0);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(5, 2);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    this.ownedTextures.push(texture);
+    return texture;
+  }
+
+  private addScatteredPebbles(): void {
+    const geometry = new THREE.IcosahedronGeometry(0.028, 0);
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xaaa89c, roughness: 1
+    });
+    const count = 135;
+    const mesh = new THREE.InstancedMesh(geometry, material, count);
+    const dummy = new THREE.Object3D();
+    let seed = 91;
+    const rand = () => { seed = (seed * 48271) % 2147483647; return (seed - 1) / 2147483646; };
+    for (let i=0; i<count; i++) {
+      dummy.position.set((rand()-.5)*4.24, 0.30, (rand()-.5)*1.72);
+      dummy.rotation.set(rand()*1.6, rand()*6.28, rand()*.9);
+      const scale = .45 + rand() * 2.1;
+      dummy.scale.set(scale, scale*.62, scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    this.tank.add(mesh);
+  }
+
   setCamera(view: "front" | "top" | "orbit"): void {
     const xyz = view === "front" ? [0, 3.1, 10] : view === "top" ? [0.01, 10, 0.05] : [7.2, 4.5, 9.5];
     this.camera.position.set(xyz[0], xyz[1], xyz[2]);
@@ -245,7 +326,14 @@ export class AquariumScene {
     const delta = this.lastFrame ? Math.min((timestamp - this.lastFrame) / 1000, 0.05) : 0;
     this.lastFrame = timestamp;
     if (!document.hidden && !this.isReducedMotion) this.elapsed += delta;
+    const frameInterval = this.quality === "high" ? 16 : 32;
+    if (document.hidden || !this.visible || timestamp - this.lastRender < frameInterval) {
+      this.raf = requestAnimationFrame(this.tick);
+      return;
+    }
+    this.lastRender = timestamp;
     if (!document.hidden) {
+      if (!this.isReducedMotion) this.atmosphere.animate(delta);
       for (const p of this.current.placements) {
         if (assetById[p.assetId].category !== "fish") continue;
         const group = this.entities.get(p.id);
@@ -253,6 +341,22 @@ export class AquariumScene {
         const phase = p.id.length * 0.67;
         group.position.y = 1.1 + Math.sin(this.elapsed * 0.65 + phase) * 0.12;
         group.position.x = clamp(p.x * 1.8 + Math.sin(this.elapsed * 0.38 + phase) * 0.13, -1.8, 1.8);
+        group.rotation.y = p.rotationY + Math.sin(this.elapsed * .8 + phase) * .22;
+        const tail = group.getObjectByName("tail");
+        if (tail) tail.rotation.y = Math.sin(this.elapsed * 7.3 + phase) * .3;
+      }
+      if (!this.isReducedMotion) {
+        for (const p of this.current.placements) {
+          if (assetById[p.assetId].category !== "plants") continue;
+          const group = this.entities.get(p.id);
+          if (!group) continue;
+          group.traverse(child => {
+            if (child.name !== "sway-leaf") return;
+            const phase = Number(child.userData.swayPhase) || 0;
+            const rotation = Number(child.userData.originalRotationZ) || 0;
+            child.rotation.z = rotation + Math.sin(this.elapsed * 1.35 + phase) * .035;
+          });
+        }
       }
       this.orbit.update();
       this.renderer.render(this.scene, this.camera);
@@ -264,12 +368,15 @@ export class AquariumScene {
     this.destroyed = true;
     cancelAnimationFrame(this.raf);
     this.resize.disconnect();
+    this.visibilityObserver?.disconnect();
     this.renderer.domElement.removeEventListener("pointerdown", this.onPointerDown);
     this.renderer.domElement.removeEventListener("pointermove", this.onPointerMove);
     this.renderer.domElement.removeEventListener("pointerup", this.onPointerEnd);
     this.renderer.domElement.removeEventListener("pointercancel", this.onPointerEnd);
     this.orbit.dispose();
+    this.atmosphere.dispose();
     disposeTree(this.scene);
+    this.ownedTextures.forEach(texture => texture.dispose());
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
