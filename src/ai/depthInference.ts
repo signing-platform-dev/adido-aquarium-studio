@@ -27,6 +27,16 @@ interface DepthPipeline {
     };
   }>;
 }
+// Load the audited pinned browser build lazily from the official documented CDN.
+// Keeping ONNX Runtime's 20MB+ WASM binary out of Cloudflare Worker scripts is
+// essential for our free/low-cost deployment. No model files download until opt-in.
+const TRANSFORMERS_CDN_URL="https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js";
+type TransformersLibrary=typeof import("@huggingface/transformers");
+let libraryPromise:Promise<TransformersLibrary>|null=null;
+function loadTransformers():Promise<TransformersLibrary>{
+  if(!libraryPromise) libraryPromise=import(/* @vite-ignore */ TRANSFORMERS_CDN_URL) as Promise<TransformersLibrary>;
+  return libraryPromise.catch(error=>{libraryPromise=null;throw error});
+}
 const loaded=new Map<DepthBackend,DepthPipeline>();
 const loading=new Map<DepthBackend,Promise<DepthPipeline>>();
 function percentile(sorted:number[], fraction:number):number {
@@ -64,7 +74,7 @@ async function createPipeline(backend:DepthBackend,onProgress?:(s:string)=>void)
   const pending=loading.get(backend);if(pending)return pending;
   const promise=(async()=>{
     onProgress?.("Loading browser depth engine…");
-    const lib=await import("@huggingface/transformers");
+    const lib=await loadTransformers();
     let lastPercent=-1;
     const progressCallback=(event:{status?:string;progress?:number;file?:string})=>{
       if(event.status==="progress"&&typeof event.progress==="number"){
@@ -94,7 +104,7 @@ export async function estimateRelativeDepth(canvas:HTMLCanvasElement,opts:{
 }={}):Promise<RelativeDepthMap>{
   if(canvas.width<48||canvas.height<48)throw new Error("Photograph is too small for depth estimation");
   const start=performance.now();
-  const lib=await import("@huggingface/transformers");
+  const lib=await loadTransformers();
   const downsized=document.createElement("canvas");
   const ratio=Math.min(1,512/Math.max(canvas.width,canvas.height));
   downsized.width=Math.max(48,Math.round(canvas.width*ratio));
