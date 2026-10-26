@@ -92,3 +92,92 @@ padding:11px 20px;margin-top:9px;border-top:1px solid #36615a;border-bottom:1px 
  .stage-help{font-size:12px}
  .inspector-section{padding:21px}
 }
+
+/* Stage 4A: real on-device CV planner — premium editorial presentation. */
+.room-planner[hidden],.room-photo[hidden],.upload-intro[hidden],.ai-findings[hidden]{display:none!important}
+.ai-entrance{display:flex;gap:23px;justify-content:space-between;align-items:center;
+background:linear-gradient(112deg,#183e36 0%,#21554a 48%,#173e3f 100%);
+color:#eff7ef;padding:24px 30px;border-radius:15px;margin-bottom:15px;
+border:1px solid #4a786b;box-shadow:0 12px 34px #12352e16}
+.ai-entrance .eyebrow{color:#add7bf;font-size:10px}
+.ai-entrance strong{font:500 38px/1 "Cormorant Garamond",Georgia,serif;display:block;margin:8px 0}
+.ai-entrance p{color:#cee2d5;font-size:12px;line-height:1.8;margin:0;max-width:670px}
+.ai-entrance button{background:#c9eacb;min-height:55px;white-space:nowrap}
+.room-planner{margin:21px 0 25px;background:#f9faf5;border:1px solid #d4e0d5;
+border-radius:17px;overflow:hidden;box-shadow:0 18px 45px #16382e14;scroll-margin-top:20px}
+.room-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:25px;padding:33px 35px 25px}
+.room-heading h2{font:500 clamp(49px,5.2vw,76px)/.9 "Cormorant Garamond",Georgia,serif;
+letter-spacing:-.035em;margin:12px 0;color:#1e4e40}
+.room-heading h2 em{font-weight:400;color:#83a58f}
+.room-heading p{max-width:640px;line-height:1.8;color:#687e70;font-size:13px;margin:0}
+.room-badge{font-size:10px;letter-spacing:.09em;font-weight:800;padding:11px 12px;
+border-radius:9px;background:#e7efe5;color:#3b7a5c;white-space:nowrap}
+.room-workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(285px,1fr);
+gap:0;border-top:1px solid #dbe4d9}
+.room-visual{background:#e7eee7;padding:23px;min-width:0;border-right:1px solid #d6e1d6}
+.upload-intro{min-height:410px;border-radius:13px;border:1px dashed #80a994;
+background:radial-gradient(circle at 43% 30%,#e9f7e5,#d7e5d9 75%);
+display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:35px 20px}
+.upload-intro h3{font:500 46px/.95 "Cormorant Garamond",Georgia,serif;margin:16px 0 12px}
+.upload-intro p{color:#5c7c69;font-size:12px;max-width:320px;line-height:1.75;margin:0 0 23px}
+.upload-intro .room-glyph{font:500 51px/.9 "Cormorant Garamond",Georgia,serif;border:1px solid #8db9a0;
+border-radius:50%;height:71px;width:71px;display:grid;place-items:center;color:#527e6a}
+.upload-intro .room-upload{cursor:pointer}
+.upload-intro .room-privacy{font-size:10px;color:#678875;margin:16px 0 0}
+.room-photo{position:relative;width:100%;max-height:650px;border-radius:12px;overflow:hidden;
+background:#173f3e;isolation:isolate;margin:0 auto;box-shadow:0 20px 50px #12352c16}
+.room-photo canvas.room-image{width:100%;height:100%;display:block}
+.room-photo .room-boxes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.tank-projection{position:absolute;z-index:5;overflow:hidden;left:32%;top:45%;width:36%;height:29%;
+border:4px solid #cbf4df;box-shadow:0 12px 32px #071d1ab8,inset 0 0 20px #c8f3d455;
+cursor:move;touch-action:none;border-radius:3px;background:linear-gradient(160deg,#65ada8,#114553);
+display:block}
+.tank-projection img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 51%}
+.tank-projection::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;
+background:linear-gradient(114deg,transparent 8%,#effff31b 22%,transparent 38%,#e8fffc0c 68%,transparent 75%)}
+.tank-projection>span{position:absolute;bottom:0;left:0;right:0;z-index:3;background:#092a2ac4;
+font-size:clamp(7px,.72vw,10px);letter-spacing:.08em;font-weight:800;color:white;text-align:center;padding:7px 4px}
+.room-hint{position:absolute;left:12px;bottom:12px;z-index:4;background:#123d38e8;color:#e9f5e9;
+padding:10px 12px;border-radius:8px;font-size:11px;max-width:270px;line-height:1.6;pointer-events:none}
+.room-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.room-toolbar .subtle,.room-file-again{background:#f7fcf7;display:inline-flex;justify-content:center;align-items:center;
+font-size:12px;min-height:46px;border-radius:10px;padding:12px 14px;cursor:pointer}
+.room-toolbar .subtle:hover{background:#e0ede2}
+.room-insights{padding:30px 25px;min-width:0}
+.room-insights h3{font:500 39px/1 "Cormorant Garamond",Georgia,serif;margin:10px 0 14px}
+.room-insights .ai-description{font-size:12px;color:#687e70;line-height:1.85;margin-bottom:19px}
+.room-insights #roomAnalyze{width:100%;min-height:53px}
+.ai-state{font-size:12px;line-height:1.7;color:#4c725e;border-radius:9px;background:#eaf2e8;
+padding:12px 14px;margin:12px 0}
+.ai-state[data-kind=error]{background:#fff2ee;color:#965943}
+.ai-state[data-kind=success]{background:#e0f2e4;color:#286047}
+.ai-findings{margin-top:17px}
+.ai-summary{border:1px solid #c9e0cd;background:#f0f7ed;padding:13px;border-radius:9px}
+.ai-summary b{font-size:12px;color:#1e5541}
+.ai-summary p{font-size:11px;color:#5a7a64;line-height:1.6;margin:7px 0 0}
+.ai-detected p{font-size:11px;line-height:1.7;color:#627a67;margin:9px 0}
+.candidate-heading{font-size:11px;font-weight:800;margin:23px 0 11px;text-transform:uppercase;letter-spacing:.09em}
+.candidate-list{display:grid;gap:8px}
+.candidate{display:flex;flex-direction:column;gap:5px;text-align:left;border:1px solid #d1e0d1;background:#fff;
+padding:13px;border-radius:10px;color:#37594b}
+.candidate.active{background:#e9f3e7;border:2px solid #3b8561}
+.candidate:hover{border-color:#5d9c70}
+.candidate strong{font-size:12px}.candidate span{font-size:11px;line-height:1.7;color:#66816f}
+.candidate small{font-size:10px;line-height:1.6;color:#7f9483}
+.overlay-scale{display:flex;align-items:center;justify-content:space-between;font-size:12px;
+font-weight:800;gap:15px;margin-top:21px;color:#406a52}
+.room-insights input[type=range]{accent-color:#317b55;width:100%;margin:13px 0}
+.ai-boundary{margin-top:17px;border-radius:10px;background:#e9efe7;padding:16px}
+.ai-boundary b{font-size:12px}
+.ai-boundary p{font-size:11px;color:#647d69;line-height:1.8;margin:9px 0 0}
+@media(max-width:1080px){.room-workspace{grid-template-columns:1fr}.room-visual{border-right:0;border-bottom:1px solid #d6e1d6}
+.room-insights{padding:25px}.room-photo{max-height:600px}}
+@media(max-width:780px){.ai-entrance{flex-direction:column;align-items:stretch;padding:23px}.ai-entrance button{width:100%}
+.room-heading{display:block;padding:27px 22px 21px}.room-badge{display:inline-flex;margin-top:16px}
+.room-visual{padding:13px}.room-photo{max-height:540px}
+.room-insights{padding:23px 18px}.room-toolbar .subtle,.room-toolbar label{flex:1;font-size:11px;min-width:135px}
+.upload-intro{min-height:325px;padding:22px}}
+@media(max-width:480px){.ai-entrance strong{font-size:36px}.room-heading h2{font-size:54px}
+.room-photo{max-height:500px}.room-hint{font-size:9px;left:7px;bottom:7px;max-width:210px}
+.tank-projection{border-width:2px}.tank-projection>span{font-size:7px;padding:4px 2px}
+.room-toolbar{gap:7px}.upload-intro h3{font-size:40px}.upload-intro .room-glyph{width:61px;height:61px;font-size:43px}}
