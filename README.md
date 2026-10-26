@@ -4,7 +4,7 @@ A premium, interactive **3D aquarium design configurator** for AQUAFORM, an Adid
 
 ## Status
 
-**Stages 1–4B implemented; Stage 5A commerce source delivered (2026-10-26), NOT DEPLOYED OR ACCEPTING CUSTOMER DATA.** Two real pretrained vision models were confirmed in browser. The next user-directed milestone is **Stage 5B — actual orders, commission agreement ledger and production launch preparations**. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
+**Stages 1–4B implemented; Stage 5A commerce source delivered (2026-10-26), NOT DEPLOYED OR ACCEPTING CUSTOMER DATA.** Two real pretrained vision models were confirmed in browser. The active next milestone is **Visual V2 — manufacturing-first 3D configuration**, on the separate visual track. Stage 5B remains pending on the commerce track. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
 
 ## Deployed preview (Stage 4B; Stage 5A is source-only for now)
 
@@ -17,6 +17,11 @@ Earlier Stage 3 professional configurator: https://adido-aquarium-stage3-preview
 Previous Stage 2 rendering preview: https://adido-aquarium-stage2-preview.adidogroup.workers.dev/
 
 This preview runs on **Adido Group Cloudflare Workers**. GitHub Actions automatically runs source checks and publishes compiled assets to a private `preview-build` branch. Cloudflare preview deployment is manual; no production orders are being collected. See [Stage 5A commerce architecture and launch gates](docs/COMMERCE_STAGE5A.md), [Stage 4B architecture, evaluation and real runtime QA](docs/AI_STAGE4B.md), [Stage 4A object detection](docs/AI_ROOM_PLANNING_STAGE4.md), [Stage 3 specification](docs/CONFIGURATOR_STAGE3.md), [Stage 2 visuals](docs/VISUAL_REALISM.md), and [the stage tracker](docs/ROADMAP.md).
+
+## Premium visual direction — Stage Visual V1
+A separate premium showroom source page now exists at `/collection/` (in a Vite multi-page build), with searchable installation-style references, responsive project details and a deliberate photograph-publication gate. **The supplied 12 photographs and two videos remain private; they are not committed into public static assets or deployed.** The new page shows illustrative fallback art unless an explicitly local development-only review folder is provided. See [Visual V1 design and photo-review protocol](docs/VISUAL_REDESIGN_V1.md).
+
+The currently deployed Cloudflare preview still represents Stage 4B until a new build is reviewed and manually deployed.
 
 ## Local setup
 

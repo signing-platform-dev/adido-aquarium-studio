@@ -3,7 +3,20 @@
 **Project:** `matetcho-steven/adido-aquarium-studio`  
 **Customer experience:** An immersive professional aquarium configurator, **not** a children's game.  
 **Hosting:** Adido Group infrastructure (Cloudflare); do not introduce a new Vercel dependency.  
-**Approval rule:** The user says **“Continue”** to explicitly move to the *next numbered stage*. Do not skip stages or switch projects.
+**Approval rule:** The user says **“Continue”** to move to the next active stage. Preserve completed milestones, and only advance one stage per command. **Active track: Visual V1–V4**, agreed after examining the manufacturer's supplied installation imagery. The commerce track remains at source-complete Stage 5A with staging gates open.
+
+## Approved sequential continuation plan (26 October 2026)
+
+- **Visual V1 — Premium collection, media inventory and information architecture: SOURCE DELIVERED, private portfolio media not publicly cleared.** This iteration installs a dedicated searchable, responsive collection page and deliberately withholds user-supplied private-house photographs until use rights and manufacturing attribution are verified. See [Visual V1 report](VISUAL_REDESIGN_V1.md).
+- **Visual V2 — Manufacturing-first 3D configuration: NEXT when the user says Continue.** Choose the aquarium's architectural family before decorations: long media-wall concept, cabinet statement format and compact installation. Make dimensions, cabinet form, layout and optional interior customisations visible in one studio. Retain and migrate existing v2 design state safely; manufacturer constraints remain unverified.
+- **Visual V3 — Premium realism and assets.** Improve glass/PBR cabinet materials, light, water, aquascaping, fish, licensed real 3D assets, responsive performance, and fallback quality tiers. Measured device QA, not inflated photorealism claims.
+- **Visual V4 — Full journey integration.** Connect approved portfolio media, design-to-brief handoff, AI room mock-up and page navigation with accessibility, low-data video settings and mobile field tests.
+- **Stage 5A verification gate.** Fix existing CI failures, stage Cloudflare D1/Turnstile/Access on isolated, approved infrastructure; keep customer intake off pending agreement/consent.
+- **Stage 5B — Manufacturer-reviewed quotes and accepted orders**, **5C — attributable commission ledger**, **5D — approved messages/analytics/operations**, followed by **production security/privacy/rights release gates**.
+
+Stages V1–V4 are a visual-quality track and do not invalidate engineering delivered in Stages 1–4B or overwrite the business workflow prototype in 5A. All media publication, real pricing, manufacturer safety and attribution remain gated.
+
+
 
 ## Stage 1 — Repository and interactive foundation
 Status: **COMPLETE — source checks, tests and production bundle succeeded in GitHub Actions on 2026-10-26.**
