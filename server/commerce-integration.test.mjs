@@ -204,7 +204,7 @@ test("complete isolated Stage 5A–5D signed JWT → quote → customer decision
       {manufacturerEvidence:"Synthetic bank verification",confirmBankRecord:true}),env)).status,403);
     response=await renderStatus(await worker.fetch(adminPost(comm+"/events/"+eventId+"/verify",tokens.maker,
       {manufacturerEvidence:"Synthetic bank verification",confirmBankRecord:true}),env));
-    assert.equal(response.status,200);
+    assert.equal(response.status,200,JSON.stringify(response.body));
     assert.equal(response.body.commissionMinor,1250);
     assert.equal((await worker.fetch(adminPost(comm+"/events/"+eventId+"/verify",tokens.maker,
       {manufacturerEvidence:"Synthetic bank verification",confirmBankRecord:true}),env)).status,409);
