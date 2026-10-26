@@ -1,0 +1,65 @@
+/* Stage 5A — premium customer-to-manufacturer handoff; no speculative price or stock claims. */
+.commerce-area{scroll-margin-top:22px;background:#f6f8f2;border:1px solid #d6e3d7;
+  border-radius:19px;margin:33px 0 28px;overflow:hidden;box-shadow:0 16px 40px #16352815}
+.commerce-head{padding:38px 36px 31px;display:flex;gap:25px;justify-content:space-between;align-items:center;
+  background:linear-gradient(105deg,#0e4038,#23584a);color:#edf8ed}
+.commerce-head .eyebrow{color:#b4daba;letter-spacing:.13em}
+.commerce-head h2{font:500 clamp(45px,5vw,76px)/.93 "Cormorant Garamond",Georgia,serif;
+  letter-spacing:-.025em;margin:17px 0}
+.commerce-head h2 em{color:#a6d4bd;font-weight:400}
+.commerce-head p{font-size:13px;line-height:1.8;color:#d1e5d4;max-width:700px;margin:0}
+.commerce-step{flex:0 0 auto;border:1px solid #79a18b;padding:17px 22px;border-radius:11px;
+  font-size:10px;letter-spacing:.11em;font-weight:800;line-height:1.8;color:#e1f6e6}
+.commerce-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:0;border-bottom:1px solid #dce6db}
+.commerce-card{padding:31px 32px 35px;min-width:0}
+.commerce-card+.commerce-card{border-left:1px solid #dce6db;background:#fcfdf9}
+.commerce-card h3,.commerce-track h3{font:500 43px/.96 "Cormorant Garamond",Georgia,serif;
+  color:#205543;margin:16px 0}
+.commerce-card>p,.commerce-track p{font-size:12px;line-height:1.8;color:#657c6b}
+.commerce-spec{background:#e9f1e8;border:1px solid #d1dfd0;padding:16px 20px;border-radius:12px;margin:25px 0 19px}
+.commerce-spec p{display:flex;justify-content:space-between;gap:13px;margin:10px 0;
+  font-size:12px;line-height:1.5;color:#537563}
+.commerce-spec strong{color:#214e3c;font-size:12px}
+.commerce-brief{min-height:49px!important}
+.commerce-card .commerce-note{font-size:11px;color:#8a7549;margin-top:15px}
+.commerce-notice{background:#e8f1e8;border:1px solid #d1e2d2;border-radius:9px;
+  padding:12px 15px;color:#3c6d53!important}
+.commerce-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.commerce-card form label,.commerce-track form label{display:block;color:#315b47;font-size:12px;
+  font-weight:800;margin:13px 0 7px}
+.commerce-card input:not([type=checkbox]),.commerce-card textarea,
+.commerce-track input{font:500 13px/1.5 "Manrope",sans-serif;box-sizing:border-box;color:#20533b;
+  background:#fff;border:1px solid #c0d5c5;border-radius:9px;width:100%;
+  min-height:47px;padding:11px 13px;margin-top:8px;max-width:100%}
+.commerce-card textarea{resize:vertical;min-height:79px}
+.commerce-card input:focus,.commerce-card textarea:focus,.commerce-track input:focus{
+  outline:2px solid #357b5e;outline-offset:2px}
+.commerce-card .commerce-consent{display:flex;align-items:flex-start;gap:12px;line-height:1.6;
+  padding:16px;background:#edf4ec;border-radius:9px;margin:17px 0}
+.commerce-consent input{flex:0 0 auto;width:19px;height:19px;accent-color:#247454}
+.commerce-consent span{font-size:12px;font-weight:600;color:#426c54}
+.commerce-consent a{color:#0e624e;text-decoration:underline}
+.commerce-send{margin:17px 0 6px;min-height:53px!important;width:100%}
+.commerce-feedback{font-size:12px;color:#8c493e;line-height:1.7}
+.commerce-receipt{background:#dfefe4;border:1px solid #93bca0;border-radius:12px;
+  margin:18px 0;padding:17px;color:#24533a}
+.commerce-receipt strong{font-size:15px}
+.commerce-receipt p{font-size:12px;line-height:1.7}
+.commerce-receipt textarea{font-family:monospace!important;min-height:165px!important}
+.commerce-track{display:grid;grid-template-columns:1fr 1.2fr;gap:25px;align-items:start;padding:30px 34px}
+.commerce-track h3{font-size:34px;margin:10px 0}
+.commerce-track form{display:grid;grid-template-columns:1fr 1fr;gap:7px 13px}
+.commerce-track form button{grid-column:1/3;min-height:47px}
+.commerce-track output{grid-column:1/3;display:block;font-size:12px;color:#376a51;line-height:1.7}
+.commerce-area [hidden]{display:none!important}
+@media(max-width:850px){.commerce-grid,.commerce-track{grid-template-columns:1fr}
+  .commerce-card+.commerce-card{border-left:0;border-top:1px solid #dce6db}
+  .commerce-track{gap:0}
+  .commerce-head{padding:32px 24px}
+}
+@media(max-width:560px){.commerce-head{display:block;padding:29px 22px}.commerce-head h2{font-size:53px}
+  .commerce-step{display:inline-block;margin-top:22px}
+  .commerce-card{padding:25px 20px}.commerce-fields,.commerce-track form{grid-template-columns:1fr}
+  .commerce-track{padding:24px 19px}
+  .commerce-track form button,.commerce-track output{grid-column:1}
+  .commerce-spec p{gap:6px}}
