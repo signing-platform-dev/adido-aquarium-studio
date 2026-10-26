@@ -56,7 +56,7 @@ test("receipt records demand unique outside proof and refunds link to original",
 test("external payouts need proof and a positive minor-unit amount",()=>{
   assert.deepEqual(validatePayout({reference:"BANK-OUT-456",proof:"External transfer slip ref-56",amountMinor:9000}),
     {reference:"BANK-OUT-456",proof:"External transfer slip ref-56",amountMinor:9000});
-  assert.throws(()=>validatePayout({reference:"BANK-OUT-456",proof:"",amountMinor:9000}),/evidence/);
+  assert.throws(()=>validatePayout({reference:"BANK-OUT-456",proof:"",amountMinor:9000}),/payment proof/);
   assert.throws(()=>verifyPaymentEvidence({manufacturerEvidence:"Recorded bank reference",confirmBankRecord:false}),/verification/);
 });
 test("reconciliation shows pending balance and a post-refund deficit rather than hiding it",()=>{
