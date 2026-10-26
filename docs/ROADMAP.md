@@ -3,7 +3,7 @@
 **Project:** `matetcho-steven/adido-aquarium-studio`  
 **Customer experience:** An immersive professional aquarium configurator, **not** a children's game.  
 **Hosting:** Adido Group infrastructure (Cloudflare); do not introduce a new Vercel dependency.  
-**Approval rule:** The user says **“Continue”** to move to the next active stage. Preserve completed milestones, and only advance one stage per command. **Active track: Visual V1–V4**, agreed after examining the manufacturer's supplied installation imagery. The commerce track remains at source-complete Stage 5A with staging gates open.
+**Approval rule:** The user says **“Continue”** to move to the next active stage. Preserve completed milestones, and only advance one stage per command. **Current active track: commercial stages, next 5D.** Visual V1–V4 and commerce 5A–5C are source-delivered, with the noted staging, asset rights, contractual and privacy gates still open.
 
 ## Approved sequential continuation plan (26 October 2026)
 
@@ -13,8 +13,8 @@
 - **Visual V4 — Integrated customer journey: SOURCE IMPLEMENTED, CI AND MOBILE ACCEPTANCE TRACKED SEPARATELY.** Mobile multi-step navigation joins showroom reference → explicit non-destructive inspiration handoff → manufacturing-first 3D design → opt-in local AI room preview → live-design commerce summary. All 12 image references remain unpublished until rights clearance. Video integration, browser screenshots, physical-device testing and Cloudflare staging are outstanding. See [V4 report](VISUAL_REDESIGN_V4.md).
 - **Stage 5A verification gate: SOURCE + NON-PUBLIC CLOUDFLARE STAGING VERIFIED; CUSTOMER ACTIVATION BLOCKED.** Isolated D1 database and Worker exist, Worker workers.dev and previews disabled, schema remotely migrated, synthetic SQL smoke verified clean, local end-to-end SQLite mock-signature/Turnstile suite passed. Real Access/Turnstile, retention, public wiring, rate limits and manufacturer/privacy approvals remain **blocked** until documented sign-off. See [Stage 5A staging report](STAGE_5A_STAGING_VERIFICATION.md).
 - **Stage 5B — Manufacturer catalogue, quote issue and order milestones: SOURCE IMPLEMENTED; NOT PUBLIC.** Internal manufacturer-drafted/approved catalogue; verified manufacturer quote issue prerequisite; external delivery evidence; secret-bound quote viewing and customer acknowledgement; staff-reviewed acceptance and ordered production milestones. Four-table D1 migration still **not verified on remote staging**; end-to-end test suite needs updating to the new status rules. See [Stage 5B implementation](COMMERCE_STAGE5B.md).
-- **Stage 5C — Attributable commission ledger: NEXT SOURCE DEVELOPMENT STAGE.** Requires written commission percentage/basis, permitted refund/cancellation rules, proof of payment and manufacturer reconciliation. No invented commission rate or automatic payouts.
-- **Stage 5D — Communications/analytics/operations**, followed by **production security/privacy/rights release gates**.
+- **Stage 5C — Contract-defined commission ledger: SOURCE IMPLEMENTED, NOT DEPLOYED OR SIGNED.** Written-agreement basis-point rate (no defaults), separate finance and manufacturer activation, customer receipt/refund evidence, independent approval, immutable ledger with exact cumulative refund rounding and optimistic revision control, evidence-only external payout reconciliation and restricted private dashboard. Default-off release flag. Stage 5B/5C migrations, staging transaction/concurrency tests and actual signed terms remain REQUIRED. See [Stage 5C implementation](COMMERCE_STAGE5C.md).
+- **Stage 5D — Communications/analytics/operations: NEXT ON CONTINUE**, followed by **production security/privacy/rights release gates**.
 
 Stages V1–V4 are a visual-quality track and do not invalidate engineering delivered in Stages 1–4B or overwrite the business workflow prototype in 5A. All media publication, real pricing, manufacturer safety and attribution remain gated.
 
