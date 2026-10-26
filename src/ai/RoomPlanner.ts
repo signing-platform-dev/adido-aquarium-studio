@@ -83,7 +83,7 @@ export class RoomPlanner {
             </div>
             <div class="depth-legend"><span>Lower model output</span><span class="depth-legend-strip"></span><span>Higher model output</span></div>
             <p class="depth-warning">Colours compare model predictions **within this photo only**. They are not measurements or universal near/far distances.</p>
-            <button class="subtle" type="button" id="exportEvidence">Export privacy-safe AI evidence (JSON)</button>
+            <button class="subtle" type="button" id="exportEvidence">Export photo-free AI analysis report (JSON)</button>
           </div>
         </section>
         <div class="ai-findings" id="roomFindings" hidden>
@@ -199,9 +199,9 @@ export class RoomPlanner {
     const observed=describeFindings(this.detections);
     const counts=this.detections.length;
     const heading=this.el<HTMLDivElement>("roomCandidates").previousElementSibling;
-    if(heading)heading.textContent=counts?"Object-aware visual compositions":"Generic visual compositions · no furniture recognised";
+    if(heading)heading.textContent=this.depthField?"Depth-informed visual compositions":counts?"Object-aware visual compositions":"Generic visual compositions · no furniture recognised";
     summary.replaceChildren();
-    const b=document.createElement("b");b.textContent=counts+" detected object"+(counts===1?"":"s")+" · "+backend.toUpperCase()+" inference · "+(runtimeMs/1000).toFixed(1)+"s";
+    const b=document.createElement("b");b.textContent=backend==="not run"?"Furniture detector not run · depth inference only":counts+" detected object"+(counts===1?"":"s")+" · "+backend.toUpperCase()+" object inference · "+(runtimeMs/1000).toFixed(1)+"s";
     const p=document.createElement("p");
     p.textContent="These confidence percentages describe object recognition, NOT certainty that an aquarium fits.";
     summary.append(b,p);
@@ -217,12 +217,118 @@ export class RoomPlanner {
       button.setAttribute("aria-pressed",String(i===0));
       const heading=document.createElement("strong");heading.textContent=(i+1)+". "+c.id;
       const desc=document.createElement("span");desc.textContent=c.explanation;
-      const small=document.createElement("small");small.textContent="Ranked by visible furniture overlap · not a safety or fit score";
+      const small=document.createElement("small");small.textContent=c.depthEvidence?
+        "Depth consistency index: "+Math.round(c.depthEvidence.consistency*100)+"/100 · image-only, not confidence or physical fit":
+        "Ranked by visible furniture overlap · not a safety or fit score";
       button.append(heading,desc,small);
       button.addEventListener("click",()=>this.setCandidate(c));
       target.append(button);
     }
     this.el<HTMLDivElement>("roomFindings").hidden=false;
+  }
+
+
+  private setDepthView(showDepth:boolean):void{
+    const canShow=Boolean(showDepth&&this.depthField);
+    this.depthCanvas.hidden=!canShow;
+    for(const [id,on] of [["showPhoto",!canShow],["showDepth",canShow]] as const){
+      const button=this.el<HTMLButtonElement>(id);
+      button.classList.toggle("active",on);
+      button.setAttribute("aria-pressed",String(on));
+    }
+  }
+
+  private showDepthMap(field:RelativeDepthMap):void{
+    this.depthCanvas.width=field.width;
+    this.depthCanvas.height=field.height;
+    const context=this.depthCanvas.getContext("2d");
+    if(!context)throw new Error("Depth visualisation cannot allocate Canvas");
+    const pixels=heatmapRGBA(field);
+    context.putImageData(new ImageData(pixels,field.width,field.height),0,0);
+    this.el<HTMLDivElement>("depthResults").hidden=false;
+    const text=field.lowVariation
+      ?"The model produced very little usable depth variation. Depth signals are not used to rank placement suggestions."
+      :"The learned model produced a relative depth field. Candidate rankings combine this depth signal with visible-object overlap (when detected).";
+    this.el<HTMLParagraphElement>("depthMetrics").textContent=
+      "Depth Anything V2 Small · "+field.width+" × "+field.height+
+      " predicted pixels · "+field.backend.toUpperCase()+
+      " · "+(field.runtimeMs/1000).toFixed(1)+" s. "+text;
+    this.setDepthView(true);
+  }
+
+  private bindDepth():void{
+    const consent=this.el<HTMLInputElement>("depthConsent");
+    const button=this.el<HTMLButtonElement>("depthAnalyze");
+    consent.addEventListener("change",()=>{
+      button.disabled=!consent.checked||!this.imageWidth||this.depthRunning;
+      this.el<HTMLDivElement>("depthStatus").textContent=consent.checked
+        ?"Ready for a separate, opt-in neural depth inference. The first run may download a large model and take time."
+        :"Depth model download not authorised.";
+    });
+    this.el<HTMLButtonElement>("showPhoto").addEventListener("click",()=>this.setDepthView(false));
+    this.el<HTMLButtonElement>("showDepth").addEventListener("click",()=>this.setDepthView(true));
+    button.addEventListener("click",async()=>{
+      if(!this.imageWidth||!consent.checked||this.depthRunning)return;
+      this.depthRunning=true;
+      button.disabled=true;
+      const revision=this.photoRevision;
+      const output=this.el<HTMLDivElement>("depthStatus");
+      output.dataset.kind="normal";
+      output.textContent="Preparing real depth inference…";
+      try{
+        // The heavy Transformers.js runtime and model are NOT imported until
+        // the user explicitly approves the download and requests analysis.
+        const {estimateRelativeDepth}=await import("./depthInference");
+        const result=await estimateRelativeDepth(this.photoCanvas,{
+          preferWebGPU:this.el<HTMLSelectElement>("depthBackend").value==="webgpu",
+          onProgress:message=>{if(revision===this.photoRevision)output.textContent=message}
+        });
+        if(revision!==this.photoRevision)return;
+        this.depthField=result;
+        this.showDepthMap(result);
+        this.candidates=roomCandidates(this.detections,
+          this.imageWidth/this.imageHeight,this.callbacks.aspectRatio(),result);
+        if(this.candidates[0])this.active={...this.candidates[0].rect};
+        this.drawOverlay();
+        this.showFindings(this.detectionBackend||"not run",this.detectorRuntimeMs);
+        this.reportReady=true;
+        output.textContent=result.lowVariation
+          ?"Depth inference completed, but the scene had insufficient depth contrast for ranking."
+          :"Relative depth inference completed. See the heatmap and the updated visual-placement ranking.";
+        output.dataset.kind="success";
+      }catch(error){
+        console.error("Pretrained depth model unavailable",error);
+        output.textContent="Depth analysis could not complete. Model downloads, memory or browser graphics may be unavailable. The furniture-aware 4A planner still works.";
+        output.dataset.kind="error";
+      }finally{
+        this.depthRunning=false;
+        button.disabled=!consent.checked||!this.imageWidth;
+      }
+    });
+    this.el<HTMLButtonElement>("exportEvidence").addEventListener("click",()=>{
+      if(!this.depthField)return;
+      // This contains predictions and coarse room-layout metadata, not
+      // the photograph. Only exported on an explicit customer request.
+      const report={
+        description:"AQUAFORM 4B experimental ML evidence. Not a real-world suitability report.",
+        depthModel:this.depthField.model,
+        depthBackend:this.depthField.backend,
+        depthRuntimeMs:this.depthField.runtimeMs,
+        normalizedDepthDimensions:[this.depthField.width,this.depthField.height],
+        hasUsableDepthVariation:!this.depthField.lowVariation,
+        objectDetectionBackend:this.detectionBackend||"not run",
+        detectionRuntimeMs:this.detectorRuntimeMs,
+        detections:this.detections,
+        suggestions:this.candidates.map(c=>({
+          id:c.id,visualPreferenceIndex:c.score,depthEvidence:c.depthEvidence??null,
+          warning:"No metric distance, load or engineering data"
+        }))
+      };
+      const blob=new Blob([JSON.stringify(report,null,2)],{type:"application/json"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");a.href=url;a.download="aquaform-ai-analysis.json";
+      a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
   }
 
   private bind():void{
