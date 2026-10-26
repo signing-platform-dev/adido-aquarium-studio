@@ -94,6 +94,10 @@ app.innerHTML = `
         <div><span>External volume</span><b id="volumeText">225 litres</b></div>
         <div><span>Placed components</span><b id="countText">0 pieces</b></div>
       </div>
+      <div class="render-diagnostics" aria-label="Local preview performance">
+        <span id="renderDiagnostics">Measuring 3D responsiveness on this device…</span>
+        <small>No analytics are sent. Frames per second and draw calls are only approximate, measured in this browser.</small>
+      </div>
       <div class="precision-bar"><label class="toggle"><input type="checkbox" id="showGrid"> Show 10 cm grid</label><label>Position snapping <select id="snapValue"><option value="0">Off</option><option value="2">2 cm</option><option value="5">5 cm</option><option value="10">10 cm</option></select></label></div>
       <div class="render-note" role="note">Balanced favours battery and older phones; Immersive adds local reflections and richer finishes. Actual speed varies by device. No new model downloads are triggered by this setting.</div>
       <div class="stage-help"><b>Explore:</b> drag empty space to orbit · pinch or scroll to zoom.<br><b>Position:</b> select a piece and drag across the substrate, or enter offsets below. Measurements are conceptual centres, not certified clearances.</div>
@@ -284,7 +288,12 @@ try {
     onMove: (id, x, z) => mutate(d => {
       const p = d.placements.find(p => p.id === id);
       if (p) { p.x = x; p.z = z; }
-    })
+    }),
+    onPerformance: ({ fps, drawCalls, triangles, quality }) => {
+      const label=document.getElementById("renderDiagnostics");
+      if (label) label.textContent =
+        `This device · ~${fps} rendered FPS · ${drawCalls} draw calls · ${triangles.toLocaleString()} triangles · ${quality==="high"?"Immersive":"Balanced"}`;
+    }
   });
 } catch (e) {
   console.error("Failed to initialize 3D scene", e);
