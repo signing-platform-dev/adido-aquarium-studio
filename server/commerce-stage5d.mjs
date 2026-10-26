@@ -24,11 +24,6 @@ function actionError(e){
   console.error("AQUAFORM Stage 5D operation failed",str);
   return fail("Private operations temporarily unavailable",503);
 }
-async function audit(db,id,email,action,details,revision){
-  // Unique (subject,action,revision) prevents duplicate audit events on retries.
-  return db.prepare("INSERT OR IGNORE INTO operations_audit(subject_id,actor,action,details,revision,created_at) VALUES(?,?,?,?,?,?)")
-    .bind(id,email,action,details,revision,iso()).run();
-}
 const canRead=identity=>Boolean(identity&&(identity.staff||identity.manufacturer||identity.finance));
 
 export async function handle5DAdmin(request,env,identity,deps){
@@ -109,17 +104,23 @@ export async function handle5DAdmin(request,env,identity,deps){
       const now=iso();
       if(commId[2]==="record"){
         const {reference}=validateExternalDispatch(input);
-        const result=await db.prepare("UPDATE communication_records SET status='recorded_sent',external_reference=?,delivered_by=?,delivered_at=?,revision=revision+1 WHERE id=? AND status='draft' AND revision=?")
-          .bind(reference,identity.email,now,record.id,record.revision).run();
-        if(result.meta?.changes!==1)return fail("Communication changed while recording",409);
-        await audit(db,record.id,identity.email,"external_delivery_recorded",reference,record.revision+1);
+        const changes=await db.batch([
+          db.prepare("UPDATE communication_records SET status='recorded_sent',external_reference=?,delivered_by=?,delivered_at=?,revision=revision+1 WHERE id=? AND status='draft' AND revision=?")
+            .bind(reference,identity.email,now,record.id,record.revision),
+          db.prepare("INSERT OR IGNORE INTO operations_audit(subject_id,actor,action,details,revision,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM communication_records WHERE id=? AND status='recorded_sent' AND revision=? AND delivered_by=? AND external_reference=?)")
+            .bind(record.id,identity.email,"external_delivery_recorded",reference,record.revision+1,now,record.id,record.revision+1,identity.email,reference)
+        ]);
+        if(changes.some(r=>r.meta?.changes!==1))return fail("Communication changed while recording",409);
         return respond({id:record.id,status:"recorded_sent",
           notice:"Recorded an independently performed communication; this application did not send a message."});
       }
-      const result=await db.prepare("UPDATE communication_records SET status='cancelled',revision=revision+1 WHERE id=? AND status='draft' AND revision=?")
-        .bind(record.id,record.revision).run();
-      if(result.meta?.changes!==1)return fail("Communication already changed",409);
-      await audit(db,record.id,identity.email,"draft_cancelled","",record.revision+1);
+      const cancelled=await db.batch([
+        db.prepare("UPDATE communication_records SET status='cancelled',revision=revision+1 WHERE id=? AND status='draft' AND revision=?")
+          .bind(record.id,record.revision),
+        db.prepare("INSERT OR IGNORE INTO operations_audit(subject_id,actor,action,details,revision,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM communication_records WHERE id=? AND status='cancelled' AND revision=?)")
+          .bind(record.id,identity.email,"draft_cancelled","",record.revision+1,now,record.id,record.revision+1)
+      ]);
+      if(cancelled.some(r=>r.meta?.changes!==1))return fail("Communication already changed",409);
       return respond({id:record.id,status:"cancelled"});
     }
     if(path===root+"/tasks"){
@@ -156,10 +157,13 @@ export async function handle5DAdmin(request,env,identity,deps){
       if(!Number.isInteger(x.revision)||task.revision!==x.revision||task.status!=="open")
         return fail("Task changed; refresh before completion",409);
       const {evidence}=validateCompletion(x),now=iso();
-      const result=await db.prepare("UPDATE operations_tasks SET status='done',completed_by=?,completion_evidence=?,completed_at=?,revision=revision+1 WHERE id=? AND status='open' AND revision=?")
-        .bind(identity.email,evidence,now,task.id,task.revision).run();
-      if(result.meta?.changes!==1)return fail("Task changed; refresh before completion",409);
-      await audit(db,task.id,identity.email,"task_completed",evidence,task.revision+1);
+      const completed=await db.batch([
+        db.prepare("UPDATE operations_tasks SET status='done',completed_by=?,completion_evidence=?,completed_at=?,revision=revision+1 WHERE id=? AND status='open' AND revision=?")
+          .bind(identity.email,evidence,now,task.id,task.revision),
+        db.prepare("INSERT OR IGNORE INTO operations_audit(subject_id,actor,action,details,revision,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM operations_tasks WHERE id=? AND status='done' AND revision=? AND completed_by=? AND completion_evidence=?)")
+          .bind(task.id,identity.email,"task_completed",evidence,task.revision+1,now,task.id,task.revision+1,identity.email,evidence)
+      ]);
+      if(completed.some(r=>r.meta?.changes!==1))return fail("Task changed; refresh before completion",409);
       return respond({id:task.id,status:"done",notice:"Recorded human task completion with documentary evidence."});
     }
     if(path===root+"/audit"&&method==="GET"){
