@@ -30,7 +30,8 @@ test("quote details are protected by receipt authentication and same origin",asy
   const input={ticket:"AQ-123456789ABC",secret:"a".repeat(64)};
   const path="/api/commerce/customer/quote";
   assert.equal((await handle5BPublic(request(path,input),{},deps)).status,503);
-  const db={prepare(){throw Error("Should not query cross-site request")}};
-  assert.equal((await handle5BPublic(request(path,input,"https://other.example"),{DB:db},deps)).status,403);
-  assert.equal((await handle5BPublic(request(path,{ticket:input.ticket,secret:"incorrect"}),{DB:db},deps)).status,404);
+  const db={prepare(){throw Error("Should not query unauthorised request")}};
+  const env={DB:db,ENABLE_CUSTOMER_QUOTE_PORTAL:"true",BUSINESS_APPROVED:"true"};
+  assert.equal((await handle5BPublic(request(path,input,"https://other.example"),env,deps)).status,403);
+  assert.equal((await handle5BPublic(request(path,{ticket:input.ticket,secret:"incorrect"}),env,deps)).status,404);
 });
