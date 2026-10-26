@@ -14,6 +14,8 @@
   }],
   "vars": {
     "ENABLE_REQUEST_INTAKE": "false",
+    "ENABLE_CUSTOMER_QUOTE_PORTAL": "false",
+    "ENABLE_COMMISSION_OPERATIONS": "false",
     "BUSINESS_APPROVED": "false",
     "PUBLIC_SITE_ORIGIN": "",
     "PRIVACY_POLICY_URL": "",
