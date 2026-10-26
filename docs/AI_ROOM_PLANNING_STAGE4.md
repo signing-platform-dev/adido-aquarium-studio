@@ -1,8 +1,8 @@
 # Stage 4A — Real AI room analysis (not a scripted chatbot)
 
-**Status:** Genuine trained neural inference integrated; final on-device runtime validation underway.
+**Status:** Genuine trained neural inference integrated and verified running in a browser on 26 October 2026. Object-recognition performance remains unbenchmarked and needs representative test photos.
 
-**Live preview:** `https://adido-aquarium-stage4a-preview.adidogroup.workers.dev/` (will be published after CI checks).
+**Live preview:** `https://adido-aquarium-stage4a-preview.adidogroup.workers.dev/`.
 
 ## Architecture (what is AI versus ordinary code)
 
@@ -29,6 +29,10 @@
 - We did not implement depth prediction, semantic room segmentation, ARCore/ARKit world anchoring or 3D camera reconstruction in 4A.
 - We did not establish calibrated dimensions from a single photo.
 - The aquarium overlay is a **concept mock-up**, not physically accurate AR.
+
+## Actual browser inference QA (2026-10-26)
+
+With a locally supplied synthetic image, TensorFlow.js loaded and executed the pretrained model using the **WebGL backend**, returning 0 recognised objects in **9.2 seconds** and producing three valid candidate overlays. A public real-room test photo also returned 0 objects above the then 0.38 threshold in **17.3 seconds**; this demonstrates a limitation, not a successful furniture-recognition benchmark. We subsequently adjusted the minimum output confidence to 0.27 and inference cutoff to 0.22 to improve recall, without claiming verified precision or recall improvements. These measurements are from an automated browser, not a user's phone, and are not scientific performance benchmarks.
 
 ## Stage 4B — next “Continue”
 
