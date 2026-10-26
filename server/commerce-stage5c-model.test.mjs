@@ -49,7 +49,7 @@ test("receipt records demand unique outside proof and refunds link to original",
     proof:"Bank transaction report 2026",amountMinor:122500};
   assert.deepEqual(validatePaymentProof(input),{...input,originalEvent:null});
   assert.throws(()=>validatePaymentProof({...input,kind:"refund"}),/original/);
-  assert.deepEqual(validatePaymentProof({...input,kind:"refund",originalEvent:"11111111-2222-3333-4444-555555555555"}).kind,"refund");
+  assert.deepEqual(validatePaymentProof({...input,kind:"refund",originalEvent:"11111111-2222-4333-8444-555555555555"}).kind,"refund");
   assert.throws(()=>validatePaymentProof({...input,amountMinor:0}),/Valid ticket/);
   assert.throws(()=>validatePaymentProof({...input,originalEvent:"foo"}),/cannot be attached/);
 });
@@ -74,4 +74,11 @@ test("split refunds reverse the whole original commission without rounded leakag
   assert.equal(first+second,-original);
   assert.equal(refundCommissionDelta(0,1000,1000,1000),-100);
   assert.throws(()=>refundCommissionDelta(800,300,1000,1000),/exceeds/);
+});
+
+test("real crypto.randomUUID() receipt IDs can be referenced for refunds",()=>{
+ const uuid=crypto.randomUUID();
+ const input={ticket:"AQ-AABBCCDDEEFF",kind:"refund",reference:"BANK-REFUND-556",
+   proof:"Synthetic bank reversal document",amountMinor:125,originalEvent:uuid};
+ assert.equal(validatePaymentProof(input).originalEvent,uuid);
 });
