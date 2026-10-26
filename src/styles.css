@@ -236,3 +236,27 @@ font-weight:800;gap:15px;margin-top:21px;color:#406a52}
 }
 .render-diagnostics small{color:#9fb9ad;font-size:10px;line-height:1.5}
 @media(max-width:620px){.render-diagnostics{padding:11px 15px;font-size:11px}}
+
+/* V6 non-tracking physical-device acceptance aid. */
+.render-diagnostics .device-check-button{
+  min-height:43px;
+  justify-self:start;
+  margin:6px 0 1px;
+  padding:9px 16px;
+  font:700 12px/1.4 system-ui,sans-serif;
+  border:1px solid #a8cbb8;
+  border-radius:9px;
+  background:#d5ebe1;
+  color:#123c2f;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.render-diagnostics .device-check-button:hover{background:#ebfff5}
+.render-diagnostics .device-check-button:focus-visible{
+  outline:3px solid #eac58e;outline-offset:3px
+}
+.render-diagnostics .device-check-button:disabled{
+  cursor:progress;opacity:.68
+}
+#deviceCheckResult{font-size:11px;line-height:1.7;color:#d4e7dc}
+@media(max-width:420px){.render-diagnostics .device-check-button{justify-self:stretch}}
