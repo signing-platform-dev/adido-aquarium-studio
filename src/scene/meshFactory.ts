@@ -305,7 +305,7 @@ export function disposeTree(object:THREE.Object3D):void{
   const materials=new Set<THREE.Material>();
   const geometries=new Set<THREE.BufferGeometry>();
   object.traverse(child=>{
-    if(!(child instanceof THREE.Mesh)&&!(child instanceof THREE.Points))return;
+    if(!(child instanceof THREE.Mesh)&&!(child instanceof THREE.Points)&&!(child instanceof THREE.Line))return;
     geometries.add(child.geometry);
     const mats=Array.isArray(child.material)?child.material:[child.material];
     mats.forEach(m=>materials.add(m));
