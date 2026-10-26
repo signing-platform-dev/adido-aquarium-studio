@@ -10,8 +10,8 @@ if (!app) throw new Error("Missing #app mount");
 
 app.innerHTML = `
 <header class="site-bar">
-  <a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/aquariums">Collection</a><span class="studio-status">STAGE 5A / 3D + AI + COMMERCE</span></nav>
+  <a href="/collection/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
+  <nav aria-label="Studio navigation"><a href="/collection/">Collection</a><span class="studio-status">STAGE 5A / 3D + AI + COMMERCE</span></nav>
 </header>
 <main>
   <div class="intro">
