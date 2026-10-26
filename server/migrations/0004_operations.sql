@@ -42,6 +42,8 @@ CREATE TABLE IF NOT EXISTS operations_audit (
  actor TEXT NOT NULL,
  action TEXT NOT NULL,
  details TEXT NOT NULL DEFAULT '',
- created_at TEXT NOT NULL
+ revision INTEGER NOT NULL DEFAULT 0,
+ created_at TEXT NOT NULL,
+ UNIQUE(subject_id,action,revision)
 );
 CREATE INDEX IF NOT EXISTS idx_ops_audit_ref ON operations_audit(subject_id,id);
