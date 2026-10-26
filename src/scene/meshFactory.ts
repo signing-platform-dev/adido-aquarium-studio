@@ -137,19 +137,48 @@ function plant(kind: "anubias" | "fern" | "grass"): THREE.Group {
   return group;
 }
 
+/** Organic lofted silhouette with varied dorsal-to-belly shading.
+ * Artistic fish references; no species identification or livestock suitability claim.
+ */
+export function makeFishBodyGeometry():THREE.BufferGeometry{
+  const rings=19,sides=16,positions:number[]=[],colors:number[]=[],indices:number[]=[];
+  for(let i=0;i<=rings;i++){
+    const t=i/rings;
+    const taper=Math.pow(Math.max(0,Math.sin(Math.PI*t)),.73);
+    const x=(t-.5)*.77;
+    const vertical=.176*taper*(1.03-.25*t);
+    const lateral=.143*taper*(.92+.15*Math.sin(Math.PI*t));
+    for(let j=0;j<=sides;j++){
+      const angle=j/sides*Math.PI*2;
+      positions.push(x,Math.sin(angle)*vertical,lateral*Math.cos(angle));
+      const belly=(Math.sin(angle)+1)/2;
+      const tone=.68+.35*(1-belly)+.045*Math.sin(t*42+j*.4);
+      colors.push(Math.min(1,tone),Math.min(1,tone*.99),Math.min(1,tone*.96));
+      if(i<rings&&j<sides){
+        const a=i*(sides+1)+j,b=a+sides+1;
+        indices.push(a,b,a+1,a+1,b,b+1);
+      }
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  return geo;
+}
+
 function fish(blue: boolean): THREE.Group {
   const group = new THREE.Group();
   const color = blue ? 0x76b4c0 : 0xcfa76f;
   const bodyMat = new THREE.MeshPhysicalMaterial({
-    color, metalness: .09, roughness: .33, clearcoat: .56, clearcoatRoughness: .19,
+    color,vertexColors:true, metalness: .09, roughness: .33, clearcoat: .56, clearcoatRoughness: .19,
     iridescence:.16,iridescenceIOR:1.31
   });
   const finMat = new THREE.MeshStandardMaterial({
     color: blue ? 0x5e98ab : 0xbb8d5d, side: THREE.DoubleSide,
     transparent: true, opacity: .84, roughness: .58, depthWrite: false
   });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(.35, 22, 16),bodyMat);
-  body.scale.set(1,.49,.37);
+  const body = new THREE.Mesh(makeFishBodyGeometry(),bodyMat);
   body.castShadow = true;
   group.add(body);
   const tailShape = new THREE.Shape();
@@ -180,11 +209,28 @@ function fish(blue: boolean): THREE.Group {
     glint.position.set(.252,.053,side*.137);
     group.add(glint);
   }
-  const band = new THREE.Mesh(new THREE.TorusGeometry(.091,.008,4,24,Math.PI*1.42),
-    material(blue?0xa3cfd5:0xe7cca4,.44));
-  band.position.set(-.04,.015,.103);
-  band.rotation.y=.22;
-  group.add(band);
+  // Subtle paired lateral lines and flexible pectoral fins give a less toy-like silhouette.
+  const lineMaterial=new THREE.MeshStandardMaterial({
+    color:blue?0xa1c8c7:0xd3b48e,transparent:true,opacity:.42,roughness:.72
+  });
+  for(const side of [-1,1]){
+    const points=[
+      new THREE.Vector3(-.22,-.011,side*.088),
+      new THREE.Vector3(-.08,.003,side*.139),
+      new THREE.Vector3(.10,.003,side*.139),
+      new THREE.Vector3(.21,.006,side*.112)
+    ];
+    const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),16,.0025,4,false),lineMaterial);
+    group.add(tube);
+    const finShape=new THREE.Shape();
+    finShape.moveTo(.04,-.025);finShape.quadraticCurveTo(-.10,-.20,-.29,-.19);
+    finShape.quadraticCurveTo(-.13,-.12,.04,.03);
+    const fin=new THREE.Mesh(new THREE.ShapeGeometry(finShape,8),finMat);
+    fin.position.set(.06,-.045,side*.13);
+    fin.rotation.y=side*.20;
+    fin.rotation.z=side===1?-.08:.08;
+    group.add(fin);
+  }
   return group;
 }
 
