@@ -4,9 +4,21 @@ A premium, interactive **3D aquarium design configurator** for AQUAFORM, an Adid
 
 ## Status
 
-**Stages 1–4B, Visual V1–V4 and commercial stages 5A–5D source delivered (2026-10-26); commerce is NOT publicly deployed or accepting customer data.** Two real pretrained vision models were confirmed in browser. **Production-readiness engineering QA advanced (2026-10-26): 93 automated tests passed, including a restored, full 5A–5D real-SQL simulated Access/Turnstile flow.** Private staging Worker was refreshed from a verified commit and all customer, finance and messaging flags remain off. **The separate V5 design preview is now live** with cabinet-first furniture concepts, subtle glass/studio touches, instanced plant performance improvements and a local FPS/triangles/draw-call display; still **not photorealistic or production-certified**. Headless browser checks confirmed home, collection, 3D canvas and room planner in mobile/desktop emulation; actual phones, security permissions and media rights remain pending. No commerce was activated. Stage 5A now has a non-public Cloudflare D1 + Worker staging deployment and local SQL integration tests; public/customer-facing release remains blocked by privacy, Access and manufacturer approval. Procedural materials are not photo-accurate approved manufacturer finishes. Stage 5B remains non-production, pending integration QA. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
+**Stages 1–4B, Visual V1–V4 and commercial stages 5A–5D source delivered (2026-10-26); commerce is NOT publicly deployed or accepting customer data.** Two real pretrained vision models were confirmed in browser. **Production-readiness engineering QA advanced (2026-10-26): 93 automated tests passed, including a restored, full 5A–5D real-SQL simulated Access/Turnstile flow.** Private staging Worker was refreshed from a verified commit and all customer, finance and messaging flags remain off. **The new V6 visual-only design preview is live** with cabinet-first furniture concepts, underwater depth backing, mood-aware optical lighting, responsive product-focused camera, instanced plant rendering and an opt-in local phone frame-sampling check; still **not photorealistic or production-certified**. Headless browser checks confirmed home, collection, 3D canvas and room planner in mobile/desktop emulation; actual phones, security permissions and media rights remain pending. No commerce was activated. Stage 5A now has a non-public Cloudflare D1 + Worker staging deployment and local SQL integration tests; public/customer-facing release remains blocked by privacy, Access and manufacturer approval. Procedural materials are not photo-accurate approved manufacturer finishes. Stage 5B remains non-production, pending integration QA. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
 
-## LIVE DESIGN REVIEW — Visual V5 (no commerce or private photographs)
+## LIVE DESIGN REVIEW — Visual V6 (no orders or private portfolio photos)
+
+**New visual V6 studio:** https://aquaform-visual-v6-review.adidogroup.workers.dev/
+
+**V6 3D editor:** https://aquaform-visual-v6-review.adidogroup.workers.dev/#designWorkspace
+
+**V6 collection:** https://aquaform-visual-v6-review.adidogroup.workers.dev/collection/
+
+**V6 room planner:** https://aquaform-visual-v6-review.adidogroup.workers.dev/#roomPlannerArea
+
+Stage V6 adds mood-sensitive local underwater backing, small simulated LED/waterline details, adaptive camera framing for furniture families and a voluntary six-sample device check that never uploads metrics. CI **108 tests passed** (65 frontend and 43 backend), with desktop and emulated-mobile 3D screenshots captured from the deployed preview. Actual phone testing and realism matching any manufacturer installation remain unverified. See [V6 technical delivery and QA](docs/VISUAL_V6_ART_DIRECTION_AND_DEVICE_CHECK.md). Commerce is not connected.
+
+## PREVIOUS LIVE DESIGN REVIEW — Visual V5 (no commerce or private photographs)
 
 **Latest V5 design studio:** https://aquaform-visual-v5-review.adidogroup.workers.dev/
 
