@@ -63,3 +63,21 @@
   .commerce-track{padding:24px 19px}
   .commerce-track form button,.commerce-track output{grid-column:1}
   .commerce-spec p{gap:6px}}
+
+/* Private Stage 5B quote review lives only in the tracking form, never in public URLs. */
+.commerce-private-quote{grid-column:1/-1;min-width:0}
+.commerce-quote-result{border:1px solid #aecfba;border-radius:13px;background:#eef6ed;
+  color:#245641;padding:18px 19px;min-width:0;overflow-wrap:anywhere}
+.commerce-quote-result h3{font:500 30px/1.1 "Cormorant Garamond",Georgia,serif;margin:5px 0 10px}
+.commerce-quote-notice{font-size:12px;line-height:1.7;color:#5f8069}
+.commerce-quote-lines{list-style:disc;padding-left:19px;font-size:12px;line-height:1.85}
+.commerce-quote-result strong{display:block;font-size:16px;margin:12px 0}
+.commerce-quote-result p{font-size:12px;line-height:1.7}
+.commerce-quote-confirm{display:flex!important;align-items:flex-start;gap:9px;
+  padding:13px 0;margin:9px 0;font-weight:600!important}
+.commerce-quote-confirm input{width:18px!important;height:18px;min-height:18px!important;
+  margin:3px 0!important;flex-shrink:0}
+.commerce-quote-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}
+.commerce-quote-actions button{min-height:43px;padding:10px 14px;border-radius:8px}
+.commerce-private-quote output{display:block;min-height:30px;font-size:12px;line-height:1.6}
+@media(max-width:520px){.commerce-quote-actions button{width:100%}}
