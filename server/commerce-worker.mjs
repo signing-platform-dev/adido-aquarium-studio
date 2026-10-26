@@ -2,6 +2,7 @@ import {validateRequest, calculateDraftQuote, assertTransition, clean} from "./c
 import {STAFF_HTML_V5C as STAFF_HTML} from "./staff-page-stage5c.mjs";
 import {handle5BAdmin,handle5BPublic} from "./commerce-stage5b.mjs";
 import {handle5CAdmin} from "./commerce-stage5c.mjs";
+import {handle5DAdmin} from "./commerce-stage5d.mjs";
 
 const JSON_HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"no-store",
   "x-content-type-options":"nosniff","referrer-policy":"no-referrer","x-frame-options":"DENY"};
@@ -246,6 +247,8 @@ export default {
           "content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'"}});
       }
       try{
+        const stage5d=await handle5DAdmin(request,env,identity,{parseJSON,sameOrigin});
+        if(stage5d)return stage5d;
         const stage5c=await handle5CAdmin(request,env,identity,{parseJSON,sameOrigin});
         if(stage5c)return stage5c;
         const stage5b=await handle5BAdmin(request,env,identity,{parseJSON,sameOrigin});
