@@ -81,7 +81,7 @@ export async function handle5BAdmin(request,env,identity,deps){
       const statements=[
         db.prepare("UPDATE enquiries SET status='quoted',revision=revision+1,updated_at=? WHERE ticket=? AND revision=? AND status='reviewing' AND quote_status='approved'")
           .bind(stamp,ticket,row.revision),
-        db.prepare("INSERT INTO quote_deliveries(ticket,quote_hash,channel,external_reference,recorded_by,recorded_at) SELECT ticket,?,?,?,? FROM enquiries WHERE ticket=? AND revision=? AND status='quoted'")
+        db.prepare("INSERT INTO quote_deliveries(ticket,quote_hash,channel,external_reference,recorded_by,recorded_at) SELECT ticket,?,?,?,?,? FROM enquiries WHERE ticket=? AND revision=? AND status='quoted'")
           .bind(digest,channel,reference,identity.email,stamp,ticket,row.revision+1),
         db.prepare("INSERT INTO audit_log(ticket,actor,action,details,created_at) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM quote_deliveries WHERE ticket=? AND quote_hash=?)")
           .bind(ticket,identity.email,"quote_issued_external",channel+"; "+reference,stamp,ticket,digest)

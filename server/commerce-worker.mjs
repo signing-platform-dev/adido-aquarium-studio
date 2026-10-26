@@ -1,5 +1,6 @@
 import {validateRequest, calculateDraftQuote, assertTransition, clean} from "./commerce-model.mjs";
 import {STAFF_HTML} from "./staff-page.mjs";
+import {handle5BAdmin,handle5BPublic} from "./commerce-stage5b.mjs";
 
 const JSON_HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"no-store",
   "x-content-type-options":"nosniff","referrer-policy":"no-referrer","x-frame-options":"DENY"};
@@ -142,6 +143,14 @@ async function admin(request,env,path,identity){
   if(action==="status"){
     if(!identity.staff)return fail("Staff role required",403);
     const target=clean(input.status,30),evidence=clean(input.evidence,160);
+    if(target==="quoted")
+      return fail("Use the quotation issue action to document external delivery first",422);
+    if(target==="accepted"){
+      const issued=await env.DB.prepare("SELECT quote_hash FROM quote_deliveries WHERE ticket=?").bind(ticket).first();
+      const decision=await env.DB.prepare("SELECT quote_hash,decision FROM customer_decisions WHERE ticket=?").bind(ticket).first();
+      if(!issued||!decision||decision.decision!=="accept"||decision.quote_hash!==issued.quote_hash)
+        return fail("An explicit matching customer quote decision must precede acceptance",422);
+    }
     try{assertTransition(row.status,target,row.quote_status==="approved",evidence)}
     catch(e){return fail(e.message,422)}
     const no=await updateWithRevision(env.DB,ticket,row.revision,
@@ -221,6 +230,11 @@ export default {
           :fail("Tracking credentials not recognised",404);
       }catch{return fail("Invalid tracking request",400)}
     }
+    if(path.startsWith("/api/commerce/customer/")){
+      const result=await handle5BPublic(request,env,{parseJSON,sameOrigin});
+      if(result)return result;
+      return fail("Unknown customer quote endpoint",404);
+    }
     if(path==="/staff" || path.startsWith("/api/commerce/admin/")){
       const identity=await authorizeStaff(request,env);
       if(!identity)return fail("Cloudflare Access identity and staff authorisation required",401);
@@ -230,7 +244,11 @@ export default {
           "x-frame-options":"DENY","x-content-type-options":"nosniff","referrer-policy":"no-referrer",
           "content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'"}});
       }
-      try{return await admin(request,env,path,identity)}
+      try{
+        const stage5b=await handle5BAdmin(request,env,identity,{parseJSON,sameOrigin});
+        if(stage5b)return stage5b;
+        return await admin(request,env,path,identity);
+      }
       catch(e){console.error("Commerce staff operation failed",String(e));return fail("Operation could not complete",500)}
     }
     return fail("Not found",404);
