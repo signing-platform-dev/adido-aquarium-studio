@@ -39,7 +39,8 @@ export function validateMilestone(x,last){
     throw Error("Unknown production milestone");
   const index=ORDER_MILESTONES.indexOf(x.stage);
   const previous=last===null?-1:ORDER_MILESTONES.indexOf(last);
-  if(previous< -1 || index!==previous+1)throw Error("Production milestones must be recorded in sequence");
+  if((last!==null && previous===-1) || index!==previous+1)
+    throw Error("Production milestones must be recorded in sequence");
   const evidence=trim(x.evidence,240);
   if(evidence.length<8)throw Error("Documentary milestone reference required");
   return {stage:x.stage,evidence};
