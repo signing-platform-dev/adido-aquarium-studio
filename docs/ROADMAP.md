@@ -53,13 +53,34 @@ Status: **INTERACTIVE CONFIGURATOR PROTOTYPE DELIVERED (2026-10-26). Actual manu
 
 See [Stage 3 specification and QA](CONFIGURATOR_STAGE3.md). **Next Continue advances to Stage 4, not another Stage 3 planning cycle.**
 
-## Stage 4 — Optional AI room planning
-Status: **NOT STARTED**.
+## Stage 4 — Real AI-assisted room planning (two phases)
 
-- User photo consent, privacy notice, deletion/retention policy and cost controls.
-- AI-assisted room suggestions and visual overlays *clearly presented as approximate*.
-- Never infer engineering measurements or guaranteed fit from a single photograph.
-- Cloudflare Workers AI currently not provisioned with reliable paid inference capacity; no pretending it works.
+### Stage 4A — Genuine neural object detection + placement UX
+Status: **IMPLEMENTED AND DEMO VALIDATED (2026-10-26); neural output evaluation requires more real-room test images.**
+
+- [x] COCO-SSD/MobileNet V2 Lite pretrained neural inference on uploaded photographs via TensorFlow.js, WebGL backend and CPU fallback.
+- [x] Local image decoding and 640px neural input; no image upload to our servers.
+- [x] Confidence-scored bounding boxes, explanatory notes and furniture-aware candidate ranking.
+- [x] Three ranked placements with overlap detection; no false claims of measured room fit.
+- [x] Draggable/resizable aquarium concept preview derived from live 3D design; optional PNG export.
+- [x] Lazy-loading ML library, useful failure states, clear consent/user action and privacy description.
+- [x] Unit tests for scoring, bounding boxes, uncertainty and rank bounds.
+- [x] Browser test verified **actual WEBGL neural inference** on an uploaded canvas image; 3D canvas and photo workspace both functional.
+- [ ] Validate furniture detection on a representative set of real rooms; current sample photo detection can be empty. Do not invent recognition accuracy numbers or promise all photos are supported.
+- [ ] Physical phone/network tests, particularly older Android devices.
+
+Stage 4A preview: https://adido-aquarium-stage4a-preview.adidogroup.workers.dev/
+
+### Stage 4B — Monocular depth model + spatial intelligence
+Status: **NEXT STAGE — NOT STARTED**. This is what the next user "Continue" means.
+
+- [ ] Integrate a verified pretrained depth-estimation model (Depth Anything V2 Small / Transformers.js) with opt-in heavy download and WASM/WebGPU fallback.
+- [ ] Show **relative** depth visualisation and fuse it with furniture bounding boxes. No single-camera absolute measurements.
+- [ ] Explain data uncertainty and camera-specific blind spots rather than presenting fabricated certainty.
+- [ ] Implement benchmarking across room photographs with error audits, confidence calibration and on-device performance evaluation.
+- [ ] Consider future multi-frame room scan / true anchored AR only with supported sensors and user consent.
+
+See [AI technical specification and truthful portfolio wording](AI_ROOM_PLANNING_STAGE4.md).
 
 ## Stage 5 — Adido Group commerce and launch
 Status: **NOT STARTED**.
