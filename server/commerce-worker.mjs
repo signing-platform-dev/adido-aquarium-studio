@@ -1,0 +1,206 @@
+import {validateRequest, calculateDraftQuote, assertTransition, clean} from "./commerce-model.mjs";
+import {STAFF_HTML} from "./staff-page.mjs";
+
+const JSON_HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"no-store",
+  "x-content-type-options":"nosniff","referrer-policy":"no-referrer","x-frame-options":"DENY"};
+const respond=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
+const fail=(message,status=400)=>respond({error:message},status);
+const randomSecret=(n=32)=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,"0")).join("");
+async function sha256(value){
+  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+}
+const list=(str)=>new Set(String(str||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean));
+function base64url(s){return Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0))}
+function segmentJSON(s){return JSON.parse(new TextDecoder().decode(base64url(s)))}
+
+/** Verify Cloudflare Access JWT's signature, issuer, AUD, exp, nbf and e-mail allowlist.
+ * The reverse proxy / Access app must also protect the staff path.
+ */
+export async function authorizeStaff(request,env){
+  const token=request.headers.get("Cf-Access-Jwt-Assertion");
+  if(!token || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD)return null;
+  const domain=String(env.ACCESS_TEAM_DOMAIN).replace(/^https?:\/\//,"").replace(/\/$/,"");
+  if(!/^[a-zA-Z0-9.-]+\.cloudflareaccess\.com$/.test(domain))return null;
+  const pieces=token.split(".");
+  if(pieces.length!==3)return null;
+  try{
+    const [h,p,s]=pieces;
+    const head=segmentJSON(h), claims=segmentJSON(p);
+    const expectedIssuer="https://"+domain;
+    if(head.alg!=="RS256" || !head.kid || claims.iss!==expectedIssuer ||
+      !(Array.isArray(claims.aud)?claims.aud.includes(env.ACCESS_AUD):claims.aud===env.ACCESS_AUD) ||
+      typeof claims.exp!=="number" || claims.exp*1000<=Date.now() ||
+      (typeof claims.nbf==="number" && claims.nbf*1000>Date.now()+30_000)) return null;
+    const email=typeof claims.email==="string"?claims.email.toLowerCase():"";
+    const staff=list(env.STAFF_EMAILS),manufacturer=list(env.MANUFACTURER_EMAILS),finance=list(env.FINANCE_EMAILS);
+    if(!staff.has(email)&&!manufacturer.has(email)&&!finance.has(email))return null;
+    const keys=await fetch(expectedIssuer+"/cdn-cgi/access/certs",{redirect:"error"});
+    if(!keys.ok)return null;
+    const jwks=await keys.json();
+    const jwk=jwks.keys?.find(k=>k.kid===head.kid&&k.kty==="RSA");
+    if(!jwk)return null;
+    const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+    const valid=await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,base64url(s),new TextEncoder().encode(h+"."+p));
+    return valid?{email,staff:staff.has(email),manufacturer:manufacturer.has(email),finance:finance.has(email)}:null;
+  }catch{return null}
+}
+async function parseJSON(request,limit=17000){
+  const len=Number(request.headers.get("content-length")||0);
+  if(len>limit)throw new Error("Request body too large");
+  if(!String(request.headers.get("content-type")).toLowerCase().includes("application/json"))
+    throw new Error("JSON request required");
+  const body=await request.text();
+  if(body.length>limit)throw new Error("Request body too large");
+  return JSON.parse(body);
+}
+async function turnstile(token,request,env){
+  if(!env.TURNSTILE_SECRET || typeof token!=="string"||token.length>2048)return false;
+  const fields=new URLSearchParams({secret:env.TURNSTILE_SECRET,response:token});
+  const ip=request.headers.get("CF-Connecting-IP");
+  if(ip)fields.set("remoteip",ip);
+  const result=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",
+    {method:"POST",body:fields});
+  if(!result.ok)return false;
+  const answer=await result.json();
+  return answer.success===true &&
+    (!env.TURNSTILE_EXPECTED_HOSTNAME || answer.hostname===env.TURNSTILE_EXPECTED_HOSTNAME);
+}
+const accepting=(env)=>Boolean(env.DB&&env.ENABLE_REQUEST_INTAKE==="true"&&
+  env.TURNSTILE_SITEKEY&&env.TURNSTILE_SECRET&&env.PRIVACY_POLICY_URL);
+function sameOrigin(request){
+  const supplied=request.headers.get("origin");
+  return supplied!==null && supplied===new URL(request.url).origin;
+}
+async function event(db,ticket,actor,action,details=""){
+  await db.prepare("INSERT INTO audit_log(ticket,actor,action,details,created_at) VALUES(?,?,?,?,?)")
+    .bind(ticket,actor,action,details,new Date().toISOString()).run();
+}
+async function updateWithRevision(db,ticket,revision,statement,parameters,actor,action,details=""){
+  const result=await db.prepare(statement).bind(...parameters,ticket,revision).run();
+  if(result.meta?.changes!==1)return fail("Request changed. Refresh and retry.",409);
+  await event(db,ticket,actor,action,details);
+  return null;
+}
+const caseOf=(db,ticket)=>db.prepare("SELECT * FROM enquiries WHERE ticket=?").bind(ticket).first();
+const parts=(value)=>typeof value==="string"&&/^[A-Z0-9-]{6,45}$/.test(value);
+
+async function admin(request,env,path,identity){
+  if(!identity)return fail("Authenticated staff access required",401);
+  if(!env.DB)return fail("Database not configured",503);
+  if(request.method==="GET"&&path==="/api/commerce/admin/me")
+    return respond(identity);
+  if(request.method==="GET"&&path==="/api/commerce/admin/requests"){
+    const result=await env.DB.prepare("SELECT ticket,name,location,status,quote_status,created_at,updated_at,revision FROM enquiries ORDER BY created_at DESC LIMIT 75").all();
+    return respond({requests:result.results});
+  }
+  const match=path.match(/^\/api\/commerce\/admin\/requests\/([A-Z0-9-]+)(?:\/(status|quote|approve))?$/);
+  if(!match)return fail("Unknown staff endpoint",404);
+  const ticket=match[1],action=match[2];
+  if(!parts(ticket))return fail("Unknown ticket",404);
+  const row=await caseOf(env.DB,ticket);
+  if(!row)return fail("Unknown ticket",404);
+  if(request.method==="GET"&&!action){
+    // Everything here is private staff-only data; never expose to public tracking.
+    return respond({request:{...row,token_hash:undefined}});
+  }
+  if(request.method!=="POST")return fail("Unsupported method",405);
+  const input=await parseJSON(request,7000);
+  if(!Number.isInteger(input.revision)||input.revision!==row.revision)return fail("Stale request. Refresh.",409);
+
+  if(action==="status"){
+    if(!identity.staff)return fail("Staff role required",403);
+    const target=clean(input.status,30),evidence=clean(input.evidence,160);
+    try{assertTransition(row.status,target,row.quote_status==="approved",evidence)}
+    catch(e){return fail(e.message,422)}
+    const no=await updateWithRevision(env.DB,ticket,row.revision,
+      "UPDATE enquiries SET status=?,revision=revision+1,updated_at=? WHERE ticket=? AND revision=?",
+      [target,new Date().toISOString()],identity.email,"status:"+target,evidence);
+    if(no)return no;
+    return respond({ok:true,status:target,revision:row.revision+1});
+  }
+  if(action==="quote"){
+    if(!identity.staff)return fail("Staff role required",403);
+    if(row.status!=="reviewing"||row.quote_status==="approved")return fail("Only reviewing enquiries can have a draft quote",422);
+    let quote;
+    try {quote=calculateDraftQuote(input);if(Date.parse(quote.validUntil+"T23:59:59Z")<Date.now())throw new Error("Quote expiry must be in the future")}
+    catch(e){return fail(e.message,422)}
+    const no=await updateWithRevision(env.DB,ticket,row.revision,
+      "UPDATE enquiries SET quote_json=?,quote_status='draft',revision=revision+1,updated_at=? WHERE ticket=? AND revision=?",
+      [JSON.stringify(quote),new Date().toISOString()],identity.email,"draft_quote","GHS "+quote.totalMinor+" minor units");
+    if(no)return no;
+    return respond({ok:true,quote,revision:row.revision+1});
+  }
+  if(action==="approve"){
+    if(!identity.manufacturer)return fail("Manufacturer role required for quote approval",403);
+    if(row.status!=="reviewing"||row.quote_status!=="draft"||!row.quote_json)
+      return fail("An unapproved draft quote is required",422);
+    const reference=clean(input.approvalReference,120);
+    if(reference.length<5)return fail("Record a real manufacturer approval reference",422);
+    const no=await updateWithRevision(env.DB,ticket,row.revision,
+      "UPDATE enquiries SET quote_status='approved',approved_by=?,approval_reference=?,approved_at=?,revision=revision+1,updated_at=? WHERE ticket=? AND revision=?",
+      [identity.email,reference,new Date().toISOString(),new Date().toISOString()],
+      identity.email,"manufacturer_approved",reference);
+    if(no)return no;
+    return respond({ok:true,quoteStatus:"approved",revision:row.revision+1});
+  }
+  return fail("Unknown staff operation",404);
+}
+
+export default {
+  async fetch(request,env){
+    const path=new URL(request.url).pathname;
+    if(path==="/api/commerce/config" && request.method==="GET")
+      return respond({acceptingRequests:accepting(env),sitekey:accepting(env)?env.TURNSTILE_SITEKEY:null,
+        privacyUrl:accepting(env)?env.PRIVACY_POLICY_URL:null,
+        message:accepting(env)?"Requests are reviewed by a human; no price or order is guaranteed.":"Online quotation requests are not yet open."});
+    if(path==="/api/commerce/requests" && request.method==="POST"){
+      if(!accepting(env))return fail("Online requests are not yet open",503);
+      if(!sameOrigin(request))return fail("Cross-origin requests are not accepted",403);
+      try{
+        const input=await parseJSON(request);
+        if(!await turnstile(input.turnstileToken,request,env))return fail("Human verification failed; retry",403);
+        const d=validateRequest(input);
+        const ticket="AQ-"+randomSecret(6).toUpperCase();
+        const secret=randomSecret();
+        const now=new Date().toISOString();
+        await env.DB.prepare("INSERT INTO enquiries(ticket,token_hash,name,email,phone,location,note,design_json,consent_version,consent_at,status,quote_status,revision,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)")
+          .bind(ticket,await sha256(secret),d.name,d.email,d.phone,d.location,d.note,d.design,
+            input.consentVersion,now,"new","none",now,now).run();
+        await event(env.DB,ticket,"customer","requested","consent "+input.consentVersion);
+        return respond({ticket,secret,status:"new",message:"Request recorded, not an order. Save the private receipt now."},201);
+      }catch(error){
+        if(error instanceof SyntaxError)return fail("Invalid JSON");
+        if(error.message?.includes("UNIQUE constraint"))return fail("Please retry",409);
+        if(error.message?.includes("D1"))return fail("Service is temporarily unavailable",503);
+        return fail(error.message||"Could not record request",422);
+      }
+    }
+    if(path==="/api/commerce/track"&&request.method==="POST"){
+      if(!env.DB)return fail("Tracking unavailable",503);
+      if(!sameOrigin(request))return fail("Cross-origin requests are not accepted",403);
+      try{
+        const {ticket,secret}=await parseJSON(request,1200);
+        if(!parts(ticket)||typeof secret!=="string"||! /^[0-9a-f]{64}$/.test(secret))return fail("Invalid tracking credentials",400);
+        const row=await env.DB.prepare("SELECT status,updated_at,quote_status FROM enquiries WHERE ticket=? AND token_hash=?")
+          .bind(ticket,await sha256(secret)).first();
+        // Deliberately return identical errors for missing ticket and wrong secret.
+        return row?respond({ticket,status:row.status,updatedAt:row.updated_at,quoteReady:row.quote_status==="approved"})
+          :fail("Tracking credentials not recognised",404);
+      }catch{return fail("Invalid tracking request",400)}
+    }
+    if(path==="/staff" || path.startsWith("/api/commerce/admin/")){
+      const identity=await authorizeStaff(request,env);
+      if(!identity)return fail("Cloudflare Access identity and staff authorisation required",401);
+      if(path==="/staff"){
+        if(request.method!=="GET")return fail("Method not allowed",405);
+        return new Response(STAFF_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store",
+          "x-frame-options":"DENY","x-content-type-options":"nosniff","referrer-policy":"no-referrer",
+          "content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'"}});
+      }
+      try{return await admin(request,env,path,identity)}
+      catch(e){console.error("Commerce staff operation failed",String(e));return fail("Operation could not complete",500)}
+    }
+    return fail("Not found",404);
+  }
+};
