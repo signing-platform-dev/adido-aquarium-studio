@@ -1,6 +1,5 @@
 import "./stage5.css";
 import {loadDesign} from "../state/design";
-import {createBrief} from "../configurator/logic";
 
 type IntakeConfig={acceptingRequests:boolean;sitekey:string|null;privacyUrl:string|null;message:string};
 interface TurnstileAPI {
@@ -15,7 +14,7 @@ root.setAttribute("aria-label","Aquarium quotation requests and tracking");
 root.id="commerceArea";
 root.innerHTML=`
   <div class="commerce-head">
-    <div><span class="eyebrow">05 / Turning inspiration into a commission</span>
+    <div><span class="eyebrow">05 / From design to a real enquiry</span>
       <h2>Designed by you.<br><em>Reviewed by experts.</em></h2>
       <p>Send your current aquarium concept to Adido Group for human review. A request is not an order or an engineering approval. Only the manufacturer can verify feasibility and supply an actual quotation.</p>
     </div><div class="commerce-step">STAGE 5A<br>ENQUIRY WORKFLOW</div>
@@ -194,4 +193,3 @@ $<HTMLFormElement>("commerceTrackForm").addEventListener("submit",async e=>{
   }catch(err){result.textContent=err instanceof Error?err.message:"Tracking failed"}
 });
 // The form does not persist visitor contact information in localStorage.
-void createBrief; // design summary remains available via the existing Stage 3 modal.
