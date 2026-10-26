@@ -4,7 +4,7 @@ A premium, interactive **3D aquarium design configurator** for AQUAFORM, an Adid
 
 ## Status
 
-**Stages 1–4B implemented; Stage 5A commerce source delivered (2026-10-26), NOT DEPLOYED OR ACCEPTING CUSTOMER DATA.** Two real pretrained vision models were confirmed in browser. The next user-directed implementation milestone is **Stage 5B — approved catalogue, quotations and order tracking**. Stage 5A now has a non-public Cloudflare D1 + Worker staging deployment and local SQL integration tests; public/customer-facing release remains blocked by privacy, Access and manufacturer approval. Procedural materials are not photo-accurate approved manufacturer finishes. Stage 5B remains pending on the commerce track. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
+**Stages 1–4B, Visual V1–V4 and Stage 5B source delivered (2026-10-26); commerce is NOT publicly deployed or accepting customer data.** Two real pretrained vision models were confirmed in browser. The next user-directed source milestone is **Stage 5C — evidence-based commission ledger**. Stage 5B currently requires remote staging migration and updated transactional end-to-end tests. Stage 5A now has a non-public Cloudflare D1 + Worker staging deployment and local SQL integration tests; public/customer-facing release remains blocked by privacy, Access and manufacturer approval. Procedural materials are not photo-accurate approved manufacturer finishes. Stage 5B remains non-production, pending integration QA. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
 
 ## Deployed preview (Stage 4B; Stage 5A is source-only for now)
 
@@ -34,6 +34,9 @@ The private collection can hand off any approved editorial **concept ID**, not a
 
 ## Stage 5A — locked-down Cloudflare staging, not accepting customers
 Isolated staging D1 `aquaform-commerce-staging` was migrated and verified with a synthetic-only insert/read/delete check. Staging Worker `aquaform-commerce-staging` is bound to the DB but not publicly routed; workers.dev and preview URLs are disabled and the intake and commercial release gates are both false. See [staging verification report](docs/STAGE_5A_STAGING_VERIFICATION.md). Front-end public Stage 4B preview remains untouched.
+
+## Stage 5B — manufacturer catalogue and quote acceptance workflow
+An internal role-controlled catalogue, evidence-based external quote issuance, secret-bound quote review and explicit customer response, plus ordered production milestones, have been added in source. **No automatic email/WhatsApp delivery, signed customer contract, public catalogue, manufacturer price agreement or live order/payout has been configured.** The D1 `0002_manufacturer_orders.sql` migration is still pending remote staging verification. The legacy Stage 5A lifecycle integration test is intentionally excluded from CI because its status shortcuts must now be reworked; do not treat the current suite as end-to-end sign-off. See [Stage 5B implementation and QA gates](docs/COMMERCE_STAGE5B.md).
 
 ## Local setup
 
