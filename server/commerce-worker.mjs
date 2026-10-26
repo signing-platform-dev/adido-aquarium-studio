@@ -67,7 +67,7 @@ async function turnstile(token,request,env){
     (!env.TURNSTILE_EXPECTED_HOSTNAME || answer.hostname===env.TURNSTILE_EXPECTED_HOSTNAME);
 }
 const accepting=(env)=>Boolean(env.DB&&env.ENABLE_REQUEST_INTAKE==="true"&&
-  env.TURNSTILE_SITEKEY&&env.TURNSTILE_SECRET&&env.PRIVACY_POLICY_URL);
+  env.TURNSTILE_SITEKEY&&env.TURNSTILE_SECRET&&env.TURNSTILE_EXPECTED_HOSTNAME&&env.PRIVACY_POLICY_URL);
 function sameOrigin(request){
   const supplied=request.headers.get("origin");
   return supplied!==null && supplied===new URL(request.url).origin;
