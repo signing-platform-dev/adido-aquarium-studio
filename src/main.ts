@@ -9,14 +9,14 @@ if (!app) throw new Error("Missing #app mount");
 app.innerHTML = `
 <header class="site-bar">
   <a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/aquariums">Collection</a><span class="studio-status">STAGE 1 DEVELOPMENT</span></nav>
+  <nav aria-label="Studio navigation"><a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/aquariums">Collection</a><span class="studio-status">STAGE 2 / VISUAL REALISM</span></nav>
 </header>
 <main>
   <div class="intro">
     <div><span class="eyebrow">The next generation of aquarium design</span>
     <h1>Shape a world.<br><em>Make it yours.</em></h1>
-    <p>A real three-dimensional design workspace. Explore your aquarium from every angle, place pieces, and experiment with proportions.</p></div>
-    <span class="intro-meta">Private prototype · No orders, payments or live pricing</span>
+    <p>Design in three dimensions. Explore the light on the glass, fine water movement, aquatic plants and natural materials while making the aquarium your own.</p></div>
+    <span class="intro-meta">Stage 2 visual preview · Procedural graphics, not yet photorealistic manufacturer assets</span>
   </div>
   <div class="workspace">
     <aside class="panel library" aria-label="3D design components">
@@ -37,6 +37,9 @@ app.innerHTML = `
           <button data-view="orbit">Perspective</button>
           <button data-view="front">Front</button>
           <button data-view="top">Top</button>
+          <span class="quality-label">Quality</span>
+          <button data-quality="balanced" class="quality-button">Balanced</button>
+          <button data-quality="high" class="quality-button">Immersive</button>
         </div>
       </div>
       <div class="stage" id="stage">
@@ -51,7 +54,7 @@ app.innerHTML = `
         <div><span>External volume</span><b id="volumeText">225 litres</b></div>
         <div><span>Placed components</span><b id="countText">0 pieces</b></div>
       </div>
-      <div class="stage-help"><b>Explore:</b> drag empty space to rotate · pinch or scroll to zoom.<br><b>Edit:</b> tap a component and drag it across the substrate. Use the inspector to rotate or delete it.</div>
+      <div class="stage-help"><b>Explore:</b> drag empty space to rotate · pinch or scroll to zoom.<br><b>Edit:</b> tap a component and drag it across the substrate. <b>Graphics:</b> select Balanced on slower phones, Immersive for richer lighting and motion.</div>
     </section>
     <aside class="panel inspector" aria-label="Aquarium settings">
       <div class="panel-title"><span class="eyebrow">02 / Fine tuning</span><h2>Make it personal.</h2>
@@ -86,7 +89,7 @@ app.innerHTML = `
     </div>
     <div class="right-actions"><button class="subtle" id="save">Save on this device</button><button class="primary" id="briefButton">Prepare a design brief</button></div>
   </div>
-  <p class="disclaimer">This design studio is an experimental Stage 1 build and cannot be used to certify glass strength, fish welfare, manufacturing availability or final prices.</p>
+  <p class="disclaimer">This design studio is an experimental Stage 2 visual preview and cannot be used to certify glass strength, fish welfare, manufacturing availability or final prices.</p>
 </main>
 <div class="modal-back" id="modalBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -201,6 +204,21 @@ document.querySelectorAll<HTMLButtonElement>("[data-category]").forEach(b => b.a
 document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(b => b.addEventListener("click", () => {
   editor?.setCamera(b.dataset.view as "front" | "top" | "orbit");
 }));
+const slowByDefault = window.matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency ?? 4) <= 4;
+let graphicsQuality: "balanced" | "high" = slowByDefault ? "balanced" : "high";
+function markGraphics(): void {
+  document.querySelectorAll<HTMLButtonElement>("[data-quality]").forEach(button => {
+    const active = button.dataset.quality === graphicsQuality;
+    button.classList.toggle("selected-quality", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+document.querySelectorAll<HTMLButtonElement>("[data-quality]").forEach(button => button.addEventListener("click", () => {
+  graphicsQuality = button.dataset.quality === "high" ? "high" : "balanced";
+  editor?.setQuality(graphicsQuality);
+  markGraphics();
+}));
+markGraphics();
 for (const [id, key] of [["width", "widthCm"], ["depth", "depthCm"], ["height", "heightCm"]] as const) {
   $<HTMLInputElement>(id).addEventListener("input", e => {
     const next = Number((e.target as HTMLInputElement).value);
