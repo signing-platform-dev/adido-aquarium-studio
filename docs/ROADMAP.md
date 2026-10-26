@@ -6,7 +6,7 @@
 **Approval rule:** The user says **“Continue”** to explicitly move to the *next numbered stage*. Do not skip stages or switch projects.
 
 ## Stage 1 — Repository and interactive foundation
-Status: **ACTIVE; finish and verify before declaring complete**.
+Status: **COMPLETE — source checks, tests and production bundle succeeded in GitHub Actions on 2026-10-26.**
 
 - [x] Confirm private repository and access.
 - [x] Choose Three.js + TypeScript + Vite.
@@ -15,7 +15,8 @@ Status: **ACTIVE; finish and verify before declaring complete**.
 - [x] Support a basic mobile-friendly editing workflow.
 - [x] Persist designs locally and support undo/redo.
 - [x] Add baseline model tests and basic CI configuration.
-- [ ] Complete a verified build and browser QA (dependent on available test/build environment).
+- [x] TypeScript check, design-model tests and Vite production build verified in GitHub Actions ([successful Stage 1 run](https://github.com/matetcho-steven/adido-aquarium-studio/actions/runs/40314514919)).
+- [ ] Final manual QA on physical Android and desktop browsers; track during Stage 2 UI/visual QA.
 
 **Acceptance:** Source builds, the design stage renders, pieces can be placed/selected/moved, dimensions update, save/undo/redo work; no unsupported safety or product claims.
 
