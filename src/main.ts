@@ -6,6 +6,8 @@ import { ARCHITECTURE_FAMILIES, chooseArchitecture } from "./architecture/famili
 import type { CanopyStyle } from "./state/design";
 import { catalog, assetById, type AssetCategory, type AssetId } from "./catalog";
 import { AquariumScene } from "./scene/AquariumScene";
+import { DeviceReviewSession } from "./scene/deviceReview";
+import { initialRenderQuality } from "./scene/quality";
 import { DESIGN_PRESETS, applyPreset, createBrief, placementOffsetsCm, offsetsToNormalised, reviewDesign, snapPosition } from "./configurator/logic";
 import { validateDesign, type AquariumOptions } from "./state/design";
 import { DEFAULT_DESIGN, DesignHistory, cloneDesign, externalVolumeLitres, loadDesign, makePlacement, saveDesign, STORAGE_KEY, type AquariumDesign } from "./state/design";
@@ -30,7 +32,7 @@ app.innerHTML = `
     <div><span class="eyebrow">AQUAFORM / MANUFACTURING-FIRST 3D ATELIER</span>
     <h1>Shape a world.<br><em>Make it yours.</em></h1>
     <p>Begin with the shape of your aquarium — a compact cabinet, a statement piece, or an architectural media-wall concept. Then personalise its water and interior.</p></div>
-    <span class="intro-meta">Visual V5 · Cabinet-led furniture concepts, glass lighting, local frame diagnostics · Not manufacturer-certified</span>
+    <span class="intro-meta">Visual V6 · Locally rendered aquatic depth, studio light and mobile performance checks · Concept only</span>
   </div>
   <section id="inspirationHandoff" class="inspiration-handoff" hidden aria-labelledby="inspirationTitle">
     <div><span class="eyebrow">FROM THE COLLECTION · VISUAL CONCEPT</span>
@@ -97,6 +99,8 @@ app.innerHTML = `
       <div class="render-diagnostics" aria-label="Local preview performance">
         <span id="renderDiagnostics">Measuring 3D responsiveness on this device…</span>
         <small>No analytics are sent. Frames per second and draw calls are only approximate, measured in this browser.</small>
+        <button id="startDeviceCheck" class="device-check-button" type="button">Run a 15-second device check</button>
+        <span id="deviceCheckResult" role="status" aria-live="polite">Test on your own phone for a representative reading; this demo does not collect results.</span>
       </div>
       <div class="precision-bar"><label class="toggle"><input type="checkbox" id="showGrid"> Show 10 cm grid</label><label>Position snapping <select id="snapValue"><option value="0">Off</option><option value="2">2 cm</option><option value="5">5 cm</option><option value="10">10 cm</option></select></label></div>
       <div class="render-note" role="note">Balanced favours battery and older phones; Immersive adds local reflections and richer finishes. Actual speed varies by device. No new model downloads are triggered by this setting.</div>
@@ -155,7 +159,7 @@ app.innerHTML = `
     </div>
     <div class="right-actions"><button class="subtle" id="save">Save on this device</button><button class="primary" id="briefButton">Prepare a design brief</button></div>
   </div>
-  <p class="disclaimer">This Visual V5 studio is a design and experimental AI visualisation service. Enquiries are disabled until manufacturer and privacy approval. It cannot certify glass strength, fish welfare, availability, or final prices.</p>
+  <p class="disclaimer">This Visual V6 studio is a design and experimental AI visualisation service. Enquiries are disabled until manufacturer and privacy approval. It cannot certify glass strength, fish welfare, availability, or final prices.</p>
 </main>
 <div class="modal-back" id="modalBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -207,6 +211,7 @@ if (!hasExistingDraft) {
 let selected: string | null = null;
 let assetCategory: AssetCategory = "hardscape";
 let editor: AquariumScene | null = null;
+const deviceReview = new DeviceReviewSession(6);
 let pendingToast: ReturnType<typeof setTimeout> | undefined;
 let idCounter = 0;
 
@@ -289,10 +294,23 @@ try {
       const p = d.placements.find(p => p.id === id);
       if (p) { p.x = x; p.z = z; }
     }),
-    onPerformance: ({ fps, drawCalls, triangles, quality }) => {
+    onPerformance: reading => {
+      const {fps,drawCalls,triangles,quality}=reading;
       const label=document.getElementById("renderDiagnostics");
       if (label) label.textContent =
         `This device · ~${fps} rendered FPS · ${drawCalls} draw calls · ${triangles.toLocaleString()} triangles · ${quality==="high"?"Immersive":"Balanced"}`;
+      const result=deviceReview.push(reading);
+      if(!result)return;
+      const status=document.getElementById("deviceCheckResult");
+      if(result.type==="progress"){
+        if(status)status.textContent=`Sampling visible 3D frames ${result.sample} of ${result.total}; orbit and zoom the aquarium gently.`;
+      }else {
+        const button=document.getElementById("startDeviceCheck") as HTMLButtonElement|null;
+        if(button)button.disabled=false;
+        if(status)status.textContent=result.type==="cancelled"?
+          result.message:
+          `Local result: median ${result.medianFps} FPS; lowest ${result.lowestFps} FPS; maximum ${result.peakDrawCalls} draw calls and ${result.peakTriangles.toLocaleString()} triangles (${result.quality==="high"?"Immersive":"Balanced"}). Not a certified phone benchmark.`;
+      }
     }
   });
 } catch (e) {
@@ -311,8 +329,13 @@ document.querySelectorAll<HTMLButtonElement>("[data-category]").forEach(b => b.a
 document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(b => b.addEventListener("click", () => {
   editor?.setCamera(b.dataset.view as "front" | "top" | "orbit");
 }));
-const slowByDefault = window.matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency ?? 4) <= 4;
-let graphicsQuality: "balanced" | "high" = slowByDefault ? "balanced" : "high";
+const rendererHints={
+  coarsePointer:window.matchMedia("(pointer: coarse)").matches,
+  reducedMotion:window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  hardwareConcurrency:navigator.hardwareConcurrency,
+  deviceMemory:(navigator as Navigator&{deviceMemory?:number}).deviceMemory
+};
+let graphicsQuality: "balanced" | "high" = initialRenderQuality(rendererHints);
 function markGraphics(): void {
   document.querySelectorAll<HTMLButtonElement>("[data-quality]").forEach(button => {
     const active = button.dataset.quality === graphicsQuality;
@@ -323,9 +346,29 @@ function markGraphics(): void {
 document.querySelectorAll<HTMLButtonElement>("[data-quality]").forEach(button => button.addEventListener("click", () => {
   graphicsQuality = button.dataset.quality === "high" ? "high" : "balanced";
   editor?.setQuality(graphicsQuality);
+  if(deviceReview.active){
+    deviceReview.cancel();
+    const button=document.getElementById("startDeviceCheck") as HTMLButtonElement|null;
+    if(button)button.disabled=false;
+    const result=document.getElementById("deviceCheckResult");
+    if(result)result.textContent="Quality changed; restart the check for comparable readings.";
+  }
   markGraphics();
 }));
 markGraphics();
+$<HTMLButtonElement>("startDeviceCheck").addEventListener("click",()=>{
+  if(!editor)return;
+  const button=$<HTMLButtonElement>("startDeviceCheck");
+  deviceReview.start(graphicsQuality);
+  button.disabled=true;
+  $("deviceCheckResult").textContent="Measuring six local frame windows. Keep the page visible and move the 3D view gently.";
+});
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden||!deviceReview.active)return;
+  deviceReview.cancel();
+  $<HTMLButtonElement>("startDeviceCheck").disabled=false;
+  $("deviceCheckResult").textContent="Device check paused because the page was hidden. Start again to measure.";
+});
 for (const [id, key] of [["width", "widthCm"], ["depth", "depthCm"], ["height", "heightCm"]] as const) {
   $<HTMLInputElement>(id).addEventListener("input", e => {
     const next = Number((e.target as HTMLInputElement).value);
