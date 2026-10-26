@@ -4,7 +4,13 @@ A premium, interactive **3D aquarium design configurator** for AQUAFORM, an Adid
 
 ## Status
 
-**Stage 1 — Architecture and interaction foundation completed** (2026-10-26; TypeScript, tests and production build passed in GitHub Actions). **Stage 2 — Premium realism is next**, when the user says “Continue”. This repository is private. Development assets and procedural geometry are placeholders, not representations of finished products.
+**Stage 1 complete; Stage 2 rendering upgrade delivered** on 2026-10-26. The next user-directed milestone is **Stage 3 — Professional configurator tools**. Licensed high-fidelity model replacement and hands-on device testing are still pending visual-polish tasks. The repository is private, and procedural models must not be represented as photographs or exact manufacturer products.
+
+## Working Stage 2 preview
+
+https://adido-aquarium-stage2-preview.adidogroup.workers.dev/
+
+This preview runs on **Adido Group Cloudflare Workers**. GitHub Actions automatically runs source checks and publishes compiled assets to a private `preview-build` branch. Cloudflare preview deployment is manual; no production orders are being collected. See [Stage 2 visual notes](docs/VISUAL_REALISM.md).
 
 ## Local setup
 
