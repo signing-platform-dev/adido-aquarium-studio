@@ -21,7 +21,7 @@ const objectsToAvoid = new Set([
   "potted plant","refrigerator","sink","toilet","bench","vase","oven"
 ]);
 const blockers = new Set(["person","cat","dog","couch","bed","chair","dining table","tv","refrigerator","sink"]);
-const confidenceThreshold=0.38;
+const confidenceThreshold=0.27;
 const clamp=(v:number,min=0,max=1)=>Math.min(max,Math.max(min,v));
 export function normalizeDetections(
   list:readonly {class:string;score:number;bbox:[number,number,number,number]}[],
