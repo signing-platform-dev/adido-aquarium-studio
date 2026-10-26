@@ -25,7 +25,9 @@ export interface AquariumOptions {
   snapCm: 0 | 2 | 5 | 10;
 }
 export const DEFAULT_OPTIONS: AquariumOptions = {
-  waterSystem: "undecided", standType: "metal", finish: "black",
+  // First-time showroom visitors see furniture, not a bare utilitarian stand.
+  // Saved drafts retain their chosen stand and finish without migration.
+  waterSystem: "undecided", standType: "cabinet", finish: "walnut",
   filtration: "undecided", lighting: "standard", services: "quote", snapCm: 5
 };
 export interface AquariumDesign {
