@@ -75,6 +75,12 @@ async function createPipeline(backend:DepthBackend,onProgress?:(s:string)=>void)
   const promise=(async()=>{
     onProgress?.("Loading browser depth engine…");
     const lib=await loadTransformers();
+    // Adido Group Cloudflare Worker streams public model files through a
+    // same-origin, allowlisted proxy. No photograph ever traverses this route.
+    // Local Vite development can use Hugging Face directly.
+    if(import.meta.env.PROD && typeof window!=="undefined"){
+      lib.env.remoteHost=window.location.origin+"/_hf/";
+    }
     let lastPercent=-1;
     const progressCallback=(event:{status?:string;progress?:number;file?:string})=>{
       if(event.status==="progress"&&typeof event.progress==="number"){
