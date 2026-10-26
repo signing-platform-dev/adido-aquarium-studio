@@ -24,3 +24,71 @@ main{max-width:1630px;padding:42px clamp(13px,2.8vw,45px) 60px;margin:auto}.intr
 .view-actions button.quality-button{flex:1;min-width:110px}
 .stage{height:334px}
 }
+
+/* Stage 3: professional configurator, precise controls and own-device concept gallery */
+.exact-number,.option-fields select,.precision-bar select,.object-controls input[type=number]{
+  display:block;width:100%;min-height:43px;padding:10px 12px;border:1px solid #c0d2c4;
+  border-radius:10px;background:#fff;color:#20483e;font-weight:700;font-size:13px
+}
+.exact-number{max-width:155px;margin:8px 0 17px;background:#f4f9f4}
+.exact-number:focus,.option-fields select:focus,.object-controls input:focus{border-color:#3d8b68}
+.inspector-note{margin:0 0 14px!important;color:#647f6b!important}
+.option-fields{display:grid;gap:6px}
+.option-fields label{display:block;font-size:11px;font-weight:800;color:#53715e;margin:12px 0 2px}
+.option-fields select{cursor:pointer;appearance:auto}
+.concept-presets,.saved-concepts{border-top:1px solid #d6e2d7;padding:20px 13px}
+.concept-presets>.eyebrow{display:block;margin:0 7px 12px}
+.preset-cards{display:grid;gap:8px}
+.preset-card{border:1px solid #cadaaa;background:linear-gradient(115deg,#f8fbf6,#e8f1e7);
+border-radius:12px;min-height:70px;padding:12px 14px;text-align:left;color:#234b3b;display:flex;flex-direction:column;
+gap:5px;transition:transform .2s,border-color .2s}
+.preset-card strong{font-size:13px}
+.preset-card span{font-size:11px;color:#668274;line-height:1.55}
+.preset-card:hover{border-color:#5d9680;transform:translateY(-1px)}
+.saved-concepts{background:#f2f8f0}
+.saved-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.saved-heading .eyebrow{font-size:10px}
+.saved-heading .subtle{font-size:11px;min-height:39px}
+.saved-list{display:grid;gap:8px;margin-top:13px}
+.saved-list>p{font-size:11px;color:#78897b;line-height:1.7}
+.saved-item{background:#fff;border:1px solid #d4e2d6;border-radius:10px;padding:10px 11px;
+display:flex;align-items:center;justify-content:space-between;gap:10px}
+.saved-item>span{font-size:11px;font-weight:800;line-height:1.6;color:#2c5c47}
+.saved-item>div{display:flex;align-items:center;gap:4px}
+.saved-item .subtle{padding:8px 12px;min-height:36px;font-size:11px}
+.icon-button{background:transparent;border:1px solid #d4dfd7;border-radius:8px;width:34px;height:34px;
+font-size:20px;line-height:1;color:#637965}
+.precision-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:13px;
+padding:11px 20px;margin-top:9px;border-top:1px solid #36615a;border-bottom:1px solid #36615a;background:#16413f}
+.precision-bar label{display:inline-flex;align-items:center;gap:9px;color:#d9ebdf;font-size:11px;font-weight:800}
+.precision-bar input[type=checkbox]{accent-color:#bddfc8;width:17px;height:17px}
+.precision-bar select{width:auto;min-height:35px;background:#f5fcf6;border:0;color:#1a4d3c;font-size:11px}
+.object-controls{margin-top:15px;background:#eaf2e9;border:1px solid #cedfce;border-radius:12px;padding:12px}
+.object-controls[hidden]{display:none}
+.object-controls label{color:#547762;margin:10px 0 6px!important}
+.object-controls input[type=number]{margin-bottom:7px}
+.object-controls input[type=range]{width:100%;accent-color:#276a52}
+.object-controls output{display:block;margin:5px 0;font-size:11px;color:#668672}
+.nudge{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}
+.nudge button{padding:9px;min-height:44px;font-size:17px}
+.object-controls .two-buttons{margin:7px 0 0}
+.review-list{list-style:none;padding:0;margin:12px 0 0;max-height:380px;overflow:auto;display:grid;gap:10px}
+.review-list li{padding:11px;border:1px solid #ccdccc;border-left:3px solid #709d7f;background:#fff;border-radius:7px}
+.review-list li.review-attention{border-left-color:#b88242;background:#fffaf1}
+.review-list li strong{display:block;font-size:11px;font-weight:800;color:#2a5142;line-height:1.45}
+.review-list li p{font-size:11px!important;color:#6d7e6f!important;line-height:1.65!important;margin:5px 0 0!important}
+@media(max-width:780px){
+ .saved-concepts,.concept-presets{padding:17px}
+ .preset-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .option-fields{grid-template-columns:1fr}
+ .precision-bar{padding:13px 16px}
+ .option-fields select,.exact-number,.object-controls input{font-size:14px}
+}
+@media(max-width:480px){
+ .preset-cards{grid-template-columns:1fr}
+ .precision-bar{align-items:stretch}
+ .precision-bar label{min-width:100%;justify-content:space-between}
+ .precision-bar select{min-width:125px}
+ .stage-help{font-size:12px}
+ .inspector-section{padding:21px}
+}
