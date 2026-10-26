@@ -68,7 +68,7 @@ export class RoomPlanner {
         <section class="depth-lab" aria-label="Optional relative depth model">
           <span class="eyebrow">02 / Depth Anything V2 · pretrained model</span>
           <h4>Reveal the room’s layers.</h4>
-          <p>Opt in to a large model download to estimate **relative** scene depth. This cannot calculate centimetres, identify load-bearing surfaces, or prove installation clearance.</p>
+          <p>Opt in to a substantial model download (27 MB of weights plus runtime) to estimate <strong>relative</strong> scene depth. This cannot calculate centimetres, identify load-bearing surfaces, or prove installation clearance.</p>
           <label class="depth-opt"><input type="checkbox" id="depthConsent"> I understand a substantial model will download from Hugging Face; my photo stays on this device.</label>
           <label class="depth-backend" for="depthBackend">Inference mode
             <select id="depthBackend"><option value="wasm">Compatible · CPU/WASM</option><option value="webgpu">Accelerated · WebGPU (fallback to CPU)</option></select>
@@ -82,7 +82,7 @@ export class RoomPlanner {
               <button type="button" id="showDepth" class="depth-view" aria-pressed="false">Relative depth heatmap</button>
             </div>
             <div class="depth-legend"><span>Lower model output</span><span class="depth-legend-strip"></span><span>Higher model output</span></div>
-            <p class="depth-warning">Colours compare model predictions **within this photo only**. They are not measurements or universal near/far distances.</p>
+            <p class="depth-warning">Colours compare model predictions <strong>within this photo only</strong>. They are not measurements or universal near/far distances.</p>
             <button class="subtle" type="button" id="exportEvidence">Export photo-free AI analysis report (JSON)</button>
           </div>
         </section>
