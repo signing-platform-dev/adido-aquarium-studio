@@ -4,7 +4,7 @@ A premium, interactive **3D aquarium design configurator** for AQUAFORM, an Adid
 
 ## Status
 
-**Stages 1–4B implemented; Stage 5A commerce source delivered (2026-10-26), NOT DEPLOYED OR ACCEPTING CUSTOMER DATA.** Two real pretrained vision models were confirmed in browser. The active next milestone is **Visual V2 — manufacturing-first 3D configuration**, on the separate visual track. Stage 5B remains pending on the commerce track. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
+**Stages 1–4B implemented; Stage 5A commerce source delivered (2026-10-26), NOT DEPLOYED OR ACCEPTING CUSTOMER DATA.** Two real pretrained vision models were confirmed in browser. The active next milestone is **Visual V3 — premium realism and rendering**, following Visual V2 source implementation, on the separate visual track. Stage 5B remains pending on the commerce track. Real-world AI accuracy has not yet been benchmarked. Manufacturer-verified hardware/product data, licensed photorealistic models and physical-device testing remain pending. All current equipment choices are conceptual and cannot be used as a safety approval or confirmed order.
 
 ## Deployed preview (Stage 4B; Stage 5A is source-only for now)
 
@@ -22,6 +22,9 @@ This preview runs on **Adido Group Cloudflare Workers**. GitHub Actions automati
 A separate premium showroom source page now exists at `/collection/` (in a Vite multi-page build), with searchable installation-style references, responsive project details and a deliberate photograph-publication gate. **The supplied 12 photographs and two videos remain private; they are not committed into public static assets or deployed.** The new page shows illustrative fallback art unless an explicitly local development-only review folder is provided. See [Visual V1 design and photo-review protocol](docs/VISUAL_REDESIGN_V1.md).
 
 The currently deployed Cloudflare preview still represents Stage 4B until a new build is reviewed and manually deployed.
+
+## Manufacturing-first 3D — Visual V2
+The 3D studio now offers **compact**, **statement**, and **media-wall integrated** architecture templates before aquatic decoration, additional finishes, canopy options, and safe v1/v2 to v3 design-state migration. All sizes/products are conceptual. See [Visual V2 implementation](docs/VISUAL_REDESIGN_V2.md). No public Cloudflare preview claims are made until manual deployment is verified.
 
 ## Local setup
 
