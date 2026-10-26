@@ -7,3 +7,20 @@ main{max-width:1630px;padding:42px clamp(13px,2.8vw,45px) 60px;margin:auto}.intr
 @media(max-width:780px){.site-bar{padding:13px 17px}.site-bar nav a{display:none}.intro{display:block}.intro-meta{display:block;text-align:left;margin-top:14px;max-width:none}.intro h1{font-size:75px}.workspace{display:flex;flex-direction:column}.stage-panel{order:1}.library{order:2}.inspector{order:3;display:block}.inspector .panel-title{display:block}.asset-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.stage{height:53vw;min-height:325px}.inspector-section{border-right:0}.footer-actions{align-items:stretch}.footer-actions>div{width:100%}.footer-actions .primary{flex:1}}
 @media(max-width:500px){main{padding:29px 11px}.intro h1{font-size:65px}.stage{height:334px;min-height:0}.asset-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.stage-head{display:block}.view-actions{margin-top:12px}.view-actions button{flex:1}.stage-head strong{font-size:10px}.metrics{gap:7px;padding:13px}.metrics b{font-size:11px}.metrics span{font-size:9px}.stage-help{padding:13px}.footer-actions .left-actions .subtle{flex:1}.modal{padding:20px}.modal-title h2{font-size:45px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+
+/* Stage 2: restrained, legible scene quality controls. */
+.stage-head{flex-wrap:wrap}
+.view-actions{align-items:center;flex-wrap:wrap}
+.quality-label{color:#a9cbb9;font-size:10px;font-weight:800;letter-spacing:.12em;margin-left:11px;text-transform:uppercase}
+.view-actions button.quality-button{border:1px solid #52786b;background:#1e4842;color:#d1e7da;min-height:38px}
+.view-actions button.quality-button.selected-quality{border-color:#b6d9c4;background:#c7e7d2;color:#0b3329}
+.view-actions button.quality-button:hover{background:#386d59}
+.view-actions button.quality-button.selected-quality:hover{background:#dcf1e2}
+@media(max-width:500px){
+.stage-head{gap:10px}
+.view-actions{gap:5px}
+.quality-label{flex-basis:100%;margin:6px 0 0}
+.view-actions button.quality-button{flex:1;min-width:110px}
+.stage{height:334px}
+}
