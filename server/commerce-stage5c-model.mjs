@@ -58,6 +58,18 @@ export function ledgerDelta(event,rateBps){
  const absolute=calcCommission(event.amountMinor,rateBps);
  return event.kind==="refund"?-absolute:absolute;
 }
+/** Delta-of-cumulative rounding makes split refunds reverse precisely the
+ * original per-receipt commission, including one-pesewa edge cases.
+ */
+export function refundCommissionDelta(previousRefundedMinor,nextRefundMinor,originalReceiptMinor,rateBps){
+ if(!Number.isSafeInteger(previousRefundedMinor)||previousRefundedMinor<0||
+    !minor(nextRefundMinor)||!minor(originalReceiptMinor)||
+    previousRefundedMinor+nextRefundMinor>originalReceiptMinor)
+   throw Error("Refund evidence exceeds original verified receipt");
+ const previous=previousRefundedMinor===0?0:calcCommission(previousRefundedMinor,rateBps);
+ const combined=calcCommission(previousRefundedMinor+nextRefundMinor,rateBps);
+ return -(combined-previous);
+}
 export function validatePayout(x){
  const reference=text(x.reference,120),proof=text(x.proof,240);
  if(reference.length<8||proof.length<8||!minor(x.amountMinor))
