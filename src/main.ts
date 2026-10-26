@@ -1,0 +1,285 @@
+import "./styles.css";
+import { catalog, assetById, type AssetCategory, type AssetId } from "./catalog";
+import { AquariumScene } from "./scene/AquariumScene";
+import { DEFAULT_DESIGN, DesignHistory, cloneDesign, externalVolumeLitres, loadDesign, makePlacement, saveDesign, type AquariumDesign } from "./state/design";
+
+const app = document.querySelector<HTMLDivElement>("#app");
+if (!app) throw new Error("Missing #app mount");
+
+app.innerHTML = `
+<header class="site-bar">
+  <a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
+  <nav aria-label="Studio navigation"><a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/aquariums">Collection</a><span class="studio-status">STAGE 1 DEVELOPMENT</span></nav>
+</header>
+<main>
+  <div class="intro">
+    <div><span class="eyebrow">The next generation of aquarium design</span>
+    <h1>Shape a world.<br><em>Make it yours.</em></h1>
+    <p>A real three-dimensional design workspace. Explore your aquarium from every angle, place pieces, and experiment with proportions.</p></div>
+    <span class="intro-meta">Private prototype · No orders, payments or live pricing</span>
+  </div>
+  <div class="workspace">
+    <aside class="panel library" aria-label="3D design components">
+      <div class="panel-title"><span class="eyebrow">01 / Your materials</span><h2>Choose your pieces.</h2>
+        <p>Choose a component to add it to your aquarium. Then select it in the 3D view to reposition.</p></div>
+      <div class="tabs" role="group" aria-label="Component categories">
+        <button class="tab active" data-category="hardscape" aria-pressed="true">Hardscape</button>
+        <button class="tab" data-category="plants" aria-pressed="false">Plants</button>
+        <button class="tab" data-category="fish" aria-pressed="false">Fish</button>
+      </div>
+      <div id="assetList" class="asset-grid"></div>
+      <div class="library-notice">All models are design placeholders. Available materials and fish compatibility must be confirmed before purchase.</div>
+    </aside>
+    <section class="panel stage-panel" aria-label="Interactive 3D aquarium">
+      <div class="stage-head">
+        <strong>LIVE 3D AQUASCAPE</strong>
+        <div class="view-actions">
+          <button data-view="orbit">Perspective</button>
+          <button data-view="front">Front</button>
+          <button data-view="top">Top</button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <div class="fallback" id="fallback" hidden>
+          <h2>3D preview unavailable</h2>
+          <p>This browser may not support hardware-accelerated WebGL. You can still explore the current studio concept.</p>
+          <a href="https://adido-aquarium-studio-demo.adidogroup.workers.dev/design-studio">Open current designer</a>
+        </div>
+      </div>
+      <div class="metrics">
+        <div><span>Dimensions</span><b id="dimensionText">100 × 45 × 50 cm</b></div>
+        <div><span>External volume</span><b id="volumeText">225 litres</b></div>
+        <div><span>Placed components</span><b id="countText">0 pieces</b></div>
+      </div>
+      <div class="stage-help"><b>Explore:</b> drag empty space to rotate · pinch or scroll to zoom.<br><b>Edit:</b> tap a component and drag it across the substrate. Use the inspector to rotate or delete it.</div>
+    </section>
+    <aside class="panel inspector" aria-label="Aquarium settings">
+      <div class="panel-title"><span class="eyebrow">02 / Fine tuning</span><h2>Make it personal.</h2>
+      <p>Explore dimensions, lighting and design direction.</p></div>
+      <section class="inspector-section"><h3>Proportions</h3>
+        <label for="width">Width <output id="widthOut">100 cm</output></label><input id="width" type="range" min="60" max="200" step="10" value="100">
+        <label for="depth">Depth <output id="depthOut">45 cm</output></label><input id="depth" type="range" min="30" max="80" step="5" value="45">
+        <label for="height">Height <output id="heightOut">50 cm</output></label><input id="height" type="range" min="35" max="80" step="5" value="50">
+      </section>
+      <section class="inspector-section"><h3>Atmosphere</h3>
+        <div class="moods" role="group" aria-label="Aquarium lighting colour">
+          <button class="mood active" data-mood="natural" aria-pressed="true">Natural</button>
+          <button class="mood" data-mood="evening" aria-pressed="false">Evening</button>
+          <button class="mood" data-mood="marine" aria-pressed="false">Marine blue</button>
+        </div>
+        <label for="light">Light intensity <output id="lightOut">70%</output></label>
+        <input id="light" type="range" min="25" max="100" value="70">
+      </section>
+      <section class="inspector-section"><h3>Selected piece</h3>
+        <p class="selected" id="selectedText">Select a piece in the aquarium</p>
+        <div class="two-buttons"><button class="subtle" id="rotatePiece" disabled>Rotate</button><button class="subtle" id="removePiece" disabled>Remove</button></div>
+        <div class="two-buttons"><button class="subtle" id="undo" disabled>Undo</button><button class="subtle" id="redo" disabled>Redo</button></div>
+        <div class="advisor"><b>Design guidance</b><p id="advice">Glass specifications, filtration and animal welfare require professional review. This is an artistic concept.</p></div>
+      </section>
+    </aside>
+  </div>
+  <div class="footer-actions">
+    <div class="left-actions">
+      <button class="subtle" id="preset">Try a starter layout</button>
+      <button class="subtle" id="clear">Start again</button>
+      <button class="subtle" id="capture">Capture image</button>
+    </div>
+    <div class="right-actions"><button class="subtle" id="save">Save on this device</button><button class="primary" id="briefButton">Prepare a design brief</button></div>
+  </div>
+  <p class="disclaimer">This design studio is an experimental Stage 1 build and cannot be used to certify glass strength, fish welfare, manufacturing availability or final prices.</p>
+</main>
+<div class="modal-back" id="modalBack" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-title"><div><span class="eyebrow">Your personalised plan</span><h2 id="modalTitle">Your design, captured.</h2></div><button class="close" id="closeModal" aria-label="Close dialog">×</button></div>
+    <p>The manufacturer must review all dimensions, materials and equipment before issuing a quotation.</p>
+    <textarea id="briefText" readonly aria-label="Design summary"></textarea>
+    <div class="modal-actions"><button id="copyBrief" class="primary">Copy design brief</button><button id="exportJson" class="subtle">Export JSON</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+`;
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const history = new DesignHistory();
+let design = loadDesign();
+let selected: string | null = null;
+let assetCategory: AssetCategory = "hardscape";
+let editor: AquariumScene | null = null;
+let pendingToast: ReturnType<typeof setTimeout> | undefined;
+let idCounter = 0;
+
+function toast(message: string): void {
+  const node = $("toast");
+  node.textContent = message;
+  node.classList.add("show");
+  clearTimeout(pendingToast);
+  pendingToast = setTimeout(() => node.classList.remove("show"), 2600);
+}
+function download(content: BlobPart, name: string, mime: string): void {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function renderLibrary(): void {
+  $("assetList").innerHTML = catalog.filter(a => a.category === assetCategory).map(a =>
+    `<button type="button" class="asset" data-asset="${a.id}" aria-label="Add ${a.name}"><span class="asset-icon" aria-hidden="true">${a.category === "plants" ? "❧" : a.category === "fish" ? "◁" : "◒"}</span><strong>${a.name}</strong><small>${a.description}</small></button>`
+  ).join("");
+  document.querySelectorAll<HTMLButtonElement>("[data-asset]").forEach(button => button.addEventListener("click", () => {
+    mutate(d => {
+      d.placements.push(makePlacement(button.dataset.asset as AssetId, `piece-${Date.now()}-${++idCounter}`, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.75));
+      selected = d.placements[d.placements.length - 1].id;
+    });
+    toast("Piece added — drag it to the position you prefer");
+  }));
+}
+function render(): void {
+  for (const key of ["width", "depth", "height"] as const) {
+    const prop = key === "width" ? "widthCm" : key === "depth" ? "depthCm" : "heightCm";
+    $<HTMLInputElement>(key).value = String(design[prop]);
+    $(key + "Out").textContent = `${design[prop]} cm`;
+  }
+  $<HTMLInputElement>("light").value = String(design.light);
+  $("lightOut").textContent = `${design.light}%`;
+  $("dimensionText").textContent = `${design.widthCm} × ${design.depthCm} × ${design.heightCm} cm`;
+  $("volumeText").textContent = `${externalVolumeLitres(design)} litres`;
+  $("countText").textContent = `${design.placements.length} ${design.placements.length === 1 ? "piece" : "pieces"}`;
+  document.querySelectorAll<HTMLButtonElement>("[data-mood]").forEach(b => {
+    b.classList.toggle("active", b.dataset.mood === design.mood);
+    b.setAttribute("aria-pressed", String(b.dataset.mood === design.mood));
+  });
+  const p = design.placements.find(item => item.id === selected);
+  $("selectedText").textContent = p ? assetById[p.assetId].name : "Select a piece in the aquarium";
+  $<HTMLButtonElement>("rotatePiece").disabled = !p;
+  $<HTMLButtonElement>("removePiece").disabled = !p;
+  $<HTMLButtonElement>("undo").disabled = !history.canUndo;
+  $<HTMLButtonElement>("redo").disabled = !history.canRedo;
+  $("advice").textContent = design.placements.length > 35
+    ? "This is a dense concept. Check swimming room, cleaning access, filtration and species compatibility before manufacturing."
+    : "This is a visual concept. Glass thickness, structural support, water systems and animal welfare must be reviewed by a specialist.";
+  editor?.markSelection(selected);
+}
+function mutate(action: (state: AquariumDesign) => void): void {
+  history.record(design);
+  const next = cloneDesign(design);
+  action(next);
+  design = next;
+  editor?.setDesign(design);
+  saveDesign(design);
+  render();
+}
+function restore(next: AquariumDesign): void {
+  design = next;
+  if (selected && !design.placements.some(p => p.id === selected)) selected = null;
+  editor?.setDesign(design);
+  saveDesign(design);
+  render();
+}
+try {
+  editor = new AquariumScene($("stage"), design, {
+    onSelect: id => { selected = id; render(); },
+    onMove: (id, x, z) => mutate(d => {
+      const p = d.placements.find(p => p.id === id);
+      if (p) { p.x = x; p.z = z; }
+    })
+  });
+} catch (e) {
+  console.error("Failed to initialize 3D scene", e);
+  $("fallback").hidden = false;
+  toast("3D is unavailable on this device or browser");
+}
+document.querySelectorAll<HTMLButtonElement>("[data-category]").forEach(b => b.addEventListener("click", () => {
+  assetCategory = b.dataset.category as AssetCategory;
+  document.querySelectorAll<HTMLButtonElement>("[data-category]").forEach(other => {
+    other.classList.toggle("active", other === b);
+    other.setAttribute("aria-pressed", String(other === b));
+  });
+  renderLibrary();
+}));
+document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(b => b.addEventListener("click", () => {
+  editor?.setCamera(b.dataset.view as "front" | "top" | "orbit");
+}));
+for (const [id, key] of [["width", "widthCm"], ["depth", "depthCm"], ["height", "heightCm"]] as const) {
+  $<HTMLInputElement>(id).addEventListener("input", e => {
+    const next = Number((e.target as HTMLInputElement).value);
+    if (next === design[key]) return;
+    mutate(d => { d[key] = next; });
+  });
+}
+$<HTMLInputElement>("light").addEventListener("input", e => {
+  const next = Number((e.target as HTMLInputElement).value);
+  if (next !== design.light) mutate(d => { d.light = next; });
+});
+document.querySelectorAll<HTMLButtonElement>("[data-mood]").forEach(b => b.addEventListener("click", () => {
+  if (design.mood === b.dataset.mood) return;
+  mutate(d => { d.mood = b.dataset.mood as AquariumDesign["mood"]; });
+}));
+$<HTMLButtonElement>("rotatePiece").addEventListener("click", () => mutate(d => {
+  const p = d.placements.find(p => p.id === selected);
+  if (p) p.rotationY += Math.PI / 4;
+}));
+$<HTMLButtonElement>("removePiece").addEventListener("click", () => mutate(d => {
+  d.placements = d.placements.filter(p => p.id !== selected);
+  selected = null;
+}));
+$<HTMLButtonElement>("undo").addEventListener("click", () => {
+  const previous = history.undo(design);
+  if (previous) restore(previous);
+});
+$<HTMLButtonElement>("redo").addEventListener("click", () => {
+  const next = history.redo(design);
+  if (next) restore(next);
+});
+$<HTMLButtonElement>("preset").addEventListener("click", () => {
+  if (design.placements.length && !confirm("Replace your current design with a starter arrangement?")) return;
+  mutate(d => {
+    const pieces: Array<[AssetId, number, number]> = [
+      ["seiryu", -0.62, 0.20], ["driftwood", 0, -0.2], ["anubias", -0.48, -0.63],
+      ["fern", 0.68, -0.48], ["grass", 0.12, 0.54], ["goldfish", 0.48, 0.23]
+    ];
+    d.placements = pieces.map(([asset, x, z], i) => makePlacement(asset, `starter-${Date.now()}-${i}`, x, z));
+    selected = null;
+  });
+  toast("Starter composition added");
+});
+$<HTMLButtonElement>("clear").addEventListener("click", () => {
+  if (design.placements.length && !confirm("Remove all pieces from this aquarium?")) return;
+  mutate(d => { d.placements = []; selected = null; });
+});
+$<HTMLButtonElement>("save").addEventListener("click", () => toast(saveDesign(design) ? "Design saved on this device" : "Unable to save in this browser"));
+$<HTMLButtonElement>("capture").addEventListener("click", () => {
+  if (!editor) return toast("3D renderer is not available");
+  try { const link = document.createElement("a"); link.download = "aquaform-preview.png"; link.href = editor.snapshotPng(); link.click(); }
+  catch { toast("Unable to capture the current view"); }
+});
+const modal = $<HTMLDivElement>("modalBack");
+function closeModal(): void { modal.hidden = true; document.body.classList.remove("modal-open"); }
+$<HTMLButtonElement>("briefButton").addEventListener("click", () => {
+  const counts = new Map<string, number>();
+  for (const p of design.placements) { const name = assetById[p.assetId].name; counts.set(name, (counts.get(name) ?? 0) + 1); }
+  $<HTMLTextAreaElement>("briefText").value = [
+    "AQUAFORM — CUSTOMER DESIGN CONCEPT", "",
+    `Dimensions: ${design.widthCm} × ${design.depthCm} × ${design.heightCm} cm`,
+    `Approximate exterior volume: ${externalVolumeLitres(design)} litres`,
+    `Visual atmosphere: ${design.mood}`, `Light setting: ${design.light}%`,
+    "", "Selected components:", ...[...counts].map(([name, count]) => `${count} × ${name}`),
+    "", "FOR MANUFACTURER REVIEW — concept only, not a confirmed price or an engineering plan."
+  ].join("\n");
+  modal.hidden = false;
+  document.body.classList.add("modal-open");
+  $<HTMLButtonElement>("closeModal").focus();
+});
+$<HTMLButtonElement>("closeModal").addEventListener("click", closeModal);
+modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+$<HTMLButtonElement>("copyBrief").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($<HTMLTextAreaElement>("briefText").value); toast("Design brief copied"); }
+  catch { $<HTMLTextAreaElement>("briefText").select(); toast("Select and copy your brief"); }
+});
+$<HTMLButtonElement>("exportJson").addEventListener("click", () => {
+  download(JSON.stringify(design, null, 2), "aquaform-design-v1.json", "application/json");
+});
+window.addEventListener("pagehide", () => editor?.dispose(), { once: true });
+renderLibrary(); render();
