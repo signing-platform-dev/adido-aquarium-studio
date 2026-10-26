@@ -57,3 +57,7 @@ footer{display:flex;justify-content:space-between;gap:25px;background:#0b2829;co
 .section-head h2{font-size:55px}.section-head .button{margin-bottom:20px}.filters{gap:5px}.filters button{padding:9px 11px;font-size:10px}
 .search,.search input{width:100%}.nav nav>a:first-child{display:none}footer{flex-direction:column}.overlay{padding:8px}.dialog-copy h2{font-size:46px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card{transition:none}}
+
+/* Visual V4: explicit showroom-to-designer transfer in private concept details. */
+.handoff-warning{font-size:11px!important;color:#647968!important;line-height:1.7!important;margin-top:13px}
+#styleDesignerLink{max-width:100%;text-align:center;white-space:normal}
