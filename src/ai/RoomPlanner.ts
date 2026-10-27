@@ -26,7 +26,7 @@ export class RoomPlanner {
   private imageWidth=0;
   private imageHeight=0;
   private active:RoomRect={x:.32,y:.45,width:.36,height:.29};
-  private drag:{x:number;y:number;startX:number;startY:number}|null=null;
+  private drag:{pointerId:number;x:number;y:number;startX:number;startY:number}|null=null;
   private drawing=false;
   private reportReady=false;
 
@@ -502,13 +502,16 @@ export class RoomPlanner {
       this.drawOverlay();
     });
     this.overlay.addEventListener("pointerdown",e=>{
+      if(!this.imageWidth||this.photoPending||this.disposed)return;
       if(e.pointerType==="mouse"&&e.button!==0)return;
+      if(this.drag)return; // Do not let a second pointer steal this drag.
       e.preventDefault();
-      this.drag={x:e.clientX,y:e.clientY,startX:this.active.x,startY:this.active.y};
+      this.drag={pointerId:e.pointerId,x:e.clientX,y:e.clientY,
+        startX:this.active.x,startY:this.active.y};
       this.overlay.setPointerCapture(e.pointerId);
     });
     this.overlay.addEventListener("pointermove",e=>{
-      if(!this.drag)return;
+      if(!this.drag||this.drag.pointerId!==e.pointerId)return;
       const area=this.el<HTMLDivElement>("roomPhoto").getBoundingClientRect();
       if(area.width<1||area.height<1)return;
       this.active=moveOverlay({...this.active,x:this.drag.startX,y:this.drag.startY},
@@ -516,8 +519,15 @@ export class RoomPlanner {
         (e.clientY-this.drag.y)/area.height);
       this.drawOverlay();
     });
-    this.overlay.addEventListener("pointerup",()=>this.drag=null);
-    this.overlay.addEventListener("pointercancel",()=>this.drag=null);
+    this.overlay.addEventListener("pointerup",e=>{
+      if(this.drag?.pointerId===e.pointerId)this.drag=null;
+    });
+    this.overlay.addEventListener("pointercancel",e=>{
+      if(this.drag?.pointerId!==e.pointerId)return;
+      this.active=moveOverlay({...this.active,x:this.drag.startX,y:this.drag.startY},0,0);
+      this.drag=null;
+      this.drawOverlay();
+    });
     this.el<HTMLButtonElement>("roomExport").addEventListener("click",()=>this.exportPreview());
   }
 
