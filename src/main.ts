@@ -356,16 +356,29 @@ document.querySelectorAll<HTMLButtonElement>("[data-category]").forEach(b => b.a
   });
   renderLibrary();
 }));
-document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(b => b.addEventListener("click", () => {
-  editor?.setCamera(b.dataset.view as "front" | "top" | "orbit");
+type CameraView="front"|"top"|"orbit";
+function markCameraView(view:CameraView):void{
+  document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(button=>{
+    const selected=button.dataset.view===view;
+    button.setAttribute("aria-pressed",String(selected));
+    button.classList.toggle("selected-view",selected);
+  });
+}
+document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(b=>b.addEventListener("click",()=>{
+  const view=b.dataset.view as CameraView;
+  editor?.setCamera(view);
+  markCameraView(view);
 }));
 document.querySelectorAll<HTMLButtonElement>("[data-camera-zoom]").forEach(button=>{
   button.addEventListener("click",()=>{
     if(!editor)return;
-    if(button.dataset.cameraZoom==="reset")editor.setCamera("orbit");
-    else editor.zoomBy(button.dataset.cameraZoom==="in"?.80:1.25);
+    if(button.dataset.cameraZoom==="reset"){
+      editor.setCamera("orbit");
+      markCameraView("orbit");
+    }else editor.zoomBy(button.dataset.cameraZoom==="in"?.80:1.25);
   });
 });
+markCameraView("orbit");
 const rendererHints={
   coarsePointer:window.matchMedia("(pointer: coarse)").matches,
   reducedMotion:window.matchMedia("(prefers-reduced-motion: reduce)").matches,
