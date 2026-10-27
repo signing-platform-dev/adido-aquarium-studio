@@ -156,9 +156,29 @@ export async function handle5CAdmin(request,env,identity,deps){
         return fail("Refund evidence exceeds original verified receipt",422);
     }
     const eventId=crypto.randomUUID(),created=stamp();
-    await db.prepare("INSERT INTO verified_payment_events(event_id,ticket,agreement_reference,kind,amount_minor,original_event,external_reference,finance_proof,entered_by,recorded_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
-      .bind(eventId,proof.ticket,agreement.reference,proof.kind,proof.amountMinor,proof.originalEvent,
-        proof.reference,proof.proof,identity.email,created).run();
+    const cols="INSERT INTO verified_payment_events(event_id,ticket,agreement_reference,kind,amount_minor,original_event,external_reference,finance_proof,entered_by,recorded_at)";
+    const gate=proof.kind==="receipt"?
+      ` SELECT ?,?,?,?,?,?,?,?,?,? WHERE EXISTS(
+         SELECT 1 FROM enquiries e JOIN quote_deliveries d ON d.ticket=e.ticket
+         WHERE e.ticket=? AND e.status IN ('accepted','in_production','ready','completed')
+           AND CAST(json_extract(e.quote_json,'$.totalMinor') AS INTEGER)>=
+             (SELECT COALESCE(SUM(amount_minor),0) FROM verified_payment_events
+               WHERE ticket=? AND kind='receipt')+?)`:
+      ` SELECT ?,?,?,?,?,?,?,?,?,? WHERE EXISTS(
+         SELECT 1 FROM verified_payment_events r
+         WHERE r.event_id=? AND r.ticket=? AND r.kind='receipt' AND r.status='verified'
+           AND r.amount_minor >=
+             (SELECT COALESCE(SUM(amount_minor),0) FROM verified_payment_events
+               WHERE original_event=? AND kind='refund')+?)`;
+    // Re-evaluate the financial bound within the SQLite write operation.
+    // A prior SELECT check alone is vulnerable to two simultaneous proofs.
+    const extras=proof.kind==="receipt"?
+      [proof.ticket,proof.ticket,proof.amountMinor]:
+      [proof.originalEvent,proof.ticket,proof.originalEvent,proof.amountMinor];
+    const saved=await db.prepare(cols+gate).bind(
+      eventId,proof.ticket,agreement.reference,proof.kind,proof.amountMinor,
+      proof.originalEvent,proof.reference,proof.proof,identity.email,created,...extras).run();
+    if(saved.meta?.changes!==1)return fail("The documented balance changed. Refresh before recording financial evidence.",409);
     await entry(db,identity.email,"payment_evidence_entered",eventId,proof.kind+" evidence for "+proof.ticket);
     return json({eventId,status:"pending",kind:proof.kind,notice:"Unverified documentary evidence. No commission has accrued."},201);
   }
