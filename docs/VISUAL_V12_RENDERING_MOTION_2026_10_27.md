@@ -15,3 +15,14 @@ The prior visual-only V11 concept was deployed, but an external automated browse
 Before declaring this stage live, run actual GitHub TypeScript, Vitest/Node, bundle CI. Generate a pinned separate V12 `preview-build` and deploy only through a **new static-only V12 Worker** after verifying immutable asset contents and source revision. Keep V9/V10/V11 Workers and Access-protected commerce unchanged, with zero commercial release flags.
 
 **Actual phone validation required:** check pinch and drag, record on-screen local FPS in Balanced and Immersive for ~30 seconds, compare motion smoothness, heat/battery, and look for blur from dynamic downshift. A private high-DPI phone browser test cannot be replaced by off-device CI. No manufacturer-certified aquascape, real supplier models, or live orders are implied.
+
+## Live V12 release verified — 27 October 2026
+
+- New public *visual-only* Worker `aquaform-visual-v12-review` serves https://aquaform-visual-v12-review.adidogroup.workers.dev/ and the editor at `/#designWorkspace`.
+- The exact compiled 17-file `preview-build` output comes from audited source commit `b9c21b99f525778323ca4a5b4687b84e944d56ab`; all 17 Cloudflare KV values were verified against Git blob SHA-1 and UTF-8 byte size. Twelve new revision-scoped build assets were uploaded and five prior **content-identical** immutable objects reused.
+- `review/v12-active-manifest` is isolated. The new Worker has precisely the static `VISUAL_ASSETS` KV binding and selector `VISUAL_MANIFEST_KEY=review/v12-active-manifest`. The existing V9/V10/V11 Workers were not modified; the Access-protected commercial staging backend was not modified.
+- Independent JavaScript-rendered web checks confirmed the V12 wording, aquarium workspace and collection. `/_review/health` reports backend/commerce/notifications/mediaPublication all `false`; `/build-source.json` matches the source SHA. `/api/commerce/config` and `/staff` return 404.
+- CI run `40496745978` passed **95 frontend Vitest tests + 78 Node infrastructure tests = 173**, TypeScript check, Vite build and separate build-artifact publication.
+- Stage 17 adds GET/HEAD-only continuous `visual-v12-smoke` monitors for exact revision, noindex and no commerce/staff endpoints.
+
+**Not verified**: meaningful before/after measured Android FPS, user-delivered screenshot/3D clarity evaluation, actual phone CPU/thermal/battery behavior, real browser-click export, and administrator authenticated login. Do not advertise "performance fixed" until representative phones prove it. Licensed manufacturer photos/GLBs remain required for future high-fidelity launch.
