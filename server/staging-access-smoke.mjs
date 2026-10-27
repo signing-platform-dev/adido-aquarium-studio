@@ -5,7 +5,7 @@
  * submit requests, use secrets, or touch customer data.
  *
  * Purpose: verify the access-protected testing URL cannot anonymously expose
- * /staff, /api/commerce/config, or /api/commerce/admin/me.
+ * /staff, /api/commerce/config, /api/commerce/admin/readiness,\n * or /api/commerce/admin/me.
  */
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
@@ -14,6 +14,7 @@ export const STAGING_ORIGIN='https://aquaform-commerce-staging.adidogroup.worker
 export const GUARDED_PATHS=Object.freeze([
   '/staff',
   '/api/commerce/config',
+  '/api/commerce/admin/readiness',
   '/api/commerce/admin/me'
 ]);
 

@@ -24,7 +24,7 @@ test('anonymous 200, missing routes, outages and hostile redirects fail closed',
     assert.throws(()=>classifyUnauthenticatedResponse(src,response(302,target)),
       /Unsafe|Unexpected/);
 });
-test('negative smoke only performs three cookie-free GET checks',async()=>{
+test('negative smoke only performs four cookie-free GET checks',async()=>{
   const urls=[],calls=[];
   const fake=async (url,init)=>{
     urls.push(url);calls.push(init);

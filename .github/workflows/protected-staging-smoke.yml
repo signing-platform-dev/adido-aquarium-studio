@@ -1,6 +1,8 @@
 name: AQUAFORM Protected Staging Negative Smoke
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
   contents: read
 jobs:
