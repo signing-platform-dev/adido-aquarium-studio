@@ -3,7 +3,9 @@
 **Project:** `matetcho-steven/adido-aquarium-studio`  
 **Customer experience:** An immersive professional aquarium configurator, **not** a children's game.  
 **Hosting:** Adido Group infrastructure (Cloudflare); do not introduce a new Vercel dependency.  
-**Approval rule:** The user says **“Continue”** to move to the next active stage. Preserve completed milestones, and only advance one stage per command. **Current active track: Visual V8 source, 125-test CI and isolated public no-commerce preview complete. Next on Continue: review physical-phone acceptance observations when available and advance manufacturer rights/privacy plus protected commerce staging security gates. Actual physical Android validation is NOT claimed.** Visual V1–V4 and commerce 5A–5D are source-delivered, with the noted staging, asset rights, contractual and privacy gates still open.
+**Current approval rule (27 October 2026):** Each user **“Continue”** advances **two** consecutive numbered development stages with actual source implementation and a truthful test/release checkpoint. **Stages 22 and 23 have source changes committed**; the next pair is **Stages 24 and 25** (3D visual refinement and physical-phone-friendly UX). Visual V15 is the last verified **public** no-commerce Cloudflare release. Its immutable files remain unchanged while the Stage 23 fixes await an independent runnerless build, local tests, and controlled preview deployment. **All nine AQUAFORM GitHub Actions workflows are manual-only**; do not dispatch while the monthly minutes are exhausted. Protected D1 commerce staging is not a live public checkout. See [Stages 22–23 delivery and remaining gates](STAGES_22_23_CI_FREE_AND_TECHNICAL_AUDIT_2026_10_27.md) and [Actions-free procedures](CI_FREE_CONTINUATION_2026_10_27.md).
+
+**Earlier roadmap checkpoints below are historical and do not override this dated active instruction.**
 
 ## Approved sequential continuation plan (26 October 2026)
 
