@@ -20,7 +20,7 @@ if (!app) throw new Error("Missing #app mount");
 app.innerHTML = `
 <header class="site-bar">
   <a href="/collection/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="/collection/">Explore designs</a><a href="#designWorkspace">3D Studio</a><a href="#commerceArea">Quote enquiry</a><span class="studio-status">VISUAL V8 / DEVICE REVIEW · CONCEPT ONLY</span></nav>
+  <nav aria-label="Studio navigation"><a href="/collection/">Explore designs</a><a href="#designWorkspace">3D Studio</a><a href="#commerceArea">Quote enquiry</a><span class="studio-status">VISUAL V9 / OFFLINE REVIEW PACK · CONCEPT ONLY</span></nav>
 </header>
 <main>
   <nav class="journey-path" aria-label="Your aquarium design journey">
@@ -34,7 +34,7 @@ app.innerHTML = `
     <div><span class="eyebrow">AQUAFORM / MANUFACTURING-FIRST 3D ATELIER</span>
     <h1>Shape a world.<br><em>Make it yours.</em></h1>
     <p>Begin with the shape of your aquarium — a compact cabinet, a statement piece, or an architectural media-wall concept. Then personalise its water and interior.</p></div>
-    <span class="intro-meta">Visual V7 · Improved concept timber/stone detailing, refined aquatic models and local device checks · Concept only</span>
+    <span class="intro-meta">Visual V9 · Local manufacturer review export, 3D concept editing and voluntary device checks · Concept only</span>
   </div>
   <section id="inspirationHandoff" class="inspiration-handoff" hidden aria-labelledby="inspirationTitle">
     <div><span class="eyebrow">FROM THE COLLECTION · VISUAL CONCEPT</span>
@@ -172,14 +172,14 @@ app.innerHTML = `
     </div>
     <div class="right-actions"><button class="subtle" id="save">Save on this device</button><button class="primary" id="briefButton">Prepare a design brief</button></div>
   </div>
-  <p class="disclaimer">This Visual V7 studio is a design and experimental AI visualisation service. Enquiries are disabled until manufacturer and privacy approval. It cannot certify glass strength, fish welfare, availability, or final prices.</p>
+  <p class="disclaimer">This Visual V9 studio is a design and experimental AI visualisation service. Enquiries are disabled until manufacturer and privacy approval. It cannot certify glass strength, fish welfare, availability, or final prices.</p>
 </main>
 <div class="modal-back" id="modalBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-title"><div><span class="eyebrow">Your personalised plan</span><h2 id="modalTitle">Your design, captured.</h2></div><button class="close" id="closeModal" aria-label="Close dialog">×</button></div>
-    <p>The manufacturer must review all dimensions, materials and equipment before issuing a quotation.</p>
+    <p>The manufacturer must review all dimensions, materials and equipment before issuing a quotation. Your review pack is downloaded to this device only; no details are submitted automatically.</p>
     <textarea id="briefText" readonly aria-label="Design summary"></textarea>
-    <div class="modal-actions"><button id="copyBrief" class="primary">Copy design brief</button><button id="exportJson" class="subtle">Export JSON</button><button id="downloadReviewPack" class="subtle">Download manufacturer review pack</button><button id="shareBrief" class="subtle">Share via WhatsApp</button></div>
+    <div class="modal-actions"><button id="copyBrief" class="primary">Copy design brief</button><button id="exportJson" class="subtle">Export JSON</button><button id="downloadReviewPack" class="subtle">Download review pack (JSON, offline)</button><button id="shareBrief" class="subtle">Share via WhatsApp</button></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
