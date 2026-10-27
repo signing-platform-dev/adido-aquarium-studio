@@ -61,3 +61,99 @@ footer{display:flex;justify-content:space-between;gap:25px;background:#0b2829;co
 /* Visual V4: explicit showroom-to-designer transfer in private concept details. */
 .handoff-warning{font-size:11px!important;color:#647968!important;line-height:1.7!important;margin-top:13px}
 #styleDesignerLink{max-width:100%;text-align:center;white-space:normal}
+
+/* Stages 26–27: permissions-first interactive design showroom.
+   All decorative scenes below are CSS illustrations, never supplier imagery. */
+.direction-guide{
+ display:grid;grid-template-columns:minmax(240px,.88fr) minmax(0,1.55fr);
+ gap:clamp(22px,4vw,65px);max-width:1490px;margin:0 auto;
+ padding:80px clamp(20px,4.4vw,75px) 60px;align-items:center
+}
+.direction-intro h2{
+ font:500 clamp(47px,5.1vw,76px)/.95 "Cormorant Garamond",Georgia,serif;
+ letter-spacing:-.035em;margin:15px 0 24px
+}
+.direction-intro h2 em{color:#6b9c80;font-weight:400}
+.direction-intro p{color:#6a806f;font-size:12px;max-width:410px;line-height:1.85}
+.direction-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.direction-option{
+ display:flex;flex-direction:column;gap:16px;min-height:200px;text-align:left;
+ padding:25px 20px 19px;border:1px solid #c6d9ca;border-radius:13px;
+ background:linear-gradient(145deg,#e7eee5,#fcfcf6);
+ color:#16483b;transition:transform .2s,border-color .2s,box-shadow .2s
+}
+.direction-option strong{font:500 31px/1 "Cormorant Garamond",Georgia,serif}
+.direction-option span{font-size:11px;line-height:1.7;color:#637969;flex:1}
+.direction-option small{font-size:10px;font-weight:800;letter-spacing:.02em}
+.direction-option:hover{transform:translateY(-3px);border-color:#8aad94}
+.direction-option[aria-pressed="true"]{border-color:#427b61;box-shadow:0 0 0 2px #8fb49c55;background:#d9ebdd}
+.collection-sort{font-size:11px;font-weight:800;color:#527363;display:flex;align-items:center;gap:8px}
+.collection-sort select{border:1px solid #b1c9b8;background:#fff;color:#234e3c;border-radius:8px;min-height:45px;padding:9px 30px 9px 12px}
+.concept-card{min-width:0;display:flex;flex-direction:column;border-radius:14px}
+.concept-card .card{flex:1;width:100%;display:flex;flex-direction:column;border-radius:14px 14px 0 0}
+.concept-card .card-info{width:100%;flex:1}
+.concept-card .photo,.concept-card .placeholder{width:100%}
+.concept-card .compare-action{
+ min-height:48px;width:100%;border:1px solid #b9cdc0;border-top:0;
+ border-radius:0 0 14px 14px;background:#edf4ec;color:#25513d;
+ font-size:12px;font-weight:800;text-align:left;padding:12px 19px
+}
+.concept-card .compare-action:hover,
+.concept-card .compare-action[aria-pressed="true"]{background:#d8e9db}
+.concept-card:focus-within{outline:2px solid #99c4a6;outline-offset:2px}
+.concept-card:nth-child(3n+2) .mini-base{background:linear-gradient(#94887e,#4c4946)}
+.concept-card:nth-child(3n+3) .mini-base{background:linear-gradient(#ece8df,#aab5a5)}
+/* Never pass these generic drawings off as completed customer projects. */
+.concept-compact .mini-tank{left:23%;width:54%;top:22%;height:40%}
+.concept-compact .mini-base{left:23%;width:54%;top:62%;height:28%}
+.concept-integrated .mini-tank{left:6%;width:88%;top:38%;height:27%}
+.concept-integrated .mini-base{left:6%;width:88%;top:65%;height:19%;box-shadow:0 -65px 0 11px #a2aca622}
+.concept-statement .mini-tank{left:9%;width:82%;top:24%;height:40%}
+.concept-statement .mini-base{left:9%;width:82%;top:64%;height:24%}
+.collection-empty{padding:35px;background:#eaf2e9;border:1px solid #c9d8ca;border-radius:12px;grid-column:1/-1}
+.collection-empty p{color:#43654d;font-size:13px}
+.collection-empty button,.clear-compare{
+ border:1px solid #81a48c;border-radius:8px;color:#1d5140;
+ background:#f4faf4;padding:10px 16px;min-height:44px;font-weight:800
+}
+.compare-tray{margin-top:38px;border:1px solid #b4cbbb;border-radius:15px;background:#e8f0e7;padding:26px}
+.compare-topline{display:flex;justify-content:space-between;align-items:center;gap:18px}
+.compare-topline h3{font:500 clamp(30px,4vw,46px)/1 "Cormorant Garamond",Georgia,serif;margin:12px 0 7px}
+#compareStatus{font-size:12px;color:#466a54}
+.compare-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.compare-item{min-width:0;background:#fff;border:1px solid #d2ded2;border-radius:12px;padding:22px}
+.compare-item h4{font:500 35px/1 "Cormorant Garamond",Georgia,serif;margin:12px 0 25px}
+.comparison-line{border-top:1px solid #dae7da;padding:15px 0}
+.comparison-line strong{display:block;font-size:11px;color:#325b45}
+.comparison-line p{font-size:11px;line-height:1.8;color:#607967;margin:7px 0 0}
+.compare-item .button{margin-top:10px;max-width:100%;white-space:normal;text-align:center}
+.compare-caveat{font-size:10px;color:#637968;line-height:1.7;margin:18px 0 0}
+.collection-transparency{
+ margin-top:29px;border-left:3px solid #739a7f;padding:10px 19px;
+ background:#eff2e9
+}
+.collection-transparency strong{font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+.collection-transparency p{font-size:11px;line-height:1.8;color:#5c7363;margin:5px 0}
+@media(max-width:1040px){
+ .direction-guide{grid-template-columns:1fr;padding-top:62px}
+ .direction-intro p{max-width:700px}
+}
+@media(max-width:620px){
+ .direction-guide{padding:55px 18px 26px}
+ .direction-intro h2{font-size:54px}
+ .direction-options{grid-template-columns:1fr}
+ .direction-option{min-height:124px;padding:17px 20px;gap:7px}
+ .direction-option strong{font-size:29px}
+ .collection-sort,.collection-sort select{width:100%}
+ .collection-sort select{flex:1;min-width:0}
+ .compare-tray{padding:18px}
+ .compare-topline{align-items:flex-start}
+ .compare-topline h3{font-size:34px}
+ .compare-cards{grid-template-columns:1fr}
+ .compare-item{padding:18px}
+ .compare-topline .clear-compare{flex-shrink:0}
+}
+@media(prefers-reduced-motion:reduce){
+ .direction-option{transition:none}
+ .direction-option:hover{transform:none}
+}
