@@ -21,6 +21,7 @@ import {studioLightProfile} from "./studioLightingV24";
 import {DragIntentGate} from "./dragIntentV25";
 import {boundedCameraDistance} from "./cameraZoomPolicyV25";
 import {frameIntervalV25,renderedFrameDeltaSeconds} from "./framePacingV25";
+import {galleryStudioPalette} from "./galleryStudioV17";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -57,6 +58,8 @@ export class AquariumScene {
   private pebbles: THREE.InstancedMesh | null = null;
   private reflectionTarget: THREE.WebGLRenderTarget | null = null;
   private readonly ambientLight = new THREE.HemisphereLight(0xc8f1e9,0x3e4540,1.3);
+  private readonly galleryGroundMaterial=new THREE.MeshStandardMaterial({color:0x273d3b,roughness:.89});
+  private readonly galleryWallMaterial=new THREE.MeshStandardMaterial({color:0x1c3637,roughness:.98});
   private readonly keyLight = new THREE.DirectionalLight(0xffe6d2,1.9);
   private readonly softFill = new THREE.DirectionalLight(0xd7ebf2,.76);
   private readonly glassMaterial = new THREE.MeshPhysicalMaterial({
@@ -147,8 +150,10 @@ export class AquariumScene {
   }
 
   private buildEnvironment(): void {
-    this.scene.background = new THREE.Color(0x9ba7a1);
-    this.scene.fog = new THREE.FogExp2(0x9ba7a1, 0.013);
+    // Charcoal-gallery presentation enhances glass and cabinet contrast without
+    // introducing unlicensed photos, HDRI downloads or extra GPU passes.
+    this.scene.background = new THREE.Color(0x11292c);
+    this.scene.fog = new THREE.FogExp2(0x11292c, 0.013);
     this.scene.add(this.ambientLight);
     this.keyLight.position.set(-5.5,8.5,7);
     this.keyLight.castShadow=true;
@@ -164,13 +169,11 @@ export class AquariumScene {
     this.scene.add(this.softFill);
     this.accentLight.position.set(0, 2.7, 0.2);
     this.scene.add(this.accentLight);
-    const groundMaterial = new THREE.MeshStandardMaterial({ color: 0xd1ccc1, roughness: 0.89 });
-    const ground = new THREE.Mesh(new THREE.BoxGeometry(40, 0.2, 40), groundMaterial);
+    const ground = new THREE.Mesh(new THREE.BoxGeometry(40, 0.2, 40), this.galleryGroundMaterial);
     ground.position.y = -2.06;
     ground.receiveShadow = true;
     this.scene.add(ground);
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(40, 20, 0.4),
-      new THREE.MeshStandardMaterial({ color: 0x9da69e, roughness: .98 }));
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(40, 20, 0.4),this.galleryWallMaterial);
     wall.position.set(0, 7, -9);
     this.scene.add(wall);
     // Contact occlusion remains visible in Balanced/mobile mode with shadows off.
@@ -538,6 +541,11 @@ export class AquariumScene {
     this.accentLight.intensity=p.tankAccent;
     this.accentLight.color.setHex(p.tankTint);
     this.renderer.toneMappingExposure=p.exposure;
+    const gallery=galleryStudioPalette(this.current.mood);
+    (this.scene.background as THREE.Color).setHex(gallery.background);
+    this.scene.fog?.color.setHex(gallery.fog);
+    this.galleryGroundMaterial.color.setHex(gallery.floor);
+    this.galleryWallMaterial.color.setHex(gallery.wall);
   }
 
   setQuality(quality: RenderQuality): void {
