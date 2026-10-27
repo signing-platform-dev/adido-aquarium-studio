@@ -16,3 +16,15 @@ An offscreen snapshot readback may still stall the GPU/CPU **when the user expli
 
 ## Deployment gate
 CI TypeScript, Vitest, Node tests and Vite must pass. Create independent static-only `aquaform-visual-v14-review`, verify every immutable asset against Git and put its own KV manifest before enabling its workers.dev route. Preserve V8–V13 workers and all six disabled commercial flags. If CI fails, correct source/tests before deploying.
+
+## Verified Visual V14 Release (27 October 2026)
+
+- The separate **static-only** preview `aquaform-visual-v14-review` is live at https://aquaform-visual-v14-review.adidogroup.workers.dev/ and 3D studio `/#designWorkspace`.
+- The immutable Vite `preview-build` was compiled from source commit `595cd819c5b9b5b199f4b2ce933d89f43664671a`. All **17** Cloudflare KV objects were checked against corresponding Git blob SHA-1 and UTF-8 byte counts. There are **12** newly uploaded revision-scoped assets and **5** reused files that had been compared for exact identity.
+- A distinct `review/v14-active-manifest` was created and read back before activation. The V14 Worker has exactly two bindings: `VISUAL_ASSETS` KV and `VISUAL_MANIFEST_KEY`, and no commerce, payment, D1 or staff capability. Workers.dev is on with preview URLs disabled.
+- The existing Visual V13 Worker still uses its original `review/v13-active-manifest`. The Access-protected commerce backend remains on its earlier version with **all six commercial flags false**.
+- A JavaScript-rendered public fetch confirmed the V14 3D page and collection load; `/_review/health` explicitly reports `backend=false,commerce=false,notifications=false,mediaPublication=false`; `/build-source.json` reports the expected SHA. Public `/api/commerce/config` and `/staff` return 404.
+- Initial source `Studio Checks` run `40501385193` passed **102 frontend Vitest cases and 84 backend/infrastructure Node cases (186 total)**, TypeScript checks and production build. The new V14 no-commerce smoke script and GitHub Action will run on main commits, checking pinned assets and restricted paths via safe GET/HEAD.
+- Compiled V14 JavaScript contains `preserveDrawingBuffer: false` and new bounded PNG readback logic.
+
+**Not yet verified:** exporting an actual 3D PNG and room-planner snapshot end-to-end on a physical Android browser, GPU/thermal improvements on physical devices, accurate refractive appearance, supplier-owned media rights or manufacturer-certified structure. Actual on-device performance and screenshots must guide further optimization, rather than inferring a gain from the buffer flag.
