@@ -15,3 +15,14 @@ This is a rendering-workload *upper bound*, not a measured GPU speedup or produc
 
 ## Stage gate
 Verify CI TypeScript, Vitest, Node tests and Vite; use a separately pinned Visual V15 KV-only Worker with 17 checked immutably published assets. Preserve earlier Visual V14 and all six false commerce flags.
+
+## Verified Visual V15 Publication and Security
+
+- New separate static-only public review Worker `aquaform-visual-v15-review` at https://aquaform-visual-v15-review.adidogroup.workers.dev/ and editor `/#designWorkspace`.
+- Immutable 17-file Vite build pinned to source commit `3838cda4662734678e247ee6af699972510fc53c` (includes correction for adaptive downshifts on already area-capped canvases). **12** new revision-scoped assets and **5** previously published assets after exact identity checks. Every referenced Cloudflare KV value was independently verified against Git blob SHA-1 and UTF-8 byte count before manifest activation.
+- Manifest key `review/v15-active-manifest` is separate from V14. Dedicated V15 Worker binds **only** static `VISUAL_ASSETS` KV and `VISUAL_MANIFEST_KEY`. Public workers.dev is enabled with preview URLs disabled. No D1, customer intake, email, payments or administrative routes.
+- GitHub CI `40504421235` passed **106 frontend Vitest and 87 Node backend/infrastructure tests (193)**, TypeScript, and Vite build before deployment.
+- Live browser fetch returned the V15 source and label; after initial edge propagation, `/_review/health` returned backend/commerce/notifications/mediaPublication all `false`, `/collection/` loaded, `/build-source.json` reported exact source, and public `/api/commerce/config` and `/staff` returned 404.
+- V14 still points to its own manifest and the Access-protected commercial backend is unchanged with all six approval/commerce flags false.
+- New `.github/workflows/visual-v15-smoke.yml` and 3 synthetic smoke tests add continuous verification of static build provenance, read-only access, noindex and inaccessible commerce/staff API routes.
+- **Not yet verified:** actual phone FPS gains, Android GPU memory, real customer PNG click/capture, successful Access login, licensed photos/GLBs or manufacturer engineering acceptance. This is an upper-bound GPU workload optimization, not a guaranteed speed improvement.
