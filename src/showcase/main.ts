@@ -7,8 +7,9 @@ import {CURRENT_MANUFACTURER_CATALOG,PUBLIC_MANUFACTURER_SPEC_SHA256} from "./ma
 const app=document.querySelector<HTMLElement>("#showcase");if(!app)throw Error("No showcase mount");
 const privateReview=import.meta.env.DEV && import.meta.env.VITE_PRIVATE_MEDIA_REVIEW==="1";
 app.innerHTML=`
-<header class="nav"><a href="/" class="brand">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a><nav><a href="#projects">The collection</a><a class="button line" href="/#designWorkspace">3D Studio ↗</a></nav></header>
-<main><section class="hero"><div class="intro"><span class="eyebrow">AQUAFORM / PRIVATE DESIGN REFERENCE ATELIER</span><h1>Water, designed<br><em>for living.</em></h1>
+<a href="#collectionMain" class="skip-to-content">Skip to collection content</a>
+<header class="nav"><a href="/" class="brand">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a><nav><a href="#projects">The collection</a><a href="/privacy/">Privacy</a><a class="button line" href="/#designWorkspace">3D Studio ↗</a></nav></header>
+<main id="collectionMain" tabindex="-1"><section class="hero"><div class="intro"><span class="eyebrow">AQUAFORM / PRIVATE DESIGN REFERENCE ATELIER</span><h1>Water, designed<br><em>for living.</em></h1>
 <p>Imagine aquariums as part of your room: sculptural cabinetry, architectural installations, intimate corners and tranquil interiors.</p>
 <div class="actions"><a class="button primary" href="#projects">Explore inspirations</a><a href="/">Open the 3D designer ↗</a></div>
 <small>Original photographs are private. The illustrations here are conceptual; product specifications and project attributions are not yet certified.</small></div>
@@ -48,7 +49,7 @@ app.innerHTML=`
 </section>
 <section class="closing"><span class="eyebrow">THE ART OF AN AQUATIC INTERIOR</span><h2>More than an aquarium.<br><em>A part of your home.</em></h2>
 <p>We're building a manufacturing-first 3D experience for cabinetry, glass and aquatic environments. All configurations remain conceptual until a specialist approves them.</p><a class="button primary" href="/">Start creating ↗</a></section>
-</main><footer>© AQUAFORM · ADIDO GROUP <span>Development preview · no products, prices or completed-project attribution implied</span></footer>
+</main><footer>© AQUAFORM · ADIDO GROUP <span>Development preview · no products, prices or completed-project attribution implied · <a href="/privacy/">Privacy and your data choices</a></span></footer>
 <div class="overlay" id="overlay" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
 <button type="button" class="close" id="close" aria-label="Close details">×</button>
 <div id="detailMedia"></div><div class="dialog-copy"><span class="eyebrow" id="dialogKind"></span><h2 id="dialogTitle"></h2>
