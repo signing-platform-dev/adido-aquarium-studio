@@ -3,6 +3,7 @@ import {STAFF_HTML_V13 as STAFF_HTML} from "./staff-page-stage13.mjs";
 import {handle5BAdmin,handle5BPublic} from "./commerce-stage5b.mjs";
 import {handle5CAdmin} from "./commerce-stage5c.mjs";
 import {handle5DAdmin} from "./commerce-stage5d.mjs";
+import {projectEnquiryForRole,projectEnquiryListForRole,accessClaimsWithinLifetime} from "./security-stage32.mjs";
 
 const JSON_HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"no-store",
   "x-content-type-options":"nosniff","referrer-policy":"no-referrer","x-frame-options":"DENY"};
@@ -60,8 +61,7 @@ export async function authorizeStaff(request,env){
     const expectedIssuer="https://"+domain;
     if(head.alg!=="RS256" || !head.kid || claims.iss!==expectedIssuer ||
       !(Array.isArray(claims.aud)?claims.aud.includes(env.ACCESS_AUD):claims.aud===env.ACCESS_AUD) ||
-      typeof claims.exp!=="number" || claims.exp*1000<=Date.now() ||
-      (typeof claims.nbf==="number" && claims.nbf*1000>Date.now()+30_000)) return null;
+      !accessClaimsWithinLifetime(claims)) return null;
     const email=typeof claims.email==="string"?claims.email.toLowerCase():"";
     const staff=list(env.STAFF_EMAILS),manufacturer=list(env.MANUFACTURER_EMAILS),finance=list(env.FINANCE_EMAILS);
     if(!staff.has(email)&&!manufacturer.has(email)&&!finance.has(email))return null;
@@ -177,7 +177,8 @@ async function admin(request,env,path,identity){
     return respond(identity);
   if(request.method==="GET"&&path==="/api/commerce/admin/requests"){
     const result=await env.DB.prepare("SELECT ticket,name,location,status,quote_status,created_at,updated_at,revision FROM enquiries ORDER BY created_at DESC LIMIT 75").all();
-    return respond({requests:result.results});
+    const projected=projectEnquiryListForRole(result.results,identity);
+    return projected?respond({requests:projected}):fail("Role not allowed",403);
   }
   const match=path.match(/^\/api\/commerce\/admin\/requests\/([A-Z0-9-]+)(?:\/(status|quote|approve))?$/);
   if(!match)return fail("Unknown staff endpoint",404);
@@ -186,8 +187,8 @@ async function admin(request,env,path,identity){
   const row=await caseOf(env.DB,ticket);
   if(!row)return fail("Unknown ticket",404);
   if(request.method==="GET"&&!action){
-    // Everything here is private staff-only data; never expose to public tracking.
-    return respond({request:{...row,token_hash:undefined}});
+    const projected=projectEnquiryForRole(row,identity);
+    return projected?respond({request:projected}):fail("Role not allowed",403);
   }
   if(request.method!=="POST")return fail("Unsupported method",405);
   if(!sameOrigin(request))return fail("Cross-origin staff changes are not accepted",403);
