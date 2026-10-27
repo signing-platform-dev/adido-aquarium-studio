@@ -21,7 +21,8 @@ test("unauthorised staff cannot create manufacturer catalogue approvals",async()
   const path="/api/commerce/admin/catalogue";
   const missing=await handle5BAdmin(request(path,draft),{DB:db},null,deps);
   assert.equal(missing.status,401);
-  const noManufacturer=await handle5BAdmin(request(path,draft),{DB:db},staff,deps);
+  const noManufacturer=await handle5BAdmin(request(path,draft),
+    {DB:db,BUSINESS_APPROVED:"true",ENABLE_OPERATIONS_WRITES:"true"},staff,deps);
   assert.equal(noManufacturer.status,403);
   const noOrigin=await handle5BAdmin(request(path,draft,"https://other.example"),
     {DB:db,BUSINESS_APPROVED:"true",ENABLE_OPERATIONS_WRITES:"true"},maker,deps);
