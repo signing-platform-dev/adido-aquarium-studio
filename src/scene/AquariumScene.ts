@@ -20,6 +20,7 @@ import {boundedCanvasPixelRatio} from "./canvasPixelBudget";
 import {studioLightProfile} from "./studioLightingV24";
 import {DragIntentGate} from "./dragIntentV25";
 import {boundedCameraDistance} from "./cameraZoomPolicyV25";
+import {frameIntervalV25} from "./framePacingV25";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -662,7 +663,8 @@ export class AquariumScene {
     const delta = this.lastFrame ? Math.min((timestamp - this.lastFrame) / 1000, 0.05) : 0;
     this.lastFrame = timestamp;
     if (!document.hidden && !this.isReducedMotion) this.elapsed += delta;
-    const frameInterval = this.quality === "high" ? 16 : 32;
+    const frameInterval=frameIntervalV25(this.quality,
+      this.gesture.fingers>0,this.isReducedMotion);
     if (document.hidden || !this.visible || timestamp - this.lastRender < frameInterval) {
       if(document.hidden||!this.visible)this.frameMeter.sample(timestamp,false,this.quality,0,0);
       this.raf = requestAnimationFrame(this.tick);
