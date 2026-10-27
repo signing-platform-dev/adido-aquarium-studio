@@ -31,15 +31,27 @@ export class DeviceReviewSession{
     if(!Number.isInteger(count)||count<2||count>20)throw Error("Invalid device check sample count");
   }
   start(quality:RenderQuality,now=Date.now()):void{
-    this.records=[];this.startedAt=now||1;this.quality=quality;
+    if(!["balanced","high"].includes(quality)||!Number.isFinite(now)||now<=0)
+      throw Error("Invalid local device check start");
+    this.records=[];this.startedAt=now;this.quality=quality;
   }
   cancel():void{this.records=[];this.startedAt=0}
   get active(){return this.startedAt!==0}
   push(reading:FrameReading,now=Date.now()):DeviceCheckUpdate|null{
     if(!this.active)return null;
-    if(now<this.startedAt||now-this.startedAt>36000||reading.quality!==this.quality){
+    // A broken graphics reading must never become a misleading performance
+    // report. Do not retain invalid values or any device-identifying text.
+    const finiteCounter=(v:number)=>Number.isFinite(v)&&v>=0&&v<=100_000_000;
+    const valid=Number.isFinite(now)&&now>=this.startedAt&&now-this.startedAt<=36000
+      &&reading.quality===this.quality
+      &&finiteCounter(reading.fps)
+      &&Number.isInteger(reading.drawCalls)&&finiteCounter(reading.drawCalls)
+      &&Number.isInteger(reading.triangles)&&finiteCounter(reading.triangles)
+      &&(reading.renderScale===undefined||
+        (Number.isFinite(reading.renderScale)&&reading.renderScale>0&&reading.renderScale<=1));
+    if(!valid){
       this.cancel();
-      return {type:"cancelled",message:"Check interrupted. Keep the editor visible and leave quality unchanged."};
+      return {type:"cancelled",message:"Invalid or interrupted local frame sample. Retry with the editor visible and quality unchanged."};
     }
     this.records.push({...reading});
     if(this.records.length<this.count)return {type:"progress",sample:this.records.length,total:this.count};
