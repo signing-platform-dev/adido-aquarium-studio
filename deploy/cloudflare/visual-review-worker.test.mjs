@@ -49,3 +49,38 @@ test("unbound or incomplete KV fails without serving mixed-version files",async(
   assert.equal((await worker.fetch(new Request("https://preview.example/"),
     {VISUAL_ASSETS:missing})).status,503);
 });
+
+test("can reuse only explicitly pinned immutable chunk from earlier verified source",async()=>{
+  const older="b".repeat(40),active="c".repeat(40),calls=[];
+  const kv={async get(key){
+    calls.push(key);
+    if(key==="review/active-manifest")return {
+      revision:active,paths:["index.html","assets/hello.js"],
+      assetRevisions:{"assets/hello.js":older}
+    };
+    if(key===`review/${active}/index.html`)return "<h1>Current V8</h1>";
+    if(key===`review/${older}/assets/hello.js`)return "console.log('immutable chunk')";
+    return null;
+  }};
+  const homepage=await worker.fetch(new Request("https://preview.example/"),{VISUAL_ASSETS:kv});
+  assert.equal(homepage.status,200);
+  assert.match(await homepage.text(),/Current V8/);
+  const chunk=await worker.fetch(new Request("https://preview.example/assets/hello.js"),{VISUAL_ASSETS:kv});
+  assert.equal(chunk.status,200);
+  assert.match(await chunk.text(),/immutable chunk/);
+  assert.equal(calls.some(x=>x===`review/${older}/assets/hello.js`),true);
+  assert.equal(chunk.headers.get("X-AQUAFORM-Preview-Revision"),active);
+});
+test("rejects invalid alias or one that points HTML into an older preview",async()=>{
+  for(const bad of [
+    {"assets/hello.js":"../old"},
+    {"index.html":"b".repeat(40)}
+  ]){
+    const kv={get:async key=>key==="review/active-manifest"?
+      {revision:"c".repeat(40),paths:["index.html","assets/hello.js"],assetRevisions:bad}:
+      "old-content-should-never-leak"};
+    const route=Object.hasOwn(bad,"index.html")?"/":"/assets/hello.js";
+    const response=await worker.fetch(new Request("https://preview.example"+route),{VISUAL_ASSETS:kv});
+    assert.equal(response.status,503);
+  }
+});
