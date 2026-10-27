@@ -8,6 +8,7 @@ import { snapPosition } from "../configurator/logic";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { makeFinishMaterial } from "./materialLibrary";
 import { initialRenderQuality, renderProfile } from "./quality";
+import { TouchGestureGate } from "./touchGestureGate";
 import { makeOpticalStudio,studioFrame,type StudioView } from "./opticalStudio";
 import { makeCabinetDoor, makeGlassAccents, studioContactShadowTexture, LocalFrameMeter, type FrameReading } from "./premiumDetails";
 
@@ -72,6 +73,7 @@ export class AquariumScene {
   private lastFrame = 0;
   private selectedId: string | null = null;
   private movingId: string | null = null;
+  private readonly gesture=new TouchGestureGate();
   private current: AquariumDesign;
   private destroyed = false;
 
@@ -342,46 +344,74 @@ export class AquariumScene {
     this.raycaster.setFromCamera(this.pointer, this.camera);
   }
 
+  /** Undo any in-progress drag if a second finger enters or a pointer is cancelled. */
+  private cancelMovement(pointerId:number|null):void{
+    if(this.movingId){
+      const model=this.entities.get(this.movingId);
+      const original=this.current.placements.find(p=>p.id===this.movingId);
+      if(model&&original)model.position.set(original.x*1.8,model.position.y,original.z*.69);
+    }
+    this.movingId=null;
+    this.orbit.enabled=true;
+    if(pointerId!==null&&this.renderer.domElement.hasPointerCapture(pointerId))
+      this.renderer.domElement.releasePointerCapture(pointerId);
+  }
+
   private onPointerDown = (e: PointerEvent): void => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if(e.pointerType==="mouse"&&e.button!==0)return;
+    // A second finger is always camera navigation, never a second object drag.
+    if(this.gesture.fingers>0){
+      const first=this.gesture.draggingPointer;
+      const outcome=this.gesture.down(e.pointerId,false);
+      if(outcome==="cancel-drag")this.cancelMovement(first);
+      return;
+    }
     this.readPointer(e);
-    const intersections = this.raycaster.intersectObjects([...this.entities.values()], true);
-    const hit = intersections[0];
-    if (!hit) { this.handlers.onSelect(null); return; }
-    let ancestor: THREE.Object3D | null = hit.object;
-    while (ancestor && !ancestor.userData.placementId) ancestor = ancestor.parent;
-    const id = ancestor?.userData.placementId as string | undefined;
-    if (!id) return;
+    const intersections=this.raycaster.intersectObjects([...this.entities.values()],true);
+    let ancestor:THREE.Object3D|null=intersections[0]?.object??null;
+    while(ancestor&&!ancestor.userData.placementId)ancestor=ancestor.parent;
+    const id=ancestor?.userData.placementId as string|undefined;
+    const decision=this.gesture.down(e.pointerId,Boolean(id));
+    if(decision!=="drag"||!id){
+      if(!id)this.handlers.onSelect(null);
+      return;
+    }
     this.handlers.onSelect(id);
-    this.movingId = id;
-    this.orbit.enabled = false;
+    this.movingId=id;
+    this.orbit.enabled=false;
     this.renderer.domElement.setPointerCapture(e.pointerId);
   };
 
-  private onPointerMove = (e: PointerEvent): void => {
-    if (!this.movingId) return;
+  private onPointerMove=(e:PointerEvent):void=>{
+    if(!this.movingId||!this.gesture.canDrag(e.pointerId))return;
     this.readPointer(e);
-    if (!this.raycaster.ray.intersectPlane(this.floorPlane, this.intersection)) return;
-    const local = this.tank.worldToLocal(this.intersection.clone());
-    const x = clamp(local.x / 1.8, -1, 1);
-    const z = clamp(local.z / 0.69, -1, 1);
-    const model = this.entities.get(this.movingId);
-    if (model) model.position.set(x * 1.8, model.position.y, z * 0.69);
+    if(!this.raycaster.ray.intersectPlane(this.floorPlane,this.intersection))return;
+    const local=this.tank.worldToLocal(this.intersection.clone());
+    const x=clamp(local.x/1.8,-1,1),z=clamp(local.z/.69,-1,1);
+    const model=this.entities.get(this.movingId);
+    if(model)model.position.set(x*1.8,model.position.y,z*.69);
   };
 
-  private onPointerEnd = (e: PointerEvent): void => {
-    const id = this.movingId;
-    this.movingId = null;
-    this.orbit.enabled = true;
-    if (!id) return;
-    if (this.renderer.domElement.hasPointerCapture(e.pointerId)) this.renderer.domElement.releasePointerCapture(e.pointerId);
-    const model = this.entities.get(id);
-    const previous = this.current.placements.find(p => p.id === id);
-    if (!model || !previous) return;
-    const x = clamp(model.position.x / 1.8, -1, 1);
-    const z = clamp(model.position.z / 0.69, -1, 1);
-    const snapped = snapPosition(x, z, this.current);
-    if (Math.abs(previous.x - snapped.x) > 0.001 || Math.abs(previous.z - snapped.z) > 0.001) this.handlers.onMove(id, snapped.x, snapped.z);
+  private onPointerEnd=(e:PointerEvent):void=>{
+    const decision=this.gesture.end(e.pointerId,e.type==="pointercancel");
+    if(decision==="other")return;
+    if(decision==="cancel-drag"){
+      this.cancelMovement(e.pointerId);
+      return;
+    }
+    const id=this.movingId;
+    this.movingId=null;
+    this.orbit.enabled=true;
+    if(this.renderer.domElement.hasPointerCapture(e.pointerId))
+      this.renderer.domElement.releasePointerCapture(e.pointerId);
+    if(!id)return;
+    const model=this.entities.get(id);
+    const previous=this.current.placements.find(p=>p.id===id);
+    if(!model||!previous)return;
+    const x=clamp(model.position.x/1.8,-1,1),z=clamp(model.position.z/.69,-1,1);
+    const snapped=snapPosition(x,z,this.current);
+    if(Math.abs(previous.x-snapped.x)>.001||Math.abs(previous.z-snapped.z)>.001)
+      this.handlers.onMove(id,snapped.x,snapped.z);
     else model.position.set(previous.x*1.8,model.position.y,previous.z*.69);
   };
 
@@ -615,6 +645,7 @@ export class AquariumScene {
 
   dispose(): void {
     this.destroyed = true;
+    this.gesture.reset();
     cancelAnimationFrame(this.raf);
     this.resize.disconnect();
     this.visibilityObserver?.disconnect();
