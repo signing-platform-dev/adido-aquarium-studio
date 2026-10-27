@@ -38,7 +38,8 @@ export function checkOfflineSource(root=ROOT,{dist=false,revision=null,label=nul
     const worker=read(root,"deploy/cloudflare/visual-review-worker.js");
     return worker.includes('path==="/privacy/"')&&worker.includes('"/api"')&&
       worker.includes('"/staff"')&&worker.includes('["GET","HEAD"]')&&
-      worker.includes('noindex, nofollow')&&!worker.includes("env.COMMERCE");
+      worker.includes('noindex, nofollow')&&
+      worker.includes('return respond(null,308,')&&!worker.includes("env.COMMERCE");
   });
   check("three_vite_entries",()=>{
     const config=read(root,"vite.config.ts");
