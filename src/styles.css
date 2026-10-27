@@ -393,3 +393,16 @@ font-weight:800;gap:15px;margin-top:21px;color:#406a52}
  .room-nudge-controls [data-room-move="reset"]{grid-column:1/-1}
  .room-toolbar #roomRemove{width:100%;flex:1 1 100%}
 }
+
+
+/* Stage 30: landmark bypass + robust keyboard focus without page animation. */
+.skip-to-main{position:fixed;z-index:9999;top:-120px;left:14px;background:#f2fff1;
+ color:#173e37;padding:12px 18px;border:3px solid #217c5a;border-radius:8px;
+ font-size:13px;font-weight:800;text-decoration:none}
+.skip-to-main:focus{top:12px}
+#mainStudio:focus{outline:none}
+#architectureChooser,#designWorkspace,#roomPlannerArea,#commerceArea{scroll-margin-top:24px}
+.site-bar nav a:focus-visible,.journey-path a:focus-visible,
+.journey-path button:focus-visible{outline:3px solid #a8eac5;outline-offset:3px}
+@media(max-width:620px){.site-bar nav{flex-wrap:wrap;row-gap:10px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
