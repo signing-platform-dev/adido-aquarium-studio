@@ -30,3 +30,12 @@ The original 37 source-development rounds remain addressed. Stages 38–43 are a
 - **Stage 38 can close** only with full checkout + passing complete test/build transcripts tied to a source revision and review of defects.
 - **Stage 39 can close** only after concrete device/browser/AI/keyboard/accessibility evidence tied to that same tested revision.
 - Maintain an Actions-free route where possible; use paid organization runner minutes only if an essential check cannot be performed elsewhere and the owner authorizes it.
+
+## Continued source implementation — same-day second pass
+- **Rendered-frame animation correctness:** `src/scene/framePacingV25.ts` defines a capped visible-render delta. `src/scene/AquariumScene.ts` now advances fish/water only from consecutive *rendered* timestamps rather than all requestAnimationFrame callbacks. This avoids slowing animation under Balanced's deliberate lower rendering rate and avoids fast-forward after a hidden-tab gap.
+- **Interrupted gestures:** aquarium editing now cancels an unfinished decoration movement, clears pointer/drag intent state and restores the orbit camera when the window loses focus or the document becomes hidden. Both listeners are removed on disposal. This prevents a cancelled touch interaction from leaving navigation locked.
+- **New regression coverage:** `tests/mobile-stage25-frame-pacing.test.ts` checks the timing policy and malformed clocks; `tests/scene-interruption-stage39.test.ts` covers actual gesture gate reset plus source registration/disposal contracts.
+- **Verification executed without paid CI:** fetched current GitHub production-source frame pacing and touch/drag helpers were directly evaluated in isolated V8 after removing their TypeScript type-only syntax; 32/32 focused runtime/static integration assertions passed. These are **scoped assertions** — they are not a complete TypeScript/Vitest/Vite build, WebGL runtime test, or physical Android result. Separately this turn's preceding checkpoint verified 14/14 exact-device-reading checks (with modified TS syntax) in the same scoped way.
+- **Release decision remains NO-GO.** Stages 38/39 stay in progress. Do not trigger workflows, deploy V16+, activate D1 commercial APIs, or count unexecuted Vitest test files as passing results.
+
+**Next hard dependency:** reliable independent clean checkout with full dependencies to execute the full Node/SQLite/Vitest/TypeScript/Vite suite, followed by real device and browser QA. Treat those as mandatory acceptance evidence rather than documentation-only tasks.
