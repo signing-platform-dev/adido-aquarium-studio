@@ -1,3 +1,4 @@
+import {MAX_PLACEMENTS} from "./limits";
 import { isAssetId, type AssetId } from "../catalog";
 
 export const DESIGN_VERSION = 3;
@@ -67,7 +68,7 @@ export function validateDesign(raw: unknown): AquariumDesign | null {
   if (!["natural", "evening", "marine"].includes(String(data.mood))) return null;
   const inRange = (v: unknown, min: number, max: number) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
   if (!inRange(data.widthCm, 60, 200) || !inRange(data.depthCm, 30, 80) || !inRange(data.heightCm, 35, 80) || !inRange(data.light, 25, 100)) return null;
-  if (!Array.isArray(data.placements) || data.placements.length > 120) return null;
+  if (!Array.isArray(data.placements) || data.placements.length > MAX_PLACEMENTS) return null;
   const ids = new Set<string>();
   const placements: Placement[] = [];
   for (const p of data.placements) {
