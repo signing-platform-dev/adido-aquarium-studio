@@ -11,3 +11,10 @@ export function frameIntervalV25(
   if(reducedMotion)return interacting?33:50;
   return quality==="high"?16:interacting?16:33;
 }
+
+/** Time step between rendered (not merely requested) animation frames. */
+export function renderedFrameDeltaSeconds(nowMs:number,previousRenderMs:number):number{
+  if(!Number.isFinite(nowMs)||!Number.isFinite(previousRenderMs)||
+     nowMs<0||previousRenderMs<=0||nowMs<=previousRenderMs)return 0;
+  return Math.min((nowMs-previousRenderMs)/1000,0.05);
+}
