@@ -128,7 +128,11 @@ test("complete isolated Stage 5A–5D signed JWT → quote → customer decision
     assert.equal(JSON.parse(row.design_json).structure.family,"statement");
     assert.equal((await send("/api/commerce/track",env,
       {ticket,secret:"f".repeat(64)})).status,404);
-    assert.equal((await send("/api/commerce/track",env,{ticket,secret})).status,200);
+    const initialTracking=await renderStatus(await send("/api/commerce/track",env,{ticket,secret}));
+    assert.equal(initialTracking.status,200);
+    assert.equal(initialTracking.body.quoteReady,false);
+    assert.equal(initialTracking.body.paymentAvailable,false);
+    assert.equal(Object.hasOwn(initialTracking.body,"lastRecordedMilestone"),false);
     r=await worker.fetch(adminGet("/staff",tokens.staff),env);
     assert.equal(r.status,200);
     assert.match(r.headers.get("content-security-policy"),/default-src 'none'/);
@@ -189,6 +193,8 @@ test("complete isolated Stage 5A–5D signed JWT → quote → customer decision
       {revision,approvalReference:"SYNTH-MFG-SIGNOFF"}),env)).status,200);revision++;
     // Never expose internally approved but undelivered quotes to receipt holders.
     assert.equal((await send("/api/commerce/customer/quote",env,{ticket,secret})).status,404);
+    const awaitingDelivery=await renderStatus(await send("/api/commerce/track",env,{ticket,secret}));
+    assert.equal(awaitingDelivery.body.quoteReady,false);
     assert.equal((await worker.fetch(adminPost(prefix+ticket+"/status",tokens.staff,
       {revision,status:"quoted",evidence:""}),env)).status,422);
     response=await renderStatus(await worker.fetch(adminPost(prefix+ticket+"/issue",tokens.staff,
@@ -216,6 +222,12 @@ test("complete isolated Stage 5A–5D signed JWT → quote → customer decision
     const nextMilestone=await worker.fetch(adminPost(prefix+ticket+"/milestones",tokens.staff,
       {revision,stage:"materials_reviewed",evidence:"Synthetic materials assessment"}),env);
     assert.equal(nextMilestone.status,201);revision++;
+    const tracked=await renderStatus(await send("/api/commerce/track",env,{ticket,secret}));
+    assert.equal(tracked.status,200);
+    assert.equal(tracked.body.quoteReady,true);
+    assert.equal(tracked.body.lastRecordedMilestone,"materials_reviewed");
+    assert.equal(tracked.body.milestoneVerifiedForCustomer,false);
+    assert.equal(Object.hasOwn(tracked.body,"evidence"),false);
 
     // Commission based only on an ACTUAL CONTRACT, not a fabricated default rate.
     const contract={reference:"AQ-CONTRACT-TEST",partner:"Synthetic Cabinet Partner",
@@ -250,6 +262,12 @@ test("complete isolated Stage 5A–5D signed JWT → quote → customer decision
     assert.equal(response.body.commissionMinor,-500);
     const balance=await renderStatus(await worker.fetch(adminGet(comm+"/summary",tokens.finance),env));
     assert.equal(balance.status,200);assert.equal(balance.body.earnedMinor,750);
+    const verifiedFinance=await renderStatus(await worker.fetch(
+      adminGet(comm+"/reconciliation",tokens.finance),env));
+    assert.equal(verifiedFinance.status,200);
+    assert.equal(verifiedFinance.body.internallyReconciled,true);
+    assert.equal(verifiedFinance.body.externalBankSettlementConfirmed,false);
+    assert.equal(verifiedFinance.body.availableMinor,750);
     response=await renderStatus(await worker.fetch(adminPost(comm+"/payouts",tokens.finance,{
       reference:"SYNTHETIC-PAYOUT-001",proof:"Synthetic outgoing transfer reference",amountMinor:700
     }),env));
