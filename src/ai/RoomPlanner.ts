@@ -468,6 +468,32 @@ export class RoomPlanner {
       this.refreshComposition();
       this.status("Refreshed the room concept using your current 3D aquarium design.");
     });
+    this.el<HTMLButtonElement>("roomRemove").addEventListener("click",()=>this.clearPhoto());
+    this.overlay.addEventListener("keydown",event=>{
+      if(!this.imageWidth||this.photoPending||this.disposed)return;
+      const next=arrowOverlay(this.active,event.key,event.shiftKey);
+      if(!next)return;
+      event.preventDefault();
+      this.active=next;
+      this.drawOverlay();
+      this.status("Aquarium mock-up moved on the picture. Placement is visual only; not a measurement.");
+    });
+    this.root.querySelectorAll<HTMLButtonElement>("[data-room-move]").forEach(button=>{
+      button.addEventListener("click",()=>{
+        if(!this.imageWidth||this.photoPending||this.disposed)return;
+        const key={
+          up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight"
+        }[button.dataset.roomMove||"" as "up"|"down"|"left"|"right"];
+        if(button.dataset.roomMove==="reset"){
+          this.active={x:.32,y:.45,width:.36,height:.29};
+          this.drawOverlay();
+        }else if(key){
+          const next=arrowOverlay(this.active,key);
+          if(next){this.active=next;this.drawOverlay();}
+        }
+        this.status("Room placement adjusted locally. No real-world clearance or support has been verified.");
+      });
+    });
     this.el<HTMLInputElement>("roomScale").addEventListener("input",e=>{
       const w=Math.max(.18,Math.min(.70,Number((e.target as HTMLInputElement).value)/100));
       this.active=resizeOverlay(this.active,w,this.callbacks.aspectRatio()||1.7);
