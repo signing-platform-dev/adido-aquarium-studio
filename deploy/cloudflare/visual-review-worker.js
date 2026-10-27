@@ -70,8 +70,16 @@ export default {
        typeof manifest.revision!=="string"||
        !/^[0-9a-f]{40}$/.test(manifest.revision))
       return respond("Not found",404);
+    // Immutable content-hashed chunks can be reused across verified builds.
+    // Only an explicit, revision-scoped allowlist may reference an earlier key.
+    // The release process MUST verify matching Git blob digests before aliasing.
+    const alias=manifest.assetRevisions?.[filename];
+    if(alias!==undefined&&(!filename.startsWith("assets/")||
+      typeof alias!=="string"||!/^[0-9a-f]{40}$/.test(alias)))
+      return respond("Invalid preview asset revision",503);
+    const assetRevision=alias??manifest.revision;
     let body;
-    try{body=await env.VISUAL_ASSETS.get("review/"+manifest.revision+"/"+filename,"text")}
+    try{body=await env.VISUAL_ASSETS.get("review/"+assetRevision+"/"+filename,"text")}
     catch{return respond("Visual preview temporarily unavailable",503)}
     if(body===null)return respond("Visual preview asset missing",503);
     const ext=filename.slice(filename.lastIndexOf("."));
