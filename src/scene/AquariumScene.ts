@@ -132,6 +132,8 @@ export class AquariumScene {
     this.renderer.domElement.addEventListener("pointermove", this.onPointerMove);
     this.renderer.domElement.addEventListener("pointerup", this.onPointerEnd);
     this.renderer.domElement.addEventListener("pointercancel", this.onPointerEnd);
+    window.addEventListener("blur",this.onInteractionInterrupt);
+    document.addEventListener("visibilitychange",this.onVisibilityInterrupt);
     this.resize = new ResizeObserver(() => this.resizeCanvas());
     if ("IntersectionObserver" in window) {
       this.visibilityObserver = new IntersectionObserver(entries => {
@@ -374,6 +376,17 @@ export class AquariumScene {
     if(pointerId!==null&&this.renderer.domElement.hasPointerCapture(pointerId))
       this.renderer.domElement.releasePointerCapture(pointerId);
   }
+
+  private onInteractionInterrupt=():void=>{
+    if(this.destroyed)return;
+    if(this.movingId)this.cancelMovement(this.gesture.draggingPointer);
+    this.gesture.reset();
+    this.dragIntent.cancel();
+    this.orbit.enabled=true;
+  };
+  private onVisibilityInterrupt=():void=>{
+    if(document.hidden)this.onInteractionInterrupt();
+  };
 
   private onPinchPointerCapture=(e:PointerEvent):void=>{
     const originalPointer=this.gesture.draggingPointer;
@@ -722,6 +735,8 @@ export class AquariumScene {
     this.renderer.domElement.removeEventListener("pointermove", this.onPointerMove);
     this.renderer.domElement.removeEventListener("pointerup", this.onPointerEnd);
     this.renderer.domElement.removeEventListener("pointercancel", this.onPointerEnd);
+    window.removeEventListener("blur",this.onInteractionInterrupt);
+    document.removeEventListener("visibilitychange",this.onVisibilityInterrupt);
     this.orbit.dispose();
     this.atmosphere.dispose();
     disposeTree(this.scene);
