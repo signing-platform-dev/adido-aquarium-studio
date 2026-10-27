@@ -1,8 +1,8 @@
 name: Studio Checks
+# Quota conservation: opt-in manually only; local checks and direct Cloudflare
+# publication do not use GitHub Actions minutes.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
