@@ -1,8 +1,6 @@
 name: AQUAFORM Visual V10 Public Safety Smoke
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 permissions:
   contents: read
 jobs:
