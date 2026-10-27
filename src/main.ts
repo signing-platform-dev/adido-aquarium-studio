@@ -166,6 +166,13 @@ app.innerHTML = `
         <div class="two-buttons"><button class="subtle" id="rotatePiece" disabled>Rotate 15°</button><button class="subtle" id="removePiece" disabled>Remove</button></div>
         <div class="two-buttons"><button class="subtle" id="undo" disabled>Undo</button><button class="subtle" id="redo" disabled>Redo</button></div>
         <div class="advisor"><b>Design review</b><p id="advice">Manufacturer review required before a quotation.</p><ul id="reviewList" class="review-list"></ul></div>
+        <details class="manufacturer-worksheet" id="worksheetPanel">
+          <summary>Manufacturer checklist · concept only</summary>
+          <p>The supplier must independently check every item. Customer choices are not approvals.</p>
+          <p id="worksheetStatus" role="status" aria-live="polite"></p>
+          <div id="worksheetItems" class="worksheet-items"></div>
+          <button type="button" id="downloadWorksheet" class="subtle">Download local checklist (JSON)</button>
+        </details>
       </section>
     </aside>
   </div>
