@@ -53,13 +53,12 @@ export default {
       return respond("Preview is read-only",405,{"Allow":"GET, HEAD"});
     if(DENY_PREFIX.some(prefix=>path===prefix||path.startsWith(prefix+"/")))
       return respond("Not available in the visual preview",404);
-    if(path==="/privacy"){
-      const next=new URL(url);next.pathname="/privacy/";
-      return Response.redirect(next.toString(),308);
-    }
-    if(path==="/collection"){
-      const next=new URL(url);next.pathname="/collection/";
-      return Response.redirect(next.toString(),308);
+    if(path==="/privacy"||path==="/collection"){
+      const next=new URL(url);
+      next.pathname=path+"/";
+      // Redirects are still part of the private review surface. Preserve
+      // noindex, no-store, anti-framing and permission restrictions here too.
+      return respond(null,308,{"Location":next.toString()});
     }
     if(path==="/_review/health"){
       return respond(JSON.stringify({mode:"visual-only",backend:false,
