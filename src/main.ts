@@ -14,6 +14,7 @@ import { DESIGN_PRESETS, applyPreset, createBrief, placementOffsetsCm, offsetsTo
 import { validateDesign, type AquariumOptions } from "./state/design";
 import {canAddPlacement,MAX_PLACEMENTS} from "./state/limits";
 import {makeManufacturerReviewPack} from "./commerce/manufacturerHandoff";
+import {buildManufacturerWorksheet} from "./configurator/manufacturerWorksheetV28";
 import { DEFAULT_DESIGN, DesignHistory, cloneDesign, externalVolumeLitres, loadDesign, makePlacement, saveDesign, STORAGE_KEY, type AquariumDesign } from "./state/design";
 
 const app = document.querySelector<HTMLDivElement>("#app");
