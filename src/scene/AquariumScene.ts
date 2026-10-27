@@ -17,6 +17,7 @@ import {AdaptivePixelBudget} from "./adaptivePixelBudget";
 import {swimPose} from "./swimPose";
 import {captureAquariumSnapshot} from "./snapshotCapture";
 import {boundedCanvasPixelRatio} from "./canvasPixelBudget";
+import {studioLightProfile} from "./studioLightingV24";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -52,6 +53,7 @@ export class AquariumScene {
   private readonly ownedTextures: THREE.Texture[] = [];
   private pebbles: THREE.InstancedMesh | null = null;
   private reflectionTarget: THREE.WebGLRenderTarget | null = null;
+  private readonly ambientLight = new THREE.HemisphereLight(0xc8f1e9,0x3e4540,1.3);
   private readonly keyLight = new THREE.DirectionalLight(0xffe6d2,1.9);
   private readonly softFill = new THREE.DirectionalLight(0xd7ebf2,.76);
   private readonly glassMaterial = new THREE.MeshPhysicalMaterial({
@@ -142,8 +144,7 @@ export class AquariumScene {
   private buildEnvironment(): void {
     this.scene.background = new THREE.Color(0x9ba7a1);
     this.scene.fog = new THREE.FogExp2(0x9ba7a1, 0.013);
-    const ambient = new THREE.HemisphereLight(0xc8f1e9, 0x3e4540, 1.3);
-    this.scene.add(ambient);
+    this.scene.add(this.ambientLight);
     this.keyLight.position.set(-5.5,8.5,7);
     this.keyLight.castShadow=true;
     this.keyLight.shadow.mapSize.set(1024,1024);
@@ -228,9 +229,8 @@ export class AquariumScene {
     this.scene.background = new THREE.Color(0x9ba7a1);
     if (this.scene.fog instanceof THREE.FogExp2) this.scene.fog.color.setHex(0x9ba7a1);
     this.waterMaterial.color.setHex(mood[1]);
-    this.accentLight.color.setHex(mood[2]);
-    this.accentLight.intensity = design.light / 8;
     this.atmosphere.setMood(design.mood, design.light);
+    this.applyStudioLighting();
     this.buildFurniture(design);
     if (this.gridVisible) this.drawGrid();
     const wanted = new Set(design.placements.map(p => p.id));
@@ -502,10 +502,24 @@ export class AquariumScene {
     this.grid.visible=this.gridVisible;
   }
 
+  /** Pure, conservative art-direction values only; not a claim of physical lux/PAR. */
+  private applyStudioLighting():void{
+    const p=studioLightProfile(this.current.mood,this.current.light,this.quality);
+    this.ambientLight.intensity=p.hemisphere;
+    this.keyLight.intensity=p.key;
+    this.keyLight.color.setHex(p.keyTint);
+    this.softFill.intensity=p.fill;
+    this.softFill.color.setHex(p.fillTint);
+    this.accentLight.intensity=p.tankAccent;
+    this.accentLight.color.setHex(p.tankTint);
+    this.renderer.toneMappingExposure=p.exposure;
+  }
+
   setQuality(quality: RenderQuality): void {
     this.quality=quality;
     this.pixelBudget.reset(quality);
     const profile=renderProfile(quality);
+    this.applyStudioLighting();
     this.renderer.setPixelRatio(this.effectiveCanvasDpr());
     this.renderer.shadowMap.enabled=quality==="high";
     this.keyLight.castShadow=quality==="high";
