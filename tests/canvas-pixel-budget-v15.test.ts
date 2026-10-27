@@ -30,7 +30,8 @@ describe("Stage 20 / Visual V15 bounded WebGL canvas workload",()=>{
   it("rejects invalid dimensions or scale; an invalid DPR degrades safely",()=>{
     for(const input of [[0,900,2,"balanced"],[-1,900,2,"high"],[NaN,2,1,"balanced"],[3,Infinity,2,"high"],
       [500,500,2,"balanced",0],[500,500,2,"high",2]] as const){
-      expect(()=>boundedCanvasPixelRatio(...input)).toThrow();
+      expect(()=>boundedCanvasPixelRatio(input[0],input[1],input[2],
+        input[3] as "balanced"|"high",input.length===5?input[4]:1)).toThrow();
     }
     expect(boundedCanvasPixelRatio(550,550,NaN,"high")).toBe(1);
     expect(()=>estimatedDrawingBufferPixels(0,10,1)).toThrow();
