@@ -2,6 +2,7 @@ import { describeFindings, roomCandidates, type Detection, type RoomCandidate, t
 import { heatmapRGBA, type DepthField } from "./depthFusion";
 import type { RelativeDepthMap } from "./depthInference";
 import {boundedRoomPhotoDimensions} from "./photoSafety";
+import {boundedOverlay,moveOverlay,resizeOverlay,arrowOverlay} from "./roomInteractionV29";
 
 export interface RoomPlannerCallbacks {
   captureDesign():string|null;
@@ -49,7 +50,7 @@ export class RoomPlanner {
           <canvas id="roomPhotoCanvas" class="room-image" aria-label="Uploaded room preview"></canvas>
           <canvas id="roomDepthCanvas" class="room-depth" aria-hidden="true" hidden></canvas>
           <canvas id="roomBoxes" class="room-boxes" aria-hidden="true"></canvas>
-          <div class="tank-projection" id="tankProjection" role="img" aria-label="Draggable conceptual 3D aquarium preview">
+          <div class="tank-projection" id="tankProjection" role="img" tabindex="0" aria-label="Illustrative aquarium overlay. Use arrow keys to move, Shift with arrows for larger steps.">
             <img id="aquariumConcept" alt="Preview captured from your 3D aquarium design">
             <span>YOUR AQUARIUM CONCEPT</span>
           </div>
@@ -59,6 +60,7 @@ export class RoomPlanner {
           <input id="roomFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
           <label class="subtle room-file-again" for="roomFile">Change photo</label>
           <button class="subtle" id="roomRefresh" type="button">Refresh 3D design</button>
+           <button class="subtle" id="roomRemove" type="button" disabled>Clear photo and analysis</button>
           <button class="subtle" id="roomExport" type="button">Save room mock-up</button>
         </div>
       </div>
@@ -96,6 +98,13 @@ export class RoomPlanner {
         </div>
         <label class="overlay-scale">Mock-up width <output id="roomScaleOutput">36% of image</output></label>
         <input id="roomScale" type="range" min="18" max="70" value="36" aria-label="Visual size of aquarium in room image">
+         <div class="room-nudge-controls" id="roomNudge" hidden role="group" aria-label="Move the illustrative overlay">
+           <button class="subtle" type="button" data-room-move="up" aria-label="Move aquarium overlay up">↑</button>
+           <button class="subtle" type="button" data-room-move="left" aria-label="Move aquarium overlay left">←</button>
+           <button class="subtle" type="button" data-room-move="down" aria-label="Move aquarium overlay down">↓</button>
+           <button class="subtle" type="button" data-room-move="right" aria-label="Move aquarium overlay right">→</button>
+           <button class="subtle" type="button" data-room-move="reset" aria-label="Reset illustrative overlay position">Reset position</button>
+         </div>
         <div class="ai-boundary"><b>What this AI does—and doesn't do</b>
         <p><strong>Learned inference:</strong> Detects common furnishings using a pretrained computer-vision model. <strong>Our algorithm:</strong> Scores image regions to reduce overlap with detected furnishings.</p>
         <p><strong>Still not supported:</strong> Metric 3D reconstruction, actual installation fit, wall or floor load tests, electrical inspection, or scene-specific image generation. Relative depth may fail on mirrors, textureless walls and dim scenes.</p></div>
