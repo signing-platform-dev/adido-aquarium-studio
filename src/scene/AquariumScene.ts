@@ -15,6 +15,7 @@ import { makeGlassDetailing } from "./glassDetailing";
 import {makeRiverbedStones,setRiverbedQuality,sedimentPixel} from "./riverbedRealism";
 import {AdaptivePixelBudget} from "./adaptivePixelBudget";
 import {swimPose} from "./swimPose";
+import {captureAquariumSnapshot} from "./snapshotCapture";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -86,7 +87,8 @@ export class AquariumScene {
   constructor(private readonly container: HTMLElement, design: AquariumDesign, handlers: SceneHandlers) {
     this.current = design;
     this.handlers = handlers;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+    // Render buffers are not perpetually retained for the rare user-requested PNG.
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: false, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -596,8 +598,7 @@ export class AquariumScene {
   }
 
   snapshotPng(): string {
-    this.renderer.render(this.scene, this.camera);
-    return this.renderer.domElement.toDataURL("image/png");
+    return captureAquariumSnapshot(this.renderer,this.scene,this.camera);
   }
 
   private tick = (timestamp: number): void => {
