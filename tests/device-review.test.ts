@@ -39,3 +39,40 @@ describe("Visual V6 opt-in, privacy-preserving physical-device check",()=>{
    expect(()=>new DeviceReviewSession(21)).toThrow(/sample count/);
  });
 });
+
+describe("Post-37 physical-device QA: corrupt samples fail closed",()=>{
+ it("discards a reading with invalid counters, FPS or adaptive resolution",()=>{
+   const valid=sample(24);
+   const invalid:FrameReading[]=[
+     {...valid,fps:Number.NaN},
+     {...valid,fps:-1},
+     {...valid,drawCalls:Number.POSITIVE_INFINITY},
+     {...valid,drawCalls:1.5},
+     {...valid,triangles:-1},
+     {...valid,triangles:Number.NaN},
+     {...valid,renderScale:0},
+     {...valid,renderScale:1.1},
+     {...valid,renderScale:Number.NaN}
+   ];
+   for(const reading of invalid){
+     const check=new DeviceReviewSession(2);
+     check.start("balanced",1000);
+     expect(check.push(valid,1500)?.type).toBe("progress");
+     const result=check.push(reading,1700);
+     expect(result?.type).toBe("cancelled");
+     expect(check.active).toBe(false);
+     expect(check.push(valid,1800)).toBeNull();
+   }
+ });
+ it("rejects a corrupted clock, keeping no invalid report",()=>{
+   const check=new DeviceReviewSession(2);
+   expect(()=>check.start("balanced",Number.NaN)).toThrow();
+   expect(()=>check.start("other" as FrameReading["quality"],1000)).toThrow();
+   check.start("balanced",1000);
+   expect(check.push(sample(24),Number.NaN)?.type).toBe("cancelled");
+   expect(check.active).toBe(false);
+   check.start("balanced",1000);
+   expect(check.push(sample(24),999)?.type).toBe("cancelled");
+   expect(check.active).toBe(false);
+ });
+});
