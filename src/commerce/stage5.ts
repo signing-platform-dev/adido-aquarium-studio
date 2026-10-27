@@ -199,18 +199,26 @@ $("commerceDownloadReceipt").addEventListener("click",()=>{
   const anchor=document.createElement("a");anchor.href=url;anchor.download="AQUAFORM-private-request-receipt.txt";
   anchor.click();setTimeout(()=>URL.revokeObjectURL(url),2500);
 });
+let activeTrackingRequest:AbortController|null=null;
 $<HTMLFormElement>("commerceTrackForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const values=new FormData(e.target as HTMLFormElement);
+  // A later receipt supersedes any earlier tracking/quote request.
+  // Prevent stale async responses from revealing the previous quote.
+  activeTrackingRequest?.abort();
+  const controller=new AbortController();
+  activeTrackingRequest=controller;
   const result=$<HTMLOutputElement>("commerceTrackOutput");
   result.textContent="Checking…";
   $<HTMLDivElement>("commercePrivateQuote").replaceChildren();
   try{
     const response=await fetch("/api/commerce/track",{
       method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",
+      signal:controller.signal,
       body:JSON.stringify({ticket:String(values.get("ticket")).trim().toUpperCase(),
         secret:String(values.get("secret")).trim()})
     });
+    if(controller.signal.aborted)return;
     const data=await response.json() as {
       status?:string;updatedAt?:string;quoteReady?:boolean;error?:string;
       lastRecordedMilestone?:string;notice?:string;paymentAvailable?:boolean;
@@ -229,8 +237,11 @@ $<HTMLFormElement>("commerceTrackForm").addEventListener("submit",async e=>{
     const privateQuote=$<HTMLDivElement>("commercePrivateQuote");
     if(data.quoteReady===true&&data.paymentAvailable===false){
       void loadPrivateQuote(privateQuote,String(values.get("ticket")).trim().toUpperCase(),
-        String(values.get("secret")).trim());
+        String(values.get("secret")).trim(),controller.signal);
     }
-  }catch(err){result.textContent=err instanceof Error?err.message:"Tracking failed"}
+  }catch(err){
+    if(controller.signal.aborted)return;
+    result.textContent=err instanceof Error?err.message:"Tracking failed";
+  }
 });
 // The form does not persist visitor contact information in localStorage.
