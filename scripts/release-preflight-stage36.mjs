@@ -17,6 +17,7 @@ const requiredTestFiles=[
   "server/customer-tracking-stage34.test.mjs",
   "server/reconciliation-stage35.test.mjs",
   "server/launch-gate-stage37.test.mjs",
+  "server/intake-privacy-acceptance.test.mjs",
   "server/commerce-integration.test.mjs",
   "scripts/release-preflight-stage36.test.mjs"
 ];
