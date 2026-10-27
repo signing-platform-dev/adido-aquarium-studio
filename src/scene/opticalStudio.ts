@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { RenderQuality } from "./AquariumAtmosphere";
 import type { WaterMood } from "../state/design";
+import {makeDepthHaze} from "./depthHazeV24";
 
 /** Locally synthesised, illustrative aquatic backing: no private photos or external textures. */
 const PALETTES:Record<WaterMood,{top:readonly [number,number,number];bottom:readonly [number,number,number];light:readonly [number,number,number]}>={
@@ -51,6 +52,9 @@ export function makeOpticalStudio(q:RenderQuality,mood:WaterMood):THREE.Group{
   back.name="aquatic-backdrop";
   back.position.set(0,1.32,-.925);
   root.add(back);
+  // One small, generated alpha texture gently separates the dark backplane
+  // from the fish and plants; works even in Balanced without extra lights.
+  root.add(makeDepthHaze(q,mood));
   const pal=PALETTES[mood];
   const led=new THREE.Mesh(new THREE.BoxGeometry(4.18,.027,.058),
     new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(pal.light[0]/255,pal.light[1]/255,pal.light[2]/255),
