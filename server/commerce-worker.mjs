@@ -4,6 +4,7 @@ import {handle5BAdmin,handle5BPublic} from "./commerce-stage5b.mjs";
 import {handle5CAdmin} from "./commerce-stage5c.mjs";
 import {handle5DAdmin} from "./commerce-stage5d.mjs";
 import {projectEnquiryForRole,projectEnquiryListForRole,accessClaimsWithinLifetime} from "./security-stage32.mjs";
+import {calendarExpiry} from "./quote-lifecycle-stage33.mjs";
 
 const JSON_HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"no-store",
   "x-content-type-options":"nosniff","referrer-policy":"no-referrer","x-frame-options":"DENY"};
@@ -228,7 +229,7 @@ async function admin(request,env,path,identity){
     if(!identity.staff)return fail("Staff role required",403);
     if(row.status!=="reviewing"||row.quote_status==="approved")return fail("Only reviewing enquiries can have a draft quote",422);
     let quote;
-    try {quote=calculateDraftQuote(input);if(Date.parse(quote.validUntil+"T23:59:59Z")<Date.now())throw new Error("Quote expiry must be in the future")}
+    try {quote=calculateDraftQuote(input);const until=calendarExpiry(quote.validUntil);if(!until||until.expired)throw new Error("Quote expiry must be a valid present or future UTC calendar date")}
     catch(e){return fail(e.message,422)}
     const no=await updateWithRevision(env.DB,ticket,row.revision,
       "UPDATE enquiries SET quote_json=?,quote_status='draft',revision=revision+1,updated_at=? WHERE ticket=? AND revision=?",
