@@ -7,6 +7,7 @@ import type { CanopyStyle } from "./state/design";
 import { catalog, assetById, type AssetCategory, type AssetId } from "./catalog";
 import { AquariumScene } from "./scene/AquariumScene";
 import { DeviceReviewSession } from "./scene/deviceReview";
+import {AcceptanceReview,ACCEPTANCE_STEPS,type AcceptanceVerdict} from "./scene/deviceAcceptance";
 import { initialRenderQuality } from "./scene/quality";
 import { DESIGN_PRESETS, applyPreset, createBrief, placementOffsetsCm, offsetsToNormalised, reviewDesign, snapPosition } from "./configurator/logic";
 import { validateDesign, type AquariumOptions } from "./state/design";
@@ -18,7 +19,7 @@ if (!app) throw new Error("Missing #app mount");
 app.innerHTML = `
 <header class="site-bar">
   <a href="/collection/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="/collection/">Explore designs</a><a href="#designWorkspace">3D Studio</a><a href="#commerceArea">Quote enquiry</a><span class="studio-status">VISUAL V4 / CONNECTED CUSTOMER JOURNEY</span></nav>
+  <nav aria-label="Studio navigation"><a href="/collection/">Explore designs</a><a href="#designWorkspace">3D Studio</a><a href="#commerceArea">Quote enquiry</a><span class="studio-status">VISUAL V8 / DEVICE REVIEW · CONCEPT ONLY</span></nav>
 </header>
 <main>
   <nav class="journey-path" aria-label="Your aquarium design journey">
@@ -101,6 +102,17 @@ app.innerHTML = `
         <small>No analytics are sent. Frames per second and draw calls are only approximate, measured in this browser.</small>
         <button id="startDeviceCheck" class="device-check-button" type="button">Run a 15-second device check</button>
         <span id="deviceCheckResult" role="status" aria-live="polite">Test on your own phone for a representative reading; this demo does not collect results.</span>
+        <details class="device-acceptance">
+          <summary>V8 · Check touch controls on your actual phone</summary>
+          <p>Mark what you personally verified. A software preview cannot certify phone performance. Your answers stay in memory until you choose to copy or download them.</p>
+          <div id="acceptanceSteps" class="device-acceptance-steps"></div>
+          <div class="device-acceptance-actions">
+            <button id="downloadDeviceReport" type="button">Download local QA report</button>
+            <button id="copyDeviceReport" type="button">Copy report</button>
+            <button id="resetDeviceReport" type="button">Reset</button>
+          </div>
+          <span id="acceptanceStatus" role="status" aria-live="polite">Nothing has been submitted or collected.</span>
+        </details>
       </div>
       <div class="precision-bar"><label class="toggle"><input type="checkbox" id="showGrid"> Show 10 cm grid</label><label>Position snapping <select id="snapValue"><option value="0">Off</option><option value="2">2 cm</option><option value="5">5 cm</option><option value="10">10 cm</option></select></label></div>
       <div class="render-note" role="note">Balanced favours battery and older phones; Immersive adds local reflections and richer finishes. Actual speed varies by device. No new model downloads are triggered by this setting.</div>
@@ -212,6 +224,7 @@ let selected: string | null = null;
 let assetCategory: AssetCategory = "hardscape";
 let editor: AquariumScene | null = null;
 const deviceReview = new DeviceReviewSession(6);
+const acceptanceReview=new AcceptanceReview();
 let pendingToast: ReturnType<typeof setTimeout> | undefined;
 let idCounter = 0;
 
@@ -305,6 +318,7 @@ try {
       if(result.type==="progress"){
         if(status)status.textContent=`Sampling visible 3D frames ${result.sample} of ${result.total}; orbit and zoom the aquarium gently.`;
       }else {
+        if(result.type==="complete")acceptanceReview.saveFrameCheck(result);
         const button=document.getElementById("startDeviceCheck") as HTMLButtonElement|null;
         if(button)button.disabled=false;
         if(status)status.textContent=result.type==="cancelled"?
@@ -363,6 +377,48 @@ $<HTMLButtonElement>("startDeviceCheck").addEventListener("click",()=>{
   button.disabled=true;
   $("deviceCheckResult").textContent="Measuring six local frame windows. Keep the page visible and move the 3D view gently.";
 });
+function setupDeviceAcceptance():void{
+  const root=$("acceptanceSteps");
+  const outcomes:[AcceptanceVerdict,string][]=[
+    ["untested","Not tested"],["pass","Works"],["issue","Needs work"]
+  ];
+  for(const step of ACCEPTANCE_STEPS){
+    const row=document.createElement("label");
+    row.className="device-acceptance-row";
+    const caption=document.createElement("span");
+    caption.textContent=step.label;
+    const select=document.createElement("select");
+    select.setAttribute("aria-label",step.label);
+    for(const [value,label] of outcomes){
+      const option=document.createElement("option");
+      option.value=value;option.textContent=label;select.append(option);
+    }
+    select.addEventListener("change",()=>{
+      acceptanceReview.set(step.id,select.value as AcceptanceVerdict);
+      $("acceptanceStatus").textContent="Recorded locally only; use Copy or Download to share your own results.";
+    });
+    row.append(caption,select);
+    root.append(row);
+  }
+  $<HTMLButtonElement>("downloadDeviceReport").addEventListener("click",()=>{
+    download(acceptanceReview.toText(),"aquaform-v8-device-acceptance.txt","text/plain;charset=utf-8");
+    $("acceptanceStatus").textContent="Report downloaded locally. No data sent by the website.";
+  });
+  $<HTMLButtonElement>("copyDeviceReport").addEventListener("click",async()=>{
+    try{
+      await navigator.clipboard.writeText(acceptanceReview.toText());
+      $("acceptanceStatus").textContent="Report copied. Share it only if you choose.";
+    }catch{
+      $("acceptanceStatus").textContent="Clipboard unavailable; choose Download instead.";
+    }
+  });
+  $<HTMLButtonElement>("resetDeviceReport").addEventListener("click",()=>{
+    acceptanceReview.reset();
+    root.querySelectorAll("select").forEach(select=>{select.value="untested";});
+    $("acceptanceStatus").textContent="Local checklist cleared. No record was transmitted.";
+  });
+}
+setupDeviceAcceptance();
 document.addEventListener("visibilitychange",()=>{
   if(!document.hidden||!deviceReview.active)return;
   deviceReview.cancel();
