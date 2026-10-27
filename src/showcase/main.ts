@@ -37,7 +37,7 @@ app.innerHTML=`
 <div id="cards" class="cards"></div>
 <section id="compareTray" class="compare-tray" aria-labelledby="compareHeading" hidden>
  <div class="compare-topline"><div><span class="eyebrow">SIDE BY SIDE / CONCEPTS ONLY</span>
- <h3 id="compareHeading">Compare your design directions.</h3></div>
+ <h3 id="compareHeading" tabindex="-1">Compare your design directions.</h3></div>
  <button type="button" id="clearCompare" class="clear-compare">Clear selection</button></div>
  <p id="compareStatus" role="status" aria-live="polite"></p>
  <div id="compareCards" class="compare-cards"></div>
@@ -69,7 +69,9 @@ function media(p:Study,index=0):HTMLElement{
  return illustration();
 }
 function illustration():HTMLElement{
- const div=document.createElement("div");div.className="placeholder";div.innerHTML='<div class="mini-tank"></div><div class="mini-base"></div><small>IMAGE WITHHELD · PERMISSION PENDING</small>';return div;
+ const div=document.createElement("div");div.className="placeholder";
+ div.setAttribute("role","img");
+ div.setAttribute("aria-label","Illustrated aquarium concept. Original private photograph withheld pending permission.");div.innerHTML='<div class="mini-tank"></div><div class="mini-base"></div><small>IMAGE WITHHELD · PERMISSION PENDING</small>';return div;
 }
 function directionFromKind(k:Kind|"all"):Direction{
  return k==="compact"?"quiet-corner":k==="statement"?"centre-stage":
@@ -145,6 +147,13 @@ function compareToggle(p:Study):void{
  if(state==="invalid")return;
  drawCards();
  renderComparison();
+ if(state==="selected"&&comparison.count===2){
+  $<HTMLElement>("compareHeading").focus({preventScroll:true});
+  $("compareTray").scrollIntoView({
+    behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",
+    block:"start"
+  });
+ }
 }
 function drawCards():void{
  const rows=browseStudies(directionFromKind(kind),q,sort),root=$<HTMLElement>("cards");
