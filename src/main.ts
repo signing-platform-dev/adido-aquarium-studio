@@ -305,10 +305,20 @@ function render(): void {
   window.dispatchEvent(new CustomEvent("aquaform:designchange", {detail:cloneDesign(design)}));
 }
 function mutate(action: (state: AquariumDesign) => void): void {
+  const priorSelected=selected;
+  const candidate=cloneDesign(design);
+  action(candidate);
+  // All inputs, including imported-style choices and numeric controls, must
+  // validate before they can change history, storage or the 3D renderer.
+  const checked=validateDesign(candidate);
+  if(!checked){
+    selected=priorSelected;
+    toast("That change is outside the permitted concept range; the saved design is unchanged.");
+    render();
+    return;
+  }
   history.record(design);
-  const next = cloneDesign(design);
-  action(next);
-  design = next;
+  design=checked;
   editor?.setDesign(design);
   saveDesign(design);
   render();
