@@ -2,8 +2,10 @@
 type QuoteLine={description:string;quantity:number;unitMinor:number;lineMinor:number};
 type Quote={currency:string;items:QuoteLine[];totalMinor:number;deliveryMinor:number;installationMinor:number;
   taxMinor:number;validUntil:string;qualifications?:string;manufacturerReference?:string};
+type QuoteWindow={issued:boolean;expired:boolean;canAccept:boolean;canDecline:boolean;canRespond:boolean;
+  needsHumanVerification:boolean;paymentAvailable:boolean;bindingOnlineOrder:boolean;reason:string};
 type Quoted={ticket:string;quote:Quote;quoteHash:string;issuedAt:string;
-  decision?:{decision:string;recorded_at:string}|null;notice:string};
+  window:QuoteWindow;decision?:{decision:string;recorded_at:string}|null;notice:string};
 const money=(minor:number)=>new Intl.NumberFormat("en-GH",{style:"currency",currency:"GHS"})
   .format(minor/100);
 async function post(path:string,payload:object){
@@ -43,8 +45,25 @@ export async function loadPrivateQuote(target:HTMLElement,ticket:string,secret:s
     box.append(advisory);
     if(data.decision){
       const current=document.createElement("p");
-      current.textContent="Your earlier response: "+data.decision.decision+". No additional response can be recorded for this quotation.";
+      current.textContent="Your earlier response: "+data.decision.decision+
+        ". No additional response can be recorded for this quotation.";
       box.append(current);return;
+    }
+    // Older/unreviewed API responses must not make a quote appear actionable.
+    if(!data.window||data.window.issued!==true||
+       data.window.paymentAvailable!==false||
+       data.window.bindingOnlineOrder!==false||
+       !data.window.canRespond){
+      const locked=document.createElement("p");
+      locked.className="commerce-quote-notice";
+      locked.textContent="This quotation cannot accept a new response. Please contact the manufacturer through your existing verified channel.";
+      box.append(locked);return;
+    }
+    if(data.window.expired){
+      const expired=document.createElement("p");
+      expired.className="commerce-quote-notice";
+      expired.textContent="This quotation has expired. You cannot request acceptance; you may still decline the old quotation.";
+      box.append(expired);
     }
     const confirmation=document.createElement("label");confirmation.className="commerce-quote-confirm";
     const checkbox=document.createElement("input");checkbox.type="checkbox";
@@ -55,6 +74,8 @@ export async function loadPrivateQuote(target:HTMLElement,ticket:string,secret:s
     for(const [decision,label] of [["accept","Request acceptance review"],["decline","Decline quotation"]] as const){
       const button=document.createElement("button");button.type="button";button.textContent=label;
       button.className=decision==="accept"?"primary":"subtle";
+      if(decision==="accept"&&!data.window.canAccept)button.disabled=true;
+      if(decision==="decline"&&!data.window.canDecline)button.disabled=true;
       button.addEventListener("click",async()=>{
         if(!checkbox.checked){feedback.textContent="Confirm that you have reviewed the quotation.";return}
         const currentButtons=actions.querySelectorAll<HTMLButtonElement>("button");
@@ -74,8 +95,12 @@ export async function loadPrivateQuote(target:HTMLElement,ticket:string,secret:s
     }
     box.append(actions,feedback);
   }catch{
-    // No issued quote, unavailable backend, or invalid receipt:
-    // don't pretend that an approved internal draft has been delivered.
+    // Do not reveal whether a ticket, password, or manufacturer draft exists.
     target.replaceChildren();
+    const unavailable=document.createElement("p");
+    unavailable.className="commerce-quote-notice";
+    unavailable.setAttribute("role","status");
+    unavailable.textContent="No privately issued quotation is available through this receipt right now. Online orders and payments are not enabled.";
+    target.append(unavailable);
   }
 }
