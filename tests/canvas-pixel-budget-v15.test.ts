@@ -26,6 +26,9 @@ describe("Stage 20 / Visual V15 bounded WebGL canvas workload",()=>{
     expect(lowered).toBeCloseTo(1.08*.69);
     expect(boundedCanvasPixelRatio(2000,1200,3,"high",.69))
       .toBeLessThanOrEqual(1.55*.69);
+    const largeDefault=boundedCanvasPixelRatio(3840,2160,3,"high",1);
+    const largeSlow=boundedCanvasPixelRatio(3840,2160,3,"high",.83);
+    expect(largeSlow).toBeCloseTo(largeDefault*.83,6);
   });
   it("rejects invalid dimensions or scale; an invalid DPR degrades safely",()=>{
     for(const input of [[0,900,2,"balanced"],[-1,900,2,"high"],[NaN,2,1,"balanced"],[3,Infinity,2,"high"],
