@@ -25,7 +25,7 @@ export function validateEvidence(value,name){
   const parsed=new Date(value.checkedOn+"T00:00:00Z");
   return Number.isFinite(parsed.getTime())&&
     parsed.toISOString().slice(0,10)===value.checkedOn &&
-    parsed.getTime()<=Date.now()+86_400_000;
+    parsed.getTime()<=Date.now();
 }
 export function assessReleaseReadiness({scope="visual",evidence=[]}={}){
   if(scope!=="visual"&&scope!=="commercial")throw Error("Unsupported release scope");
