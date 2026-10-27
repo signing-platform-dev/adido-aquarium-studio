@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "check": "tsc --noEmit",
-    "test": "vitest run tests && node --test server/commerce-model.test.mjs server/commerce-stage5b-model.test.mjs server/commerce-stage5b-route.test.mjs server/commerce-stage5b-ui.test.mjs server/commerce-stage5c-model.test.mjs server/commerce-stage5c-route.test.mjs server/commerce-stage5c-workflow.test.mjs server/commerce-stage5d.test.mjs server/commerce-integration.test.mjs deploy/cloudflare/visual-review-worker.test.mjs server/staging-lock.test.mjs"
+    "test": "vitest run tests && node --test server/commerce-model.test.mjs server/commerce-stage5b-model.test.mjs server/commerce-stage5b-route.test.mjs server/commerce-stage5b-ui.test.mjs server/commerce-stage5c-model.test.mjs server/commerce-stage5c-route.test.mjs server/commerce-stage5c-workflow.test.mjs server/commerce-stage5d.test.mjs server/commerce-integration.test.mjs deploy/cloudflare/visual-review-worker.test.mjs server/staging-lock.test.mjs server/commerce-access.test.mjs"
   },
   "dependencies": {
     "three": "0.186.1",
