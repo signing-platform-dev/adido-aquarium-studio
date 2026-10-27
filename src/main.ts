@@ -881,7 +881,12 @@ function stage3Setup():void{
   });
   $("shareBrief").addEventListener("click",()=>{
     const message=$<HTMLTextAreaElement>("briefText").value;
-    window.open("https://api.whatsapp.com/send?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
+    if(!message.trim())return;
+    // This is an explicit third-party transfer of the current brief; never
+    // send it merely because a customer generated a local quotation draft.
+    if(!window.confirm("Open WhatsApp with this design brief? Its text will appear in a WhatsApp sharing URL. Only continue if you choose to share it."))return;
+    window.open("https://api.whatsapp.com/send?text="+encodeURIComponent(message),
+      "_blank","noopener,noreferrer");
   });
 }
 
