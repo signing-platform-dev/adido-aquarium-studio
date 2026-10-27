@@ -183,6 +183,45 @@ export class RoomPlanner {
     }
   }
 
+  /** Remove loaded room pixels and derived evidence from displayed canvases.
+   * Already-started local ML inference/model downloads may finish in memory;
+   * photoRevision makes their eventual callbacks and results stale.
+   */
+  private clearPhoto():void{
+    if(this.disposed)return;
+    ++this.photoRevision;
+    this.photoPending=false;
+    this.depthField=null;
+    this.detections=[];
+    this.candidates=[];
+    this.reportReady=false;
+    this.detectionBackend="";
+    this.detectorRuntimeMs=0;
+    this.imageWidth=0;
+    this.imageHeight=0;
+    this.drag=null;
+    for(const canvas of [this.photoCanvas,this.detectionCanvas,this.depthCanvas]){
+      canvas.width=1;canvas.height=1;
+    }
+    this.el<HTMLImageElement>("aquariumConcept").removeAttribute("src");
+    this.el<HTMLDivElement>("roomPhoto").hidden=true;
+    this.el<HTMLDivElement>("roomEmpty").hidden=false;
+    this.el<HTMLDivElement>("roomNudge").hidden=true;
+    this.el<HTMLDivElement>("roomFindings").hidden=true;
+    this.el<HTMLDivElement>("depthResults").hidden=true;
+    this.depthCanvas.hidden=true;
+    this.el<HTMLInputElement>("roomFile").value="";
+    this.el<HTMLInputElement>("depthConsent").checked=false;
+    this.el<HTMLButtonElement>("roomAnalyze").disabled=true;
+    this.el<HTMLButtonElement>("depthAnalyze").disabled=true;
+    this.el<HTMLButtonElement>("roomRemove").disabled=true;
+    this.el<HTMLDivElement>("depthStatus").textContent="No room photo loaded. Depth download consent has been reset.";
+    this.active={x:.32,y:.45,width:.36,height:.29};
+    this.setDepthView(false);
+    this.drawOverlay();
+    this.status("Photo and analysis cleared from this page. Previously downloaded files remain under your device control; work already running may finish privately in memory.");
+  }
+
   /** Model inference always receives a frozen, in-browser copy of the chosen
    * room photo, never the mutable canvas that can be replaced mid-request. */
   private frozenPhoto(maxEdge:number):HTMLCanvasElement{
