@@ -28,6 +28,9 @@ export async function handle5BAdmin(request,env,identity,deps){
   if(!isCatalogue&&!approval&&!caseRoute)return null;
   if(!identity)return fail("Authenticated staff access required",401);
   if(!env.DB)return fail("Database not configured",503);
+  if(request.method!=="GET" &&
+    (env.BUSINESS_APPROVED!=="true" || env.ENABLE_OPERATIONS_WRITES!=="true"))
+    return fail("Private manufacturer and quotation changes are not yet authorised",503);
   const db=env.DB;
   try{
     if(isCatalogue){

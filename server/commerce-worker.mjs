@@ -1,11 +1,38 @@
 import {validateRequest, calculateDraftQuote, assertTransition, clean} from "./commerce-model.mjs";
-import {STAFF_HTML_V5D as STAFF_HTML} from "./staff-page-stage5d.mjs";
+import {STAFF_HTML_V11 as STAFF_HTML} from "./staff-page-stage11.mjs";
 import {handle5BAdmin,handle5BPublic} from "./commerce-stage5b.mjs";
 import {handle5CAdmin} from "./commerce-stage5c.mjs";
 import {handle5DAdmin} from "./commerce-stage5d.mjs";
 
 const JSON_HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"no-store",
   "x-content-type-options":"nosniff","referrer-policy":"no-referrer","x-frame-options":"DENY"};
+/** Staging staff and manufacturing operations remain read-only until two
+ * independent owner-controlled release switches are explicitly enabled.
+ * Authentication is necessary but is not sufficient for commercial authority.
+ */
+export const staffWritesApproved=env=>
+  env.BUSINESS_APPROVED==="true" && env.ENABLE_OPERATIONS_WRITES==="true";
+
+/** Private, non-sensitive capability summary. No secrets or personal records. */
+export function privateReadiness(env) {
+  const allowed=staffWritesApproved(env);
+  const commissionAllowed=env.BUSINESS_APPROVED==="true"&&env.ENABLE_COMMISSION_OPERATIONS==="true";
+  return {
+    environment:"aquaform-private-staging",
+    status:!allowed&&!commissionAllowed?"locked":"controlled",
+    accessRequired:true,
+    capabilities:{
+      staffWrites:allowed,
+      operationalWrites:allowed,
+      commissionWrites:commissionAllowed,
+      customerEnquiries: false,
+      customerPayments: false,
+      outboundNotifications:false
+    },
+    notice:"Read-only testing environment unless independently authorised. No public orders, payment collection or automated outbound messaging."
+  };
+}
+
 const respond=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
 const fail=(message,status=400)=>respond({error:message},status);
 const randomSecret=(n=32)=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,"0")).join("");
@@ -142,6 +169,10 @@ const parts=(value)=>typeof value==="string"&&/^[A-Z0-9-]{6,45}$/.test(value);
 async function admin(request,env,path,identity){
   if(!identity)return fail("Authenticated staff access required",401);
   if(!env.DB)return fail("Database not configured",503);
+  if(request.method==="GET"&&path==="/api/commerce/admin/readiness")
+    return respond(privateReadiness(env));
+  if(request.method!=="GET"&&!staffWritesApproved(env))
+    return fail("Private staff changes are disabled until business and operations approvals are complete",503);
   if(request.method==="GET"&&path==="/api/commerce/admin/me")
     return respond(identity);
   if(request.method==="GET"&&path==="/api/commerce/admin/requests"){
