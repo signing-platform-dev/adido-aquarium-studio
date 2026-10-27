@@ -508,7 +508,16 @@ export class RoomPlanner {
     this.overlay.addEventListener("pointerdown",e=>{
       if(!this.imageWidth||this.photoPending||this.disposed)return;
       if(e.pointerType==="mouse"&&e.button!==0)return;
-      if(this.drag)return; // Do not let a second pointer steal this drag.
+      if(this.drag){
+        // A second finger cancels rather than accidentally committing a move.
+        const original=this.drag;
+        this.active=moveOverlay({...this.active,x:original.startX,y:original.startY},0,0);
+        this.drag=null;
+        if(this.overlay.hasPointerCapture(original.pointerId))
+          this.overlay.releasePointerCapture(original.pointerId);
+        this.drawOverlay();
+        return;
+      }
       e.preventDefault();
       this.drag={pointerId:e.pointerId,x:e.clientX,y:e.clientY,
         startX:this.active.x,startY:this.active.y};
