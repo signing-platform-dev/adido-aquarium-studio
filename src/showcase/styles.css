@@ -157,3 +157,15 @@ footer{display:flex;justify-content:space-between;gap:25px;background:#0b2829;co
  .direction-option{transition:none}
  .direction-option:hover{transform:none}
 }
+
+
+/* Stage 30: same keyboard first-navigation as the designer. */
+.skip-to-content{position:fixed;top:-110px;left:15px;z-index:9999;padding:12px 18px;
+ background:#f8fff6;color:#174637;outline:3px solid #338360;border-radius:8px;
+ font-size:13px;font-weight:800;text-decoration:none}
+.skip-to-content:focus{top:15px}
+#collectionMain:focus{outline:none}
+#projects,.direction-guide{scroll-margin-top:24px}
+.nav nav a:focus-visible{outline:3px solid #bdeac7;outline-offset:3px}
+@media(max-width:620px){.nav{flex-wrap:wrap}.nav nav{flex-wrap:wrap;gap:10px}}
+@media(prefers-reduced-motion:reduce){.card:hover{transform:none}}
