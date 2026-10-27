@@ -6,6 +6,7 @@ import {handle5DAdmin} from "./commerce-stage5d.mjs";
 import {projectEnquiryForRole,projectEnquiryListForRole,accessClaimsWithinLifetime} from "./security-stage32.mjs";
 import {calendarExpiry} from "./quote-lifecycle-stage33.mjs";
 import {customerTrackingSummary} from "./customer-tracking-stage34.mjs";
+import {safePublicIntakeError} from "./public-intake-errors-stage41.mjs";
 
 const JSON_HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"no-store",
   "x-content-type-options":"nosniff","referrer-policy":"no-referrer","x-frame-options":"DENY"};
@@ -290,10 +291,8 @@ export default {
         await event(env.DB,ticket,"customer","requested","consent "+input.consentVersion);
         return respond({ticket,secret,status:"new",message:"Request recorded, not an order. Save the private receipt now."},201);
       }catch(error){
-        if(error instanceof SyntaxError)return fail("Invalid JSON");
-        if(error.message?.includes("UNIQUE constraint"))return fail("Please retry",409);
-        if(error.message?.includes("D1"))return fail("Service is temporarily unavailable",503);
-        return fail(error.message||"Could not record request",422);
+        const safe=safePublicIntakeError(error);
+        return fail(safe.message,safe.status);
       }
     }
     if(path==="/api/commerce/track"&&request.method==="POST"){
