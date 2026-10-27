@@ -1,6 +1,7 @@
 import { describeFindings, roomCandidates, type Detection, type RoomCandidate, type RoomRect } from "./placement";
 import { heatmapRGBA, type DepthField } from "./depthFusion";
 import type { RelativeDepthMap } from "./depthInference";
+import {boundedRoomPhotoDimensions} from "./photoSafety";
 
 export interface RoomPlannerCallbacks {
   captureDesign():string|null;
@@ -17,7 +18,8 @@ export class RoomPlanner {
   private detectorRuntimeMs=0;
   private photoRevision=0;
   private depthRunning=false;
-  private fileUrl:string|null=null;
+  private photoPending=false;
+  private disposed=false;
   private detections:Detection[]=[];
   private candidates:RoomCandidate[]=[];
   private imageWidth=0;
@@ -112,27 +114,34 @@ export class RoomPlanner {
     const el=this.el<HTMLDivElement>("roomStatus");el.textContent=text;el.dataset.kind=kind;
   }
   private async photoSelected(file:File):Promise<void>{
-    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024){
-      this.status("Choose a JPEG, PNG or WebP photo under 8 MB.","error");return;
+    if(this.disposed)return;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||
+       file.size<1||file.size>8*1024*1024){
+      this.status("Choose a JPEG, PNG or WebP photo between 1 byte and 8 MB.","error");return;
     }
-    try {
-      if(this.fileUrl)URL.revokeObjectURL(this.fileUrl);
-      this.fileUrl=URL.createObjectURL(file);
-      const bitmap=await createImageBitmap(file);
-      const scale=Math.min(1,1180/Math.max(bitmap.width,bitmap.height));
-      this.imageWidth=Math.max(1,Math.round(bitmap.width*scale));
-      this.imageHeight=Math.max(1,Math.round(bitmap.height*scale));
-      this.photoCanvas.width=this.detectionCanvas.width=this.imageWidth;
-      this.photoCanvas.height=this.detectionCanvas.height=this.imageHeight;
+    // Invalidate both AI pipelines immediately, before awaiting any decoding.
+    // Otherwise a slow earlier decode or inference could overwrite a newer photo.
+    const revision=++this.photoRevision;
+    this.photoPending=true;
+    this.el<HTMLButtonElement>("roomAnalyze").disabled=true;
+    this.el<HTMLButtonElement>("depthAnalyze").disabled=true;
+    this.status("Preparing the photograph locally in this browser…");
+    let bitmap:ImageBitmap|null=null;
+    try{
+      bitmap=await createImageBitmap(file);
+      if(this.disposed||revision!==this.photoRevision)return;
+      const dimensions=boundedRoomPhotoDimensions(bitmap.width,bitmap.height);
       const ctx=this.photoCanvas.getContext("2d",{alpha:false});
-      if(!ctx)throw new Error("2D Canvas unavailable");
-      ctx.drawImage(bitmap,0,0,this.imageWidth,this.imageHeight);
-      bitmap.close();
+      if(!ctx)throw Error("2D Canvas unavailable");
+      this.photoCanvas.width=this.detectionCanvas.width=dimensions.width;
+      this.photoCanvas.height=this.detectionCanvas.height=dimensions.height;
+      ctx.drawImage(bitmap,0,0,dimensions.width,dimensions.height);
+      this.imageWidth=dimensions.width;
+      this.imageHeight=dimensions.height;
       const area=this.el<HTMLDivElement>("roomPhoto");
       area.style.aspectRatio=this.imageWidth+" / "+this.imageHeight;
       area.hidden=false;
       this.el<HTMLDivElement>("roomEmpty").hidden=true;
-      this.photoRevision++;
       this.detections=[];this.candidates=[];this.reportReady=false;
       this.depthField=null;
       this.detectionBackend="";
@@ -140,18 +149,44 @@ export class RoomPlanner {
       this.depthCanvas.hidden=true;
       this.el<HTMLDivElement>("depthResults").hidden=true;
       this.el<HTMLDivElement>("depthStatus").textContent="Photo ready. Confirm the model-download notice to enable relative depth inference.";
-      this.el<HTMLButtonElement>("depthAnalyze").disabled=!this.el<HTMLInputElement>("depthConsent").checked;
+      this.el<HTMLButtonElement>("depthAnalyze").disabled=
+        !this.el<HTMLInputElement>("depthConsent").checked||this.depthRunning;
       this.setDepthView(false);
       this.el<HTMLDivElement>("roomFindings").hidden=true;
-      this.el<HTMLButtonElement>("roomAnalyze").disabled=false;
+      this.el<HTMLButtonElement>("roomAnalyze").disabled=this.drawing;
       this.refreshComposition();
       this.drawDetections();
       this.drawOverlay();
       this.status("Photo ready. Press Analyse room with AI to run the trained object detector locally.");
     }catch(error){
-      this.status("Could not decode this photo. Try a smaller JPEG, PNG or WebP.","error");
+      if(this.disposed||revision!==this.photoRevision)return;
+      this.status(error instanceof Error&&/too large/.test(error.message)?
+        error.message:"Could not decode this photo. Try a smaller JPEG, PNG or WebP.","error");
       console.error("Room photo decode failed",error);
+      // The preceding photo, if any, remains usable; failed images cannot
+      // silently replace it or leak partial ML results.
+      this.el<HTMLButtonElement>("roomAnalyze").disabled=!this.imageWidth||this.drawing;
+      this.el<HTMLButtonElement>("depthAnalyze").disabled=
+        !this.imageWidth||this.depthRunning||!this.el<HTMLInputElement>("depthConsent").checked;
+    }finally{
+      bitmap?.close();
+      if(revision===this.photoRevision)this.photoPending=false;
     }
+  }
+
+  /** Model inference always receives a frozen, in-browser copy of the chosen
+   * room photo, never the mutable canvas that can be replaced mid-request. */
+  private frozenPhoto(maxEdge:number):HTMLCanvasElement{
+    if(this.disposed||this.photoPending||!this.imageWidth||!this.imageHeight)
+      throw Error("No stable room photograph is available");
+    const down=Math.min(1,maxEdge/Math.max(this.imageWidth,this.imageHeight));
+    const photo=document.createElement("canvas");
+    photo.width=Math.max(1,Math.round(this.imageWidth*down));
+    photo.height=Math.max(1,Math.round(this.imageHeight*down));
+    const ctx=photo.getContext("2d");
+    if(!ctx)throw Error("Canvas unavailable");
+    ctx.drawImage(this.photoCanvas,0,0,photo.width,photo.height);
+    return photo;
   }
   private drawDetections():void {
     const ctx=this.detectionCanvas.getContext("2d");if(!ctx)return;
@@ -262,7 +297,7 @@ export class RoomPlanner {
     const consent=this.el<HTMLInputElement>("depthConsent");
     const button=this.el<HTMLButtonElement>("depthAnalyze");
     consent.addEventListener("change",()=>{
-      button.disabled=!consent.checked||!this.imageWidth||this.depthRunning;
+      button.disabled=!consent.checked||!this.imageWidth||this.depthRunning||this.photoPending;
       this.el<HTMLDivElement>("depthStatus").textContent=consent.checked
         ?"Ready for a separate, opt-in neural depth inference. The first run may download a large model and take time."
         :"Depth model download not authorised.";
@@ -270,7 +305,7 @@ export class RoomPlanner {
     this.el<HTMLButtonElement>("showPhoto").addEventListener("click",()=>this.setDepthView(false));
     this.el<HTMLButtonElement>("showDepth").addEventListener("click",()=>this.setDepthView(true));
     button.addEventListener("click",async()=>{
-      if(!this.imageWidth||!consent.checked||this.depthRunning)return;
+      if(!this.imageWidth||!consent.checked||this.depthRunning||this.photoPending||this.disposed)return;
       this.depthRunning=true;
       button.disabled=true;
       const revision=this.photoRevision;
@@ -280,12 +315,13 @@ export class RoomPlanner {
       try{
         // The heavy Transformers.js runtime and model are NOT imported until
         // the user explicitly approves the download and requests analysis.
+        const photo=this.frozenPhoto(1180);
         const {estimateRelativeDepth}=await import("./depthInference");
-        const result=await estimateRelativeDepth(this.photoCanvas,{
+        const result=await estimateRelativeDepth(photo,{
           preferWebGPU:this.el<HTMLSelectElement>("depthBackend").value==="webgpu",
-          onProgress:message=>{if(revision===this.photoRevision)output.textContent=message}
+          onProgress:message=>{if(!this.disposed&&revision===this.photoRevision)output.textContent=message}
         });
-        if(revision!==this.photoRevision)return;
+        if(this.disposed||revision!==this.photoRevision)return;
         this.depthField=result;
         this.showDepthMap(result);
         this.candidates=roomCandidates(this.detections,
@@ -299,12 +335,14 @@ export class RoomPlanner {
           :"Relative depth inference completed. See the heatmap and the updated visual-placement ranking.";
         output.dataset.kind="success";
       }catch(error){
-        console.error("Pretrained depth model unavailable",error);
-        output.textContent="Depth analysis could not complete. Model downloads, memory or browser graphics may be unavailable. The furniture-aware 4A planner still works.";
-        output.dataset.kind="error";
+        if(!this.disposed&&revision===this.photoRevision){
+          console.error("Pretrained depth model unavailable",error);
+          output.textContent="Depth analysis could not complete. Model downloads, memory or browser graphics may be unavailable. The furniture-aware 4A planner still works.";
+          output.dataset.kind="error";
+        }
       }finally{
         this.depthRunning=false;
-        button.disabled=!consent.checked||!this.imageWidth;
+        if(!this.disposed)button.disabled=!consent.checked||!this.imageWidth||this.photoPending;
       }
     });
     this.el<HTMLButtonElement>("exportEvidence").addEventListener("click",()=>{
@@ -335,26 +373,25 @@ export class RoomPlanner {
 
   private bind():void{
     this.el<HTMLInputElement>("roomFile").addEventListener("change",e=>{
-      const file=(e.target as HTMLInputElement).files?.[0];if(file)void this.photoSelected(file);
+      const input=e.target as HTMLInputElement;
+      const file=input.files?.[0];
+      input.value=""; // Allow reselecting the same file after an error.
+      if(file)void this.photoSelected(file);
     });
     this.el<HTMLButtonElement>("roomAnalyze").addEventListener("click",async()=>{
-      if(this.drawing||!this.imageWidth)return;
+      if(this.drawing||this.photoPending||this.disposed||!this.imageWidth)return;
       this.drawing=true;
       const button=this.el<HTMLButtonElement>("roomAnalyze");
       button.disabled=true;
       const revision=this.photoRevision;
       try{
         // Lazy model import keeps neural libraries out of the main 3D bundle.
+        const input=this.frozenPhoto(640);
         const {detectRoom}=await import("./roomVision");
-        const input=document.createElement("canvas");
-        const down=Math.min(1,640/Math.max(this.imageWidth,this.imageHeight));
-        input.width=Math.round(this.imageWidth*down);
-        input.height=Math.round(this.imageHeight*down);
-        const ctx=input.getContext("2d");
-        if(!ctx)throw new Error("Canvas unavailable");
-        ctx.drawImage(this.photoCanvas,0,0,input.width,input.height);
-        const result=await detectRoom(input,msg=>this.status(msg));
-        if(revision!==this.photoRevision)return;
+        const result=await detectRoom(input,msg=>{
+          if(!this.disposed&&revision===this.photoRevision)this.status(msg);
+        });
+        if(this.disposed||revision!==this.photoRevision)return;
         this.detections=result.detections;
         this.detectionBackend=result.backend;
         this.detectorRuntimeMs=result.runtimeMs;
@@ -366,9 +403,14 @@ export class RoomPlanner {
         this.reportReady=true;
         this.status(this.detections.length>0?"Neural inference complete: "+this.detections.length+" detected objects. Inspect confidence and review candidate placements.":"Neural inference completed but recognised no supported furniture. Suggested locations are generic, NOT verified as clear or safe.","success");
       }catch(error){
-        console.error("Local vision failed",error);
-        this.status("AI could not run on this device or connection. Your photo was not uploaded. You can still drag the mock-up manually.","error");
-      }finally{this.drawing=false;button.disabled=false}
+        if(!this.disposed&&revision===this.photoRevision){
+          console.error("Local vision failed",error);
+          this.status("AI could not run on this device or connection. Your photo was not uploaded. You can still drag the mock-up manually.","error");
+        }
+      }finally{
+        this.drawing=false;
+        if(!this.disposed)button.disabled=this.photoPending||!this.imageWidth;
+      }
     });
     this.bindDepth();
     this.el<HTMLButtonElement>("roomRefresh").addEventListener("click",()=>{
@@ -416,5 +458,10 @@ export class RoomPlanner {
     const link=document.createElement("a");link.download="aquaform-room-concept.png";link.href=canvas.toDataURL("image/png");link.click();
     this.status("Saved an illustrative room mock-up on your device. Not a calibrated installation image.","success");
   }
-  dispose():void{if(this.fileUrl)URL.revokeObjectURL(this.fileUrl);this.root.replaceChildren()}
+  dispose():void{
+    this.disposed=true;
+    ++this.photoRevision; // Invalidate decoding and background ML callbacks.
+    this.drag=null;
+    this.root.replaceChildren();
+  }
 }
