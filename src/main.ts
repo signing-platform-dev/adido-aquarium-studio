@@ -22,11 +22,12 @@ const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Missing #app mount");
 
 app.innerHTML = `
+<a class="skip-to-main" href="#mainStudio">Skip to main studio content</a>
 <header class="site-bar">
   <a href="/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="/collection/">Explore designs</a><a href="#designWorkspace">3D Studio</a><a href="#commerceArea">Quote enquiry</a><span class="studio-status">VISUAL V16 / LOCAL OPTICAL DEPTH + MOBILE CONTROLS · CONCEPT ONLY</span></nav>
+  <nav aria-label="Studio navigation"><a href="/collection/">Explore designs</a><a href="#designWorkspace">3D Studio</a><a href="#commerceArea">Enquiry status</a><a href="/privacy/">Privacy</a><span class="studio-status">CONCEPT PREVIEW · SALES OFF</span></nav>
 </header>
-<main>
+<main id="mainStudio" tabindex="-1">
   <nav class="journey-path" aria-label="Your aquarium design journey">
     <a href="/collection/#projects"><span>01</span>Discover</a>
     <a href="#architectureChooser"><span>02</span>Choose style</a>
