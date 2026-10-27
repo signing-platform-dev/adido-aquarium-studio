@@ -260,3 +260,57 @@ font-weight:800;gap:15px;margin-top:21px;color:#406a52}
 }
 #deviceCheckResult{font-size:11px;line-height:1.7;color:#d4e7dc}
 @media(max-width:420px){.render-diagnostics .device-check-button{justify-self:stretch}}
+
+/* V8 physical-device review remains strictly local, optional, and non-commerce. */
+.device-acceptance{
+  margin-top:12px;
+  padding:13px;
+  border:1px solid #517b6b;
+  border-radius:11px;
+  background:#113934;
+  color:#e3efe9;
+}
+.device-acceptance summary{
+  cursor:pointer;
+  font-weight:780;
+  font-size:12px;
+  line-height:1.6;
+  color:#d9efe3;
+  padding:3px 1px;
+}
+.device-acceptance p{font-size:11px;line-height:1.6;color:#c4d7cc;margin:10px 0}
+.device-acceptance-steps{display:grid;gap:8px;margin:12px 0}
+.device-acceptance-row{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,130px);
+  gap:10px;align-items:center;
+  padding:8px 9px;
+  border:1px solid #38665b;border-radius:7px;
+  background:#173f38;color:#eef8ee;
+  font-size:11px;line-height:1.5;
+}
+.device-acceptance-row select{
+  width:100%;min-height:43px;margin:0;
+  color:#153a30;background:#eef7ee;
+  border-radius:7px;border:1px solid #8aafa0;
+  font-size:12px;
+}
+.device-acceptance-actions{display:flex;flex-wrap:wrap;gap:9px}
+.device-acceptance-actions button{
+  min-height:43px;padding:9px 13px;
+  border:1px solid #b3dcc9;border-radius:8px;
+  background:#d9eee1;color:#164432;
+  cursor:pointer;font-size:11px;font-weight:760;
+}
+.device-acceptance-actions button:focus-visible,
+.device-acceptance-row select:focus-visible{
+  outline:3px solid #e9c17b;outline-offset:3px;
+}
+#acceptanceStatus{
+  display:block;margin-top:10px;
+  font-size:11px;color:#c6e5d5;line-height:1.5;
+}
+@media(max-width:580px){
+  .device-acceptance{padding:11px}
+  .device-acceptance-row{grid-template-columns:minmax(0,1fr);gap:5px}
+  .device-acceptance-actions button{flex:1 1 130px}
+}
