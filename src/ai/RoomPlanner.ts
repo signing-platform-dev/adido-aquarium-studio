@@ -151,6 +151,8 @@ export class RoomPlanner {
       area.style.aspectRatio=this.imageWidth+" / "+this.imageHeight;
       area.hidden=false;
       this.el<HTMLDivElement>("roomEmpty").hidden=true;
+      this.el<HTMLDivElement>("roomNudge").hidden=false;
+      this.el<HTMLButtonElement>("roomRemove").disabled=false;
       this.detections=[];this.candidates=[];this.reportReady=false;
       this.depthField=null;
       this.detectionBackend="";
@@ -261,6 +263,7 @@ export class RoomPlanner {
     }
   }
   private drawOverlay():void {
+    this.active=boundedOverlay(this.active);
     this.overlay.style.left=(this.active.x*100)+"%";
     this.overlay.style.top=(this.active.y*100)+"%";
     this.overlay.style.width=(this.active.width*100)+"%";
@@ -467,10 +470,7 @@ export class RoomPlanner {
     });
     this.el<HTMLInputElement>("roomScale").addEventListener("input",e=>{
       const w=Math.max(.18,Math.min(.70,Number((e.target as HTMLInputElement).value)/100));
-      this.active.x=Math.max(0,Math.min(1-w,this.active.x+this.active.width/2-w/2));
-      this.active.width=w;
-      this.active.height=Math.max(.12,Math.min(.59,w/(this.callbacks.aspectRatio()||1.7)*1.2));
-      this.active.y=Math.max(0,Math.min(1-this.active.height,this.active.y));
+      this.active=resizeOverlay(this.active,w,this.callbacks.aspectRatio()||1.7);
       this.drawOverlay();
     });
     this.overlay.addEventListener("pointerdown",e=>{
@@ -482,8 +482,10 @@ export class RoomPlanner {
     this.overlay.addEventListener("pointermove",e=>{
       if(!this.drag)return;
       const area=this.el<HTMLDivElement>("roomPhoto").getBoundingClientRect();
-      this.active.x=Math.max(0,Math.min(1-this.active.width,this.drag.startX+(e.clientX-this.drag.x)/area.width));
-      this.active.y=Math.max(0,Math.min(1-this.active.height,this.drag.startY+(e.clientY-this.drag.y)/area.height));
+      if(area.width<1||area.height<1)return;
+      this.active=moveOverlay({...this.active,x:this.drag.startX,y:this.drag.startY},
+        (e.clientX-this.drag.x)/area.width,
+        (e.clientY-this.drag.y)/area.height);
       this.drawOverlay();
     });
     this.overlay.addEventListener("pointerup",()=>this.drag=null);
@@ -492,6 +494,7 @@ export class RoomPlanner {
   }
 
   private async exportPreview():Promise<void>{
+    if(this.disposed||this.photoPending)return;
     if(!this.imageWidth){this.status("Choose a photo first.","error");return}
     const canvas=document.createElement("canvas");canvas.width=this.imageWidth;canvas.height=this.imageHeight;
     const ctx=canvas.getContext("2d");if(!ctx)return;
