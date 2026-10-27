@@ -1,6 +1,14 @@
 # AQUAFORM — V8 Real-Device Acceptance & Manufacturer Asset Handoff
 
-**Engineering status:** Source implemented. The V8 visual review remains **non-transacting**; final approvals and real-phone acceptance are outstanding.
+**Engineering status:** Source implemented, CI passed, and a separate Cloudflare **V8 visual-only preview is live**. Customer transactions, real media publication, physical-device certification and final approvals remain disabled/outstanding.
+
+**Live V8 review:** https://aquaform-visual-v8-review.adidogroup.workers.dev/  
+**3D editor:** https://aquaform-visual-v8-review.adidogroup.workers.dev/#designWorkspace  
+**CI verification:** https://github.com/matetcho-steven/adido-aquarium-studio/actions/runs/40427953423 (**79 frontend tests and 46 backend tests; 125 passed**). TypeScript and Vite build passed. Source revision `746c58453c4f16723eace1e537412728ae24c05b`.
+
+### Cloudflare deployment verification
+
+V8 uses separate Worker `aquaform-visual-v8-review`, binding only `VISUAL_ASSETS` KV plus a plain-text manifest selector; no D1, commerce or payment integration. The independent `review/v8-active-manifest` provides the exact 17-file Vite build allowlist; 13 new source-pinned file keys were uploaded and four prior content-identical assets reused after comparing the build MD5 manifest. The existing `review/active-manifest` serving V7 was **not changed**. Live checks returned the correct V8 source commit, health JSON with `commerce=false`, collection/home routes rendered, and `/api/commerce/config` returned HTTP 404. A Cloudflare headless **390×740 emulated-mobile** screenshot showed the 3D aquarium and newly added phone test panel. It is a simulated viewport and **not** a physical phone test.
 
 ## What changed
 
