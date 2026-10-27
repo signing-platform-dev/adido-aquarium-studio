@@ -16,6 +16,7 @@ import {makeRiverbedStones,setRiverbedQuality,sedimentPixel} from "./riverbedRea
 import {AdaptivePixelBudget} from "./adaptivePixelBudget";
 import {swimPose} from "./swimPose";
 import {captureAquariumSnapshot} from "./snapshotCapture";
+import {boundedCanvasPixelRatio} from "./canvasPixelBudget";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -89,7 +90,9 @@ export class AquariumScene {
     this.handlers = handlers;
     // Render buffers are not perpetually retained for the rare user-requested PNG.
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: false, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+    // Initial size is established by ResizeObserver below; avoid a transient
+    // large GPU allocation before the responsive canvas dimensions are known.
+    this.renderer.setPixelRatio(1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.2;
@@ -433,12 +436,23 @@ export class AquariumScene {
     else model.position.set(previous.x*1.8,model.position.y,previous.z*.69);
   };
 
+  private effectiveCanvasDpr(cssWidth=this.container.clientWidth,
+    cssHeight=this.container.clientHeight):number {
+    return boundedCanvasPixelRatio(
+      Math.max(1,cssWidth),Math.max(1,cssHeight),
+      window.devicePixelRatio||1,this.quality,this.pixelBudget.scale);
+  }
+
   private resizeCanvas(): void {
     const width = this.container.clientWidth;
     const height = this.container.clientHeight;
     if (width < 1 || height < 1) return;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    // Compute DPR before allocating size-dependent render buffers on resize.
+    const dpr=this.effectiveCanvasDpr(width,height);
+    if(Math.abs(this.renderer.getPixelRatio()-dpr)>.0001)
+      this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(width, height, false);
     if(!this.cameraWasMoved)this.applyFraming();
   }
@@ -492,7 +506,7 @@ export class AquariumScene {
     this.quality=quality;
     this.pixelBudget.reset(quality);
     const profile=renderProfile(quality);
-    this.renderer.setPixelRatio(this.pixelBudget.devicePixelRatio(window.devicePixelRatio || 1));
+    this.renderer.setPixelRatio(this.effectiveCanvasDpr());
     this.renderer.shadowMap.enabled=quality==="high";
     this.keyLight.castShadow=quality==="high";
     this.keyLight.shadow.mapSize.set(profile.shadowResolution,profile.shadowResolution);
@@ -644,8 +658,7 @@ export class AquariumScene {
         this.renderer.info.render.calls,this.renderer.info.render.triangles);
       if(reading){
         const lowered=this.pixelBudget.observe(reading.fps,timestamp,true);
-        if(lowered)this.renderer.setPixelRatio(
-          this.pixelBudget.devicePixelRatio(window.devicePixelRatio||1));
+        if(lowered)this.renderer.setPixelRatio(this.effectiveCanvasDpr());
         this.handlers.onPerformance?.({...reading,
           renderScale:this.pixelBudget.scale});
       }
