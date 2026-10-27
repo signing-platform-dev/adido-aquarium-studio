@@ -1,7 +1,7 @@
 import {describe,it,expect} from "vitest";
 import {validCalendarDate,reviewManufacturerAsset,
   APPROVED_MANUFACTURER_ASSET_IDS,type ManufacturerEvidence} from "../src/showcase/assetApproval";
-import {reviewManufacturerProduct,mayPublishManufacturerProduct,
+import {reviewManufacturerProduct,mayPublishManufacturerProduct,matchesReviewedSpecificationDigest,
   PUBLIC_MANUFACTURER_SPEC_SHA256,CURRENT_MANUFACTURER_CATALOG,
   type ManufacturerProductEvidence} from "../src/showcase/manufacturerSpecifications";
 const futureProduct:ManufacturerProductEvidence={
@@ -38,8 +38,9 @@ describe("Stage26 fail-closed supplier evidence and licensing",()=>{
  });
  it("requires a separate explicitly keyed spec digest even with synthetic complete evidence",()=>{
    expect(reviewManufacturerProduct(futureProduct)).toEqual({reviewReady:true,blockers:[]});
-   expect(mayPublishManufacturerProduct(futureProduct,{"fixture-safe-100":"b".repeat(64)})).toBe(false);
-   expect(mayPublishManufacturerProduct(futureProduct,{"fixture-safe-100":"a".repeat(64)})).toBe(true);
+   expect(matchesReviewedSpecificationDigest("fixture-safe-100","a".repeat(64),{"fixture-safe-100":"b".repeat(64)})).toBe(false);
+   expect(matchesReviewedSpecificationDigest("fixture-safe-100","a".repeat(64),{"fixture-safe-100":"a".repeat(64)})).toBe(true);
+   expect(mayPublishManufacturerProduct(futureProduct)).toBe(false);
  });
  it("refuses fabricated sizes, review permissions and missing engineering signoff",()=>{
    expect(reviewManufacturerProduct(undefined).reviewReady).toBe(false);
