@@ -28,7 +28,9 @@ export function boundedCanvasPixelRatio(
   const areaBound=Math.sqrt(FRAMEBUFFER_PIXEL_LIMIT[quality]/(cssWidth*cssHeight));
   // Short upper bound prevents huge allocations but doesn't change any
   // aquarium design, glass material, furniture, light, or selection.
-  return Math.min(tierRatio,areaBound);
+  // An already area-capped canvas must still react to a slow-frame
+  // adaptive downshift instead of being pinned at the area ceiling.
+  return Math.min(tierRatio,areaBound*adaptiveScale);
 }
 export function estimatedDrawingBufferPixels(cssWidth:number,cssHeight:number,dpr:number):number{
   if(![cssWidth,cssHeight,dpr].every(x=>Number.isFinite(x)&&x>0))throw Error("Invalid buffer prediction");
