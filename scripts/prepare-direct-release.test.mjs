@@ -49,3 +49,11 @@ test("rejects binary/private assets and Git blob hashing is content-sensitive",(
     assert.throws(()=>planVisualRelease(root,REV,"v16"),/Unsupported/);
   });
 });
+
+test("refuses arbitrary JSON folders even when UTF-8",()=>{
+  withBuild(root=>{
+    mkdirSync(join(root,"private"),{recursive:true});
+    writeFileSync(join(root,"private/customer-records.json"),'{"email":"never-publish"}');
+    assert.throws(()=>planVisualRelease(root,REV,"v16"),/Unsupported or hidden/);
+  });
+});
