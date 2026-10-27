@@ -2,6 +2,7 @@ import {
   validateCatalogueDraft,validateCatalogueApproval,validateDispatch,
   validateCustomerDecision,validateMilestone,publicQuotePayload
 } from "./commerce-stage5b-model.mjs";
+import {calendarExpiry,quoteDecisionWindow,distinctQuoteApprover} from "./quote-lifecycle-stage33.mjs";
 const respond=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{
   "content-type":"application/json; charset=utf-8","cache-control":"no-store",
   "x-content-type-options":"nosniff","referrer-policy":"no-referrer"
@@ -13,7 +14,7 @@ async function hash(value){
   const data=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
   return [...new Uint8Array(data)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
-const rowFor=(db,ticket)=>db.prepare("SELECT ticket,revision,status,quote_status,quote_json FROM enquiries WHERE ticket=?").bind(ticket).first();
+const rowFor=(db,ticket)=>db.prepare("SELECT ticket,revision,status,quote_status,quote_json,approved_by FROM enquiries WHERE ticket=?").bind(ticket).first();
 async function audit(db,ticket,actor,action,details){
   return db.prepare("INSERT INTO audit_log(ticket,actor,action,details,created_at) VALUES(?,?,?,?,?)")
     .bind(ticket,actor,action,details,now());
@@ -77,10 +78,11 @@ export async function handle5BAdmin(request,env,identity,deps){
     if(op==="issue"){
       if(row.status!=="reviewing"||row.quote_status!=="approved"||!row.quote_json)
         return fail("A manufacturer-approved quotation in review is required",422);
+      if(!distinctQuoteApprover(row.approved_by,identity.email))
+        return fail("A different authorised staff member must record manufacturer-approved quotation delivery",403);
       const {channel,reference}=validateDispatch(input);
       const preparedQuote=publicQuotePayload(row.quote_json);
-      if(!preparedQuote.validUntil||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(preparedQuote.validUntil)||
-         Date.parse(preparedQuote.validUntil+"T23:59:59Z")<Date.now())
+      if(!calendarExpiry(preparedQuote.validUntil)||calendarExpiry(preparedQuote.validUntil).expired)
         return fail("Manufacturer quotation expired; prepare a new approved quotation before delivery",410);
       const digest=await hash(row.quote_json),stamp=now();
       // Conditional UPDATE first, then gated insert and audit inside one SQLite/D1 transaction.
@@ -149,15 +151,21 @@ export async function handle5BPublic(request,env,deps){
     const actualHash=await hash(row.quote_json);
     if(actualHash!==row.quote_hash)return fail("Quotation revision mismatch; request a new reviewed quotation",409);
     const quote=publicQuotePayload(row.quote_json);
+    const existing=await env.DB.prepare("SELECT decision,recorded_at FROM customer_decisions WHERE ticket=?").bind(ticket).first();
+    const window=quoteDecisionWindow({
+      status:row.status,quoteStatus:row.quote_status,
+      validUntil:quote.validUntil,alreadyDecided:existing!==null,
+      delivered:true
+    });
     if(path==="/api/commerce/customer/quote"){
-      const existing=await env.DB.prepare("SELECT decision,recorded_at FROM customer_decisions WHERE ticket=?").bind(ticket).first();
       return respond({ticket,quote,quoteHash:actualHash,issuedAt:row.recorded_at,
-        decision:existing??null,notice:"Manufacturer quotation delivered externally; acceptance here is a request for staff confirmation, not a payment or binding online order."});
+        window,decision:existing??null,notice:"Manufacturer quotation delivered externally; acceptance here is a request for staff confirmation, not a payment or binding online order."});
     }
     const {decision}=validateCustomerDecision(x);
     if(x.quoteHash!==actualHash)return fail("This is not the latest delivered quotation",409);
-    if(row.status!=="quoted")return fail("Quotation no longer open for new decisions",409);
-    if(decision==="accept"&&Date.parse(quote.validUntil+"T23:59:59Z")<Date.now())
+    if(existing)return fail("A response has already been recorded for this quotation",409);
+    if(!window.canDecline)return fail("Quotation is not open for a response",409);
+    if(decision==="accept"&&!window.canAccept)
       return fail("Quotation expired. Ask the manufacturer for a new quotation.",410);
     const stamp=now();
     await env.DB.prepare("INSERT INTO customer_decisions(ticket,quote_hash,decision,recorded_at) VALUES(?,?,?,?)")
