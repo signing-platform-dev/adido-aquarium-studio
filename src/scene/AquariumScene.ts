@@ -20,7 +20,7 @@ import {boundedCanvasPixelRatio} from "./canvasPixelBudget";
 import {studioLightProfile} from "./studioLightingV24";
 import {DragIntentGate} from "./dragIntentV25";
 import {boundedCameraDistance} from "./cameraZoomPolicyV25";
-import {frameIntervalV25} from "./framePacingV25";
+import {frameIntervalV25,renderedFrameDeltaSeconds} from "./framePacingV25";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -83,7 +83,6 @@ export class AquariumScene {
   private readonly isReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   private raf = 0;
   private elapsed = 0;
-  private lastFrame = 0;
   private selectedId: string | null = null;
   private movingId: string | null = null;
   private readonly gesture=new TouchGestureGate();
@@ -660,9 +659,6 @@ export class AquariumScene {
 
   private tick = (timestamp: number): void => {
     if (this.destroyed) return;
-    const delta = this.lastFrame ? Math.min((timestamp - this.lastFrame) / 1000, 0.05) : 0;
-    this.lastFrame = timestamp;
-    if (!document.hidden && !this.isReducedMotion) this.elapsed += delta;
     const frameInterval=frameIntervalV25(this.quality,
       this.gesture.fingers>0,this.isReducedMotion);
     if (document.hidden || !this.visible || timestamp - this.lastRender < frameInterval) {
@@ -670,9 +666,13 @@ export class AquariumScene {
       this.raf = requestAnimationFrame(this.tick);
       return;
     }
+    const delta=renderedFrameDeltaSeconds(timestamp,this.lastRender);
     this.lastRender = timestamp;
     if (!document.hidden) {
-      if (!this.isReducedMotion) this.atmosphere.animate(delta);
+      if (!this.isReducedMotion){
+        this.elapsed += delta;
+        this.atmosphere.animate(delta);
+      }
       for (const p of this.current.placements) {
         if (assetById[p.assetId].category !== "fish") continue;
         const group = this.entities.get(p.id);
