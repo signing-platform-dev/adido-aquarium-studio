@@ -21,7 +21,7 @@ export function customerTrackingSummary(enquiry,milestone=null,issued=false){
     ticket:enquiry.ticket,
     status:enquiry.status,
     updatedAt:enquiry.updated_at,
-    quoteReady:hasIssuedQuote&&enquiry.status!=="closed",
+    quoteReady:hasIssuedQuote&&["quoted","accepted","in_production","ready","completed"].includes(enquiry.status),
     ...(stage?{lastRecordedMilestone:stage}:{}),
     milestoneVerifiedForCustomer:false,
     paymentAvailable:false,
