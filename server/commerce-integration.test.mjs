@@ -132,6 +132,26 @@ test("complete isolated Stage 5A–5D signed JWT → quote → customer decision
     r=await worker.fetch(adminGet("/staff",tokens.staff),env);
     assert.equal(r.status,200);
     assert.match(r.headers.get("content-security-policy"),/default-src 'none'/);
+    // Stage 32: Access role login MUST NOT confer all customer contact data.
+    const getCase=async token=>renderStatus(await worker.fetch(
+      adminGet(prefix+ticket,token),env));
+    const staffCase=await getCase(tokens.staff);
+    const manufacturerCase=await getCase(tokens.maker);
+    const financeCase=await getCase(tokens.finance);
+    assert.equal(staffCase.status,200);
+    assert.equal(staffCase.body.request.email,fixture.email);
+    assert.equal(Object.hasOwn(staffCase.body.request,"token_hash"),false);
+    assert.equal(manufacturerCase.status,200);
+    assert.equal(manufacturerCase.body.request.design_json!==undefined,true);
+    for(const view of [manufacturerCase.body.request,financeCase.body.request]){
+      for(const field of ["name","email","phone","location","note","token_hash"])
+        assert.equal(Object.hasOwn(view,field),false,field);
+    }
+    assert.equal(Object.hasOwn(financeCase.body.request,"quote_json"),false);
+    const makerList=await renderStatus(await worker.fetch(
+      adminGet("/api/commerce/admin/requests",tokens.maker),env));
+    assert.equal(makerList.status,200);
+    assert.equal(Object.hasOwn(makerList.body.requests[0],"name"),false);
     let revision=0;
     let response=await renderStatus(await worker.fetch(adminPost(prefix+ticket+"/status",
       tokens.staff,{revision,status:"reviewing",evidence:""}),env));
@@ -170,6 +190,10 @@ test("complete isolated Stage 5A–5D signed JWT → quote → customer decision
     assert.match(hash,/^[a-f0-9]{64}$/);
     const issued=await renderStatus(await send("/api/commerce/customer/quote",env,{ticket,secret}));
     assert.equal(issued.status,200);assert.equal(issued.body.quote.totalMinor,312500);
+    assert.equal(issued.body.window.canAccept,true);
+    assert.equal(issued.body.window.paymentAvailable,false);
+    assert.equal(issued.body.window.bindingOnlineOrder,false);
+    assert.equal(issued.body.window.needsHumanVerification,true);
     assert.equal(Object.hasOwn(issued.body.quote,"email"),false);
     assert.equal((await send("/api/commerce/customer/decision",env,
       {ticket,secret,quoteHash:"0".repeat(64),decision:"accept",acknowledged:true})).status,409);
