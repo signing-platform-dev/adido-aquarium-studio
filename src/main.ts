@@ -632,6 +632,23 @@ function renderConfigurator(): void {
     $("rotationOut").textContent=degrees+"°";
   }
   const checks=reviewDesign(design);
+  const worksheet=buildManufacturerWorksheet(design);
+  const worksheetItems=$("worksheetItems");
+  worksheetItems.replaceChildren();
+  const pendingChoices=worksheet.rows.filter(row=>row.status==="decision-needed").length;
+  $("worksheetStatus").textContent=pendingChoices?
+    pendingChoices+" choices await your preference. Every item also needs supplier assessment.":
+    "Preferences recorded. All 8 items still need independent supplier assessment.";
+  for(const row of worksheet.rows){
+    const item=document.createElement("article");item.className="worksheet-row";
+    const title=document.createElement("strong");title.textContent=row.subject;
+    const flag=document.createElement("span");flag.className="worksheet-status";
+    flag.textContent=row.status==="decision-needed"?"Your decision needed":
+      row.status==="selected-for-review"?"Preference entered":"Technical review required";
+    const preference=document.createElement("p");preference.textContent=row.customerPreference;
+    const question=document.createElement("small");question.textContent=row.manufacturerQuestion;
+    item.append(title,flag,preference,question);worksheetItems.append(item);
+  }
   const warnings=checks.filter(x=>x.level==="attention");
   $("advice").textContent=warnings.length
     ? warnings.length+" item(s) need special manufacturer review."
