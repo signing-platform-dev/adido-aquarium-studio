@@ -12,6 +12,7 @@ import { TouchGestureGate } from "./touchGestureGate";
 import { makeOpticalStudio,studioFrame,type StudioView } from "./opticalStudio";
 import { makeCabinetDoor, makeGlassAccents, studioContactShadowTexture, LocalFrameMeter, type FrameReading } from "./premiumDetails";
 import { makeGlassDetailing } from "./glassDetailing";
+import {makeRiverbedStones,setRiverbedQuality,sedimentPixel} from "./riverbedRealism";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -507,7 +508,7 @@ export class AquariumScene {
       this.scene.environment=this.reflectionTarget?.texture??null;
       this.scene.environmentIntensity=.66;
     }else this.scene.environment=null;
-    if(this.pebbles)this.pebbles.count=profile.pebbles;
+    if(this.pebbles)setRiverbedQuality(this.pebbles,quality);
     this.atmosphere.setQuality(quality);
     this.replaceGlassAccents();
     if(this.current)this.updateOptics(this.current.mood);
@@ -562,14 +563,10 @@ export class AquariumScene {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas 2D is unavailable");
     const pixels = ctx.createImageData(192, 192);
-    let seed = 1543;
-    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-    for (let i=0; i<pixels.data.length; i+=4) {
-      const shade = rand() * 44 - 22;
-      pixels.data[i] = 212 + shade;
-      pixels.data[i+1] = 190 + shade;
-      pixels.data[i+2] = 152 + shade;
-      pixels.data[i+3] = 255;
+    for(let y=0;y<192;y++)for(let x=0;x<192;x++){
+      const i=(y*192+x)*4;
+      const pixel=sedimentPixel(x,y);
+      pixels.data.set(pixel,i);
     }
     ctx.putImageData(pixels, 0, 0);
     const texture = new THREE.CanvasTexture(canvas);
@@ -581,29 +578,11 @@ export class AquariumScene {
   }
 
   private addScatteredPebbles(): void {
-    const geometry = new THREE.IcosahedronGeometry(0.028, 0);
-    const material = new THREE.MeshStandardMaterial({
-      color: 0xaaa89c, roughness: 1
-    });
-    const count = 135;
-    const mesh = new THREE.InstancedMesh(geometry, material, count);
-    const dummy = new THREE.Object3D();
-    let seed = 91;
-    const rand = () => { seed = (seed * 48271) % 2147483647; return (seed - 1) / 2147483646; };
-    for (let i=0; i<count; i++) {
-      dummy.position.set((rand()-.5)*4.24, 0.30, (rand()-.5)*1.72);
-      dummy.rotation.set(rand()*1.6, rand()*6.28, rand()*.9);
-      const scale = .45 + rand() * 2.1;
-      dummy.scale.set(scale, scale*.62, scale);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.castShadow = false;
-    mesh.receiveShadow = true;
-    this.tank.add(mesh);
-    this.pebbles=mesh;
-    mesh.count=renderProfile(this.quality).pebbles;
+    // Single draw call; instanced tinting adds natural variation without extra assets.
+    const stones=makeRiverbedStones();
+    this.tank.add(stones);
+    this.pebbles=stones;
+    setRiverbedQuality(stones,this.quality);
   }
 
   setCamera(view: "front" | "top" | "orbit"): void {

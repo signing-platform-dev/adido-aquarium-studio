@@ -82,6 +82,7 @@ function leafGeometry(long: boolean): THREE.BufferGeometry {
   const len = long ? .60 : .38;
   const width = long ? .075 : .135;
   const vertices: number[] = [];
+  const colors: number[] = [];
   const indices: number[] = [];
   // Center vein and two bent sides provide a realistic leaf volume
   // without expensive subsurface scattering.
@@ -94,6 +95,12 @@ function leafGeometry(long: boolean): THREE.BufferGeometry {
     vertices.push(-w, y, -.015 - curl*.5);
     vertices.push(0, y, curl);
     vertices.push(w, y, -.015 - curl*.5);
+    // Vein and margin tinting makes the otherwise flat illustrative leaves read
+    // as organic without extra transparency, texture fetches or draw calls.
+    const depth=.77+.20*t,edge=.90-.05*Math.sin(Math.PI*t);
+    colors.push(depth*edge,depth*edge,depth*edge);
+    colors.push(Math.min(1,depth*1.12),Math.min(1,depth*1.07),depth);
+    colors.push(depth*edge,depth*edge,depth*edge);
     if (i < rows) {
       const a = i * 3, b = a + 3;
       indices.push(a,b,a+1, a+1,b,b+1, a+1,b+1,a+2, a+2,b+1,b+2);
@@ -101,6 +108,7 @@ function leafGeometry(long: boolean): THREE.BufferGeometry {
   }
   const geom = new THREE.BufferGeometry();
   geom.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  geom.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
   geom.setIndex(indices);
   geom.computeVertexNormals();
   return geom;
@@ -113,6 +121,8 @@ function plant(kind: "anubias" | "fern" | "grass"): THREE.Group {
   const stemMat=material(isFern?0x3a825a:0x327450,.83);
   const leafMat=material(isFern?0x4f9665:isGrass?0x76ac74:0x31805a,.67);
   const darkMat=material(isFern?0x357a52:0x28694c,.76);
+  leafMat.vertexColors=true;
+  darkMat.vertexColors=true;
   const n=isGrass?24:isFern?14:10;
   // Four draw calls per plant at most: stems, two foliage tones, rather than
   // a separate draw for every individual stem and leaf on mobile WebGL.
