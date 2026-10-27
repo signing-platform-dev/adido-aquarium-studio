@@ -89,7 +89,10 @@ test('signature, wrong issuer, audience, email, lifetime and header failures all
       await fixture.issue({exp:now-10}),
       await fixture.issue({nbf:now+3600}),
       await fixture.issue({}, {alg:'HS256'}),
-      (await fixture.issue()).replace(/.$/, 'A')
+      // Change a high-order signature sextet: changing only the final base64url
+      // character can preserve decoded bytes because its padding bits are unused.
+      await (async()=>{const [h,p,s]=(await fixture.issue()).split('.');
+        return h+'.'+p+'.'+(s[0]==='A'?'B':'A')+s.slice(1)})()
     ];
     for(const token of cases)
       assert.equal((await worker.fetch(request('/staff',token),env)).status,401,'Expected denied token');
