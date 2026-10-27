@@ -22,7 +22,7 @@ if (!app) throw new Error("Missing #app mount");
 app.innerHTML = `
 <header class="site-bar">
   <a href="/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="/collection/">Explore designs</a><a href="#designWorkspace">3D Studio</a><a href="#commerceArea">Quote enquiry</a><span class="studio-status">VISUAL V15 / RESOLUTION BUDGET · CONCEPT ONLY</span></nav>
+  <nav aria-label="Studio navigation"><a href="/collection/">Explore designs</a><a href="#designWorkspace">3D Studio</a><a href="#commerceArea">Quote enquiry</a><span class="studio-status">VISUAL V16 / LOCAL OPTICAL DEPTH + MOBILE CONTROLS · CONCEPT ONLY</span></nav>
 </header>
 <main>
   <nav class="journey-path" aria-label="Your aquarium design journey">
@@ -36,7 +36,7 @@ app.innerHTML = `
     <div><span class="eyebrow">AQUAFORM / MANUFACTURING-FIRST 3D ATELIER</span>
     <h1>Shape a world.<br><em>Make it yours.</em></h1>
     <p>Begin with the shape of your aquarium — a compact cabinet, a statement piece, or an architectural media-wall concept. Then personalise its water and interior.</p></div>
-    <span class="intro-meta">Visual V15 · Bounded WebGL pixel workload, safer phone resolution and local design export · Concept only</span>
+    <span class="intro-meta">Visual V16 · Studio lighting, illustrated optical depth, intentional drag gestures and accessible zoom · Concept only</span>
   </div>
   <section id="inspirationHandoff" class="inspiration-handoff" hidden aria-labelledby="inspirationTitle">
     <div><span class="eyebrow">FROM THE COLLECTION · VISUAL CONCEPT</span>
@@ -82,7 +82,10 @@ app.innerHTML = `
         <div class="view-actions">
           <button data-view="orbit">Perspective</button>
           <button data-view="front">Front</button>
-          <button data-view="top">Top</button>
+          <button data-view="top" type="button">Top</button>
+          <button data-camera-zoom="out" type="button" class="camera-zoom" aria-label="Zoom out from aquarium" title="Zoom out" aria-controls="stage">−</button>
+          <button data-camera-zoom="in" type="button" class="camera-zoom" aria-label="Zoom into aquarium" title="Zoom in" aria-controls="stage">+</button>
+          <button data-camera-zoom="reset" type="button" class="camera-reset" aria-label="Reset aquarium camera framing" aria-controls="stage">Reset view</button>
           <span class="quality-label" title="Balanced conserves mobile GPU and power. Immersive adds local reflections, relief and denser detail.">Render quality</span>
           <button data-quality="balanced" class="quality-button">Balanced</button>
           <button data-quality="high" class="quality-button">Immersive</button>
@@ -107,7 +110,7 @@ app.innerHTML = `
         <span id="deviceCheckResult" role="status" aria-live="polite">Test on your own phone for a representative reading; this demo does not collect results.</span>
         <p id="tierComparisonStatus" role="status" aria-live="polite">Run a Balanced and an Immersive check to compare FPS locally. Results stay on this device until the page closes.</p>
         <details class="device-acceptance">
-          <summary>V13 · Check controls and rendering on your phone</summary>
+          <summary>Check controls and rendering on your phone</summary>
           <p>Mark what you personally verified. A software preview cannot certify phone performance. Your answers stay in memory until you choose to copy or download them.</p>
           <div id="acceptanceSteps" class="device-acceptance-steps"></div>
           <div class="device-acceptance-actions">
@@ -175,7 +178,7 @@ app.innerHTML = `
     </div>
     <div class="right-actions"><button class="subtle" id="save">Save on this device</button><button class="primary" id="briefButton">Prepare a design brief</button></div>
   </div>
-  <p class="disclaimer">This Visual V15 studio is a design and experimental AI visualisation service. Enquiries are disabled until manufacturer and privacy approval. It cannot certify glass strength, fish welfare, availability, or final prices.</p>
+  <p class="disclaimer">This Visual V16 studio is a design and experimental AI visualisation service. Enquiries are disabled until manufacturer and privacy approval. It cannot certify glass strength, fish welfare, availability, or final prices.</p>
 </main>
 <div class="modal-back" id="modalBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -356,6 +359,13 @@ document.querySelectorAll<HTMLButtonElement>("[data-category]").forEach(b => b.a
 document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(b => b.addEventListener("click", () => {
   editor?.setCamera(b.dataset.view as "front" | "top" | "orbit");
 }));
+document.querySelectorAll<HTMLButtonElement>("[data-camera-zoom]").forEach(button=>{
+  button.addEventListener("click",()=>{
+    if(!editor)return;
+    if(button.dataset.cameraZoom==="reset")editor.setCamera("orbit");
+    else editor.zoomBy(button.dataset.cameraZoom==="in"?.80:1.25);
+  });
+});
 const rendererHints={
   coarsePointer:window.matchMedia("(pointer: coarse)").matches,
   reducedMotion:window.matchMedia("(prefers-reduced-motion: reduce)").matches,
