@@ -232,6 +232,14 @@ async function admin(request,env,path,identity){
       return fail("An unapproved draft quote is required",422);
     const reference=clean(input.approvalReference,120);
     if(reference.length<5)return fail("Record a real manufacturer approval reference",422);
+    // Maker/checker separation: the person proposing the price cannot also
+    // act as the independent manufacturer approver merely by holding 2 roles.
+    const authored=await env.DB.prepare(
+      "SELECT actor FROM audit_log WHERE ticket=? AND action='draft_quote' ORDER BY id DESC LIMIT 1"
+    ).bind(ticket).first();
+    if(!authored||typeof authored.actor!=="string"||
+       authored.actor.trim().toLowerCase()===identity.email.trim().toLowerCase())
+      return fail("A separate manufacturer reviewer must approve the drafted quotation",403);
     const no=await updateWithRevision(env.DB,ticket,row.revision,
       "UPDATE enquiries SET quote_status='approved',approved_by=?,approval_reference=?,approved_at=?,revision=revision+1,updated_at=? WHERE ticket=? AND revision=?",
       [identity.email,reference,new Date().toISOString(),new Date().toISOString()],
