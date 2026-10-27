@@ -163,7 +163,14 @@ async function updateWithRevision(db,ticket,revision,statement,parameters,actor,
   await event(db,ticket,actor,action,details);
   return null;
 }
-const caseOf=(db,ticket)=>db.prepare("SELECT * FROM enquiries WHERE ticket=?").bind(ticket).first();
+const caseOf=(db,ticket,identity)=>{
+  // Do not even fetch contact data for finance/manufacturer-only accounts.
+  const fields=identity.staff?"*":
+    identity.manufacturer?
+      "ticket,status,quote_status,revision,created_at,updated_at,design_json,quote_json,approved_by,approval_reference,approved_at":
+      "ticket,status,quote_status,revision,created_at,updated_at";
+  return db.prepare("SELECT "+fields+" FROM enquiries WHERE ticket=?").bind(ticket).first();
+};
 const parts=(value)=>typeof value==="string"&&/^[A-Z0-9-]{6,45}$/.test(value);
 
 async function admin(request,env,path,identity){
@@ -176,7 +183,10 @@ async function admin(request,env,path,identity){
   if(request.method==="GET"&&path==="/api/commerce/admin/me")
     return respond(identity);
   if(request.method==="GET"&&path==="/api/commerce/admin/requests"){
-    const result=await env.DB.prepare("SELECT ticket,name,location,status,quote_status,created_at,updated_at,revision FROM enquiries ORDER BY created_at DESC LIMIT 75").all();
+    const projection=identity.staff?
+      "ticket,name,location,status,quote_status,created_at,updated_at,revision":
+      "ticket,status,quote_status,created_at,updated_at,revision";
+    const result=await env.DB.prepare("SELECT "+projection+" FROM enquiries ORDER BY created_at DESC LIMIT 75").all();
     const projected=projectEnquiryListForRole(result.results,identity);
     return projected?respond({requests:projected}):fail("Role not allowed",403);
   }
@@ -184,7 +194,7 @@ async function admin(request,env,path,identity){
   if(!match)return fail("Unknown staff endpoint",404);
   const ticket=match[1],action=match[2];
   if(!parts(ticket))return fail("Unknown ticket",404);
-  const row=await caseOf(env.DB,ticket);
+  const row=await caseOf(env.DB,ticket,identity);
   if(!row)return fail("Unknown ticket",404);
   if(request.method==="GET"&&!action){
     const projected=projectEnquiryForRole(row,identity);
