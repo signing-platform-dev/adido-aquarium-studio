@@ -1,0 +1,15 @@
+name: AQUAFORM Protected Staging Negative Smoke
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  anonymous-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm anonymous requests cannot access the locked staging Worker
+        run: node server/staging-access-smoke.mjs
