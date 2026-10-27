@@ -211,12 +211,26 @@ $<HTMLFormElement>("commerceTrackForm").addEventListener("submit",async e=>{
       body:JSON.stringify({ticket:String(values.get("ticket")).trim().toUpperCase(),
         secret:String(values.get("secret")).trim()})
     });
-    const data=await response.json() as {status?:string;updatedAt?:string;quoteReady?:boolean;error?:string};
+    const data=await response.json() as {
+      status?:string;updatedAt?:string;quoteReady?:boolean;error?:string;
+      lastRecordedMilestone?:string;notice?:string;paymentAvailable?:boolean;
+    };
     if(!response.ok)throw new Error(data.error||"Tracking temporarily unavailable");
-    result.textContent="Status: "+data.status?.replaceAll("_"," ")+
-      ". Last updated: "+(data.updatedAt||"unknown")+
-      (data.quoteReady?". Manufacturer review completed; an issued quotation can be shown privately below.":". No final price has been confirmed here.");
-    void loadPrivateQuote($<HTMLDivElement>("commercePrivateQuote"),String(values.get("ticket")).trim().toUpperCase(),String(values.get("secret")).trim());
+    const label=(data.status||"unknown").replaceAll("_"," ");
+    const stage=data.lastRecordedMilestone?
+      ". Latest staff-recorded milestone: "+data.lastRecordedMilestone.replaceAll("_"," ")+
+      " (not independent delivery verification).":"";
+    result.textContent="Enquiry status: "+label+
+      ". Updated: "+(data.updatedAt||"unknown")+
+      stage+
+      (data.quoteReady?". A manually issued quotation can be reviewed below.":
+        ". No issued quotation is available here.")+
+      ". No payment is collected online.";
+    const privateQuote=$<HTMLDivElement>("commercePrivateQuote");
+    if(data.quoteReady===true&&data.paymentAvailable===false){
+      void loadPrivateQuote(privateQuote,String(values.get("ticket")).trim().toUpperCase(),
+        String(values.get("secret")).trim());
+    }
   }catch(err){result.textContent=err instanceof Error?err.message:"Tracking failed"}
 });
 // The form does not persist visitor contact information in localStorage.
