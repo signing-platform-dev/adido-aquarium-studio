@@ -11,6 +11,7 @@ import { initialRenderQuality, renderProfile } from "./quality";
 import { TouchGestureGate } from "./touchGestureGate";
 import { makeOpticalStudio,studioFrame,type StudioView } from "./opticalStudio";
 import { makeCabinetDoor, makeGlassAccents, studioContactShadowTexture, LocalFrameMeter, type FrameReading } from "./premiumDetails";
+import { makeGlassDetailing } from "./glassDetailing";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -34,6 +35,7 @@ export class AquariumScene {
   private gridVisible = false;
   private readonly objects = new THREE.Group();
   private readonly glassAccents = new THREE.Group();
+  private glassDetailing = new THREE.Group();
   private optical = new THREE.Group();
   private opticsKey = "";
   private viewMode:StudioView="orbit";
@@ -174,7 +176,7 @@ export class AquariumScene {
 
   private buildTank(): void {
     this.scene.add(this.tank, this.stand);
-    this.tank.add(this.objects, this.grid, this.canopy, this.glassAccents, this.optical);
+    this.tank.add(this.objects, this.grid, this.canopy, this.glassAccents, this.optical, this.glassDetailing);
     this.replaceGlassAccents();
     const frame = new THREE.MeshStandardMaterial({ color: 0x16292b, roughness: 0.35, metalness: 0.48 });
     const sandTexture = this.makeSandTexture();
@@ -522,6 +524,12 @@ export class AquariumScene {
     disposeTree(this.optical);
     this.optical=makeOpticalStudio(this.quality,mood);
     this.tank.add(this.optical);
+    // The glass detail belongs to the tank transform so width/depth/height
+    // changes scale all seals together. Only mood or quality rebuilds it.
+    this.tank.remove(this.glassDetailing);
+    disposeTree(this.glassDetailing);
+    this.glassDetailing=makeGlassDetailing(this.quality,mood);
+    this.tank.add(this.glassDetailing);
   }
 
   private applyFraming():void{
