@@ -12,6 +12,7 @@ import {MobileTierComparison} from "./scene/mobileTierComparison";
 import { initialRenderQuality } from "./scene/quality";
 import { DESIGN_PRESETS, applyPreset, createBrief, placementOffsetsCm, offsetsToNormalised, reviewDesign, snapPosition } from "./configurator/logic";
 import { validateDesign, type AquariumOptions } from "./state/design";
+import {canAddPlacement,MAX_PLACEMENTS} from "./state/limits";
 import {makeManufacturerReviewPack} from "./commerce/manufacturerHandoff";
 import { DEFAULT_DESIGN, DesignHistory, cloneDesign, externalVolumeLitres, loadDesign, makePlacement, saveDesign, STORAGE_KEY, type AquariumDesign } from "./state/design";
 
@@ -20,7 +21,7 @@ if (!app) throw new Error("Missing #app mount");
 
 app.innerHTML = `
 <header class="site-bar">
-  <a href="/collection/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
+  <a href="/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
   <nav aria-label="Studio navigation"><a href="/collection/">Explore designs</a><a href="#designWorkspace">3D Studio</a><a href="#commerceArea">Quote enquiry</a><span class="studio-status">VISUAL V15 / RESOLUTION BUDGET · CONCEPT ONLY</span></nav>
 </header>
 <main>
@@ -252,6 +253,10 @@ function renderLibrary(): void {
     `<button type="button" class="asset" data-asset="${a.id}" aria-label="Add ${a.name}"><span class="asset-icon" aria-hidden="true">${a.category === "plants" ? "❧" : a.category === "fish" ? "◁" : "◒"}</span><strong>${a.name}</strong><small>${a.description}</small></button>`
   ).join("");
   document.querySelectorAll<HTMLButtonElement>("[data-asset]").forEach(button => button.addEventListener("click", () => {
+    if(!canAddPlacement(design.placements.length)){
+      toast("This design is at the "+MAX_PLACEMENTS+"-piece limit. Remove a piece before adding another.");
+      return;
+    }
     mutate(d => {
       d.placements.push(makePlacement(button.dataset.asset as AssetId, `piece-${Date.now()}-${++idCounter}`, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.75));
       selected = d.placements[d.placements.length - 1].id;
@@ -767,7 +772,7 @@ function stage3Setup():void{
     if(!selected)return;
     mutate(d=>{
       const p=d.placements.find(x=>x.id===selected);
-      if(!p||d.placements.length>=120)return;
+      if(!p||!canAddPlacement(d.placements.length))return;
       const newPlace={...p,id:"duplicate-"+Date.now()+"-"+(++idCounter),x:Math.min(1,p.x+.12),z:Math.min(1,p.z+.12)};
       d.placements.push(newPlace);
       selected=newPlace.id;
