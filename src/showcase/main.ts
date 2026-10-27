@@ -200,7 +200,7 @@ function drawCards():void{
 function refresh():void{
  if(!selected)return;
  const box=$<HTMLElement>("detailMedia");box.replaceChildren(media(selected,photo));
- const multiple=selected.photos.length>1;
+ const multiple=privateReview&&selected.photos.length>1;
  $<HTMLButtonElement>("previous").hidden=!multiple;$<HTMLButtonElement>("next").hidden=!multiple;
  $("photoCounter").textContent=multiple?(photo+1)+" of "+selected.photos.length:"";
 }
@@ -216,7 +216,7 @@ function open(p:Study,from:HTMLElement):void{
 function close():void{
  selected=null;$("overlay").hidden=true;document.body.classList.remove("dialog-open");trigger?.focus();trigger=null;
 }
-function move(by:number):void{if(selected){photo=(photo+by+selected.photos.length)%selected.photos.length;refresh()}}
+function move(by:number):void{if(selected&&privateReview){photo=(photo+by+selected.photos.length)%selected.photos.length;refresh()}}
 $<HTMLInputElement>("search").addEventListener("input",e=>{q=(e.target as HTMLInputElement).value;drawCards()});
 $<HTMLSelectElement>("order").addEventListener("change",e=>{
  sort=(e.target as HTMLSelectElement).value as CollectionSort;
