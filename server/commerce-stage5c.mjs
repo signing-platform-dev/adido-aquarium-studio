@@ -2,6 +2,7 @@ import {
  validateAgreement,validateManufacturerAgreement,validatePaymentProof,refundCommissionDelta,
  verifyPaymentEvidence,validatePayout,calcCommission,contractActiveAt
 } from "./commerce-stage5c-model.mjs";
+import {reconciliationSnapshot,verifiedLedgerMismatchCount} from "./reconciliation-stage35.mjs";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{
   "content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff",
   "referrer-policy":"no-referrer","x-frame-options":"DENY"
@@ -55,6 +56,26 @@ export async function handle5CAdmin(request,env,identity,deps){
   if(path===prefix+"/summary"&&method==="GET"){
     const state=await position(db);
     return json({...state,notice:"Documented internal ledger only. Values do not prove settlement, bank balances or earned contractual entitlement."});
+  }
+  if(path===prefix+"/reconciliation"&&method==="GET"){
+    // Documented aggregate figures only; no customer PII or banking proof.
+    const pos=await position(db);
+    const pending=await query(db,"SELECT COUNT(*) AS n FROM verified_payment_events WHERE status='pending'");
+    const missingLedger=await query(db,`SELECT COUNT(*) AS n FROM verified_payment_events p
+      LEFT JOIN commission_ledger l ON l.event_id=p.event_id
+      WHERE p.status='verified' AND l.event_id IS NULL`);
+    const orphanLedger=await query(db,`SELECT COUNT(*) AS n FROM commission_ledger l
+      LEFT JOIN verified_payment_events p ON p.event_id=l.event_id
+      WHERE p.event_id IS NULL OR p.status!='verified'`);
+    const pendingPayout=await query(db,"SELECT COUNT(*) AS n FROM commission_payouts WHERE status='pending'");
+    return json(reconciliationSnapshot({
+      earnedMinor:pos.earnedMinor,paidMinor:pos.paidMinor,
+      reservedMinor:pos.reservedMinor,
+      pendingEvidenceCount:Number(pending.n),
+      unmatchedLedgerCount:verifiedLedgerMismatchCount(
+        Number(missingLedger.n),Number(orphanLedger.n)),
+      pendingPayoutCount:Number(pendingPayout.n)
+    }));
   }
   if(path===prefix+"/agreements"){
     if(method==="GET"){
