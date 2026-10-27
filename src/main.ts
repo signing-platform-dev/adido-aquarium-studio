@@ -841,6 +841,15 @@ function stage3Setup():void{
     try {await navigator.clipboard.writeText(link);toast("Private design link copied")}
     catch {window.prompt("Copy your private design link:",link)}
   });
+  $("downloadWorksheet").addEventListener("click",()=>{
+    try{
+      download(JSON.stringify(buildManufacturerWorksheet(design),null,2),
+        "aquaform-manufacturer-checklist.json","application/json");
+      toast("Supplier checklist saved on this device; no approval is implied.");
+    }catch{
+      toast("Review checklist could not be exported. Check the design.");
+    }
+  });
   $("shareBrief").addEventListener("click",()=>{
     const message=$<HTMLTextAreaElement>("briefText").value;
     window.open("https://api.whatsapp.com/send?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
