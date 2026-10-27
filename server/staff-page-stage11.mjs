@@ -77,6 +77,6 @@ const script=`
 `;
 export const STAFF_HTML_V11=STAFF_HTML_V5D
   .replace("<body>","<body class=\"af-staff-locked af-finance-locked\">")
-  .replace("</style>\n","\n"+css+"</style>\n")
+  .replace("</style>",css+"</style>")
   .replace("<main><h1>Commerce operations</h1>","<main>"+panel+"<h1>Commerce operations</h1>")
   .replace("</script></body></html>",script+"</script></body></html>");
