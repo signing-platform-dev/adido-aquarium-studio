@@ -537,16 +537,33 @@ $<HTMLButtonElement>("capture").addEventListener("click", () => {
   catch { toast("Unable to capture the current view"); }
 });
 const modal = $<HTMLDivElement>("modalBack");
-function closeModal(): void { modal.hidden = true; document.body.classList.remove("modal-open"); }
+let modalReturnFocus:HTMLElement|null=null;
+function closeModal(): void {
+  if(modal.hidden)return;
+  modal.hidden=true;document.body.classList.remove("modal-open");
+  modalReturnFocus?.focus();modalReturnFocus=null;
+}
 $<HTMLButtonElement>("briefButton").addEventListener("click", () => {
-  $<HTMLTextAreaElement>("briefText").value = createBrief(design);
-  modal.hidden = false;
+  modalReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+  $<HTMLTextAreaElement>("briefText").value=createBrief(design);
+  modal.hidden=false;
   document.body.classList.add("modal-open");
   $<HTMLButtonElement>("closeModal").focus();
 });
 $<HTMLButtonElement>("closeModal").addEventListener("click", closeModal);
-modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+modal.addEventListener("click",e=>{if(e.target===modal)closeModal()});
+document.addEventListener("keydown",e=>{
+  if(modal.hidden)return;
+  if(e.key==="Escape"){e.preventDefault();closeModal();return;}
+  if(e.key!=="Tab")return;
+  const all=[...modal.querySelectorAll<HTMLElement>(
+    'button:not([disabled]):not([hidden]),a[href],textarea:not([disabled])'
+  )].filter(el=>el.getClientRects().length>0);
+  if(!all.length)return;
+  const first=all[0],last=all[all.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+});
 $<HTMLButtonElement>("copyBrief").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($<HTMLTextAreaElement>("briefText").value); toast("Design brief copied"); }
   catch { $<HTMLTextAreaElement>("briefText").select(); toast("Select and copy your brief"); }
