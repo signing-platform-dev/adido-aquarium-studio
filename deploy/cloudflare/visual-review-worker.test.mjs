@@ -5,6 +5,7 @@ import worker from "./visual-review-worker.js";
 const revision="a".repeat(40);
 const files={"index.html":"<!doctype html><title>Preview</title>",
   "collection/index.html":"<!doctype html><title>Collection</title>",
+  "privacy/index.html":"<!doctype html><title>Privacy choices</title>",
   "assets/hello.js":"console.log('studio')","assets/hello.css":"body{background:#fff}",
   "build-source.json":JSON.stringify({source_commit:revision})};
 const kv={get:async(key,option)=>{
@@ -30,6 +31,12 @@ test("serves immutable JS and noindex HTML in an isolated static-only preview",a
   response=await send("/collection/");
   assert.equal(response.status,200);
   assert.match(await response.text(),/Collection/);
+  response=await send("/privacy/");
+  assert.equal(response.status,200);
+  assert.match(await response.text(),/Privacy choices/);
+  assert.match(response.headers.get("x-robots-tag"),/noindex/);
+  assert.equal((await send("/privacy","GET")).status,308);
+  assert.equal((await send("/privacy/","POST")).status,405);
 });
 test("never forwards commercial/customer endpoints or accepts form submissions",async()=>{
   for(const path of ["/api/commerce/requests","/api/commerce/config","/staff",
