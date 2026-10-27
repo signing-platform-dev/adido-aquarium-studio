@@ -11,6 +11,7 @@ import {AcceptanceReview,ACCEPTANCE_STEPS,type AcceptanceVerdict} from "./scene/
 import { initialRenderQuality } from "./scene/quality";
 import { DESIGN_PRESETS, applyPreset, createBrief, placementOffsetsCm, offsetsToNormalised, reviewDesign, snapPosition } from "./configurator/logic";
 import { validateDesign, type AquariumOptions } from "./state/design";
+import {makeManufacturerReviewPack} from "./commerce/manufacturerHandoff";
 import { DEFAULT_DESIGN, DesignHistory, cloneDesign, externalVolumeLitres, loadDesign, makePlacement, saveDesign, STORAGE_KEY, type AquariumDesign } from "./state/design";
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -178,7 +179,7 @@ app.innerHTML = `
     <div class="modal-title"><div><span class="eyebrow">Your personalised plan</span><h2 id="modalTitle">Your design, captured.</h2></div><button class="close" id="closeModal" aria-label="Close dialog">×</button></div>
     <p>The manufacturer must review all dimensions, materials and equipment before issuing a quotation.</p>
     <textarea id="briefText" readonly aria-label="Design summary"></textarea>
-    <div class="modal-actions"><button id="copyBrief" class="primary">Copy design brief</button><button id="exportJson" class="subtle">Export JSON</button><button id="shareBrief" class="subtle">Share via WhatsApp</button></div>
+    <div class="modal-actions"><button id="copyBrief" class="primary">Copy design brief</button><button id="exportJson" class="subtle">Export JSON</button><button id="downloadReviewPack" class="subtle">Download manufacturer review pack</button><button id="shareBrief" class="subtle">Share via WhatsApp</button></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -495,6 +496,16 @@ $<HTMLButtonElement>("copyBrief").addEventListener("click", async () => {
 });
 $<HTMLButtonElement>("exportJson").addEventListener("click", () => {
   download(JSON.stringify(design, null, 2), "aquaform-design-v3.json", "application/json");
+});
+$<HTMLButtonElement>("downloadReviewPack").addEventListener("click",()=>{
+  try {
+    const pack=makeManufacturerReviewPack(design);
+    download(JSON.stringify(pack,null,2),
+      "aquaform-manufacturer-review-concept-v1.json","application/json");
+    toast("Review pack saved locally — nothing was sent to AQUAFORM.");
+  } catch {
+    toast("Please check your design before exporting a review pack.");
+  }
 });
 
 type OptionId = Exclude<keyof AquariumOptions, "snapCm">;
