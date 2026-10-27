@@ -25,8 +25,8 @@ describe("Visual V6 photographic-direction approximation, no external photos",()
     tex.dispose();
     const a=makeOpticalStudio("balanced","evening");
     const b=makeOpticalStudio("high","marine");
-    expect(a.children.map(x=>x.name)).toEqual(["aquatic-backdrop","concealed-led-simulation","waterline-gleam"]);
-    expect(b.children).toHaveLength(3);
+    expect(a.children.map(x=>x.name)).toEqual(["aquatic-backdrop","local-optical-depth-haze","concealed-led-simulation","waterline-gleam"]);
+    expect(b.children).toHaveLength(4);
     const material=(a.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
     expect(material.map).not.toBeNull();
     disposeTree(a);disposeTree(b);
