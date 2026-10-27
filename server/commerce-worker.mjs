@@ -53,14 +53,19 @@ function segmentJSON(s){return JSON.parse(new TextDecoder().decode(base64url(s))
  */
 export async function authorizeStaff(request,env){
   const token=request.headers.get("Cf-Access-Jwt-Assertion");
-  if(!token || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD)return null;
+  // Reject oversized/malformed assertions before decoding, importing keys or
+  // contacting Access JWKS. Real RS256 Access JWTs fit comfortably below 8 KiB.
+  if(!token||token.length>8192||!env.ACCESS_TEAM_DOMAIN||!env.ACCESS_AUD)return null;
   const domain=String(env.ACCESS_TEAM_DOMAIN).replace(/^https?:\/\//,"").replace(/\/$/,"");
   if(!/^[a-zA-Z0-9.-]+\.cloudflareaccess\.com$/.test(domain))return null;
   const pieces=token.split(".");
   if(pieces.length!==3)return null;
   try{
     const [h,p,s]=pieces;
+    if(!h||!p||!s||h.length>4096||p.length>4096||s.length>4096)return null;
     const head=segmentJSON(h), claims=segmentJSON(p);
+    if(typeof head?.kid!=="string"||head.kid.length<1||head.kid.length>256)
+      return null;
     const expectedIssuer="https://"+domain;
     if(head.alg!=="RS256" || !head.kid || claims.iss!==expectedIssuer ||
       !(Array.isArray(claims.aud)?claims.aud.includes(env.ACCESS_AUD):claims.aud===env.ACCESS_AUD) ||
