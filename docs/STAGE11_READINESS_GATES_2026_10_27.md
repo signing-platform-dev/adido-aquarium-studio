@@ -16,3 +16,11 @@ Build a complete multi-module `commerce-worker` payload with all relative import
 
 ## Remaining product validation
 Actual authenticated browser sign-in, phone-scale staff layout, and V8 Android touch/GLB and manufacturer licensing review remain open. Never collect real customer data before explicit commercial approvals.
+
+## Inactive Cloudflare version staged after code verification
+
+GitHub Actions run `40453271570` passed: **79 frontend tests and 66 Node tests (145 total)**, as well as code checks and build. The validated source tree at commit `625c6ae96e42c6e08032241ce877d45352c52bfd` has been uploaded as a **nondeployed** Cloudflare Worker version `a96833b7-131b-4df0-8841-f45a1c053711` with all 13 local ESM modules. The Version Upload API returned success.
+
+Live Cloudflare readback showed the **previous version `7ba0470e-a391-4654-bffa-eb7c539947e8` still receives 100% of traffic** under unchanged deployment `d5862ad6-9fec-4887-bb22-9d6ea058da26`. The `worker`-wide Access policy remains, `workers.dev` is Access-gated, preview URLs disabled, and all six commercial flags are still `false`. This is a candidate upload, **not a production or staging deployment**.
+
+**Important provenance caveat:** The inactive candidate inherited its 17 exact runtime bindings including the historical `STAGING_SOURCE_COMMIT` value used by the currently deployed Worker. Before promoting, create an updated immutable candidate with `STAGING_SOURCE_COMMIT` set to the validated source commit, preserve its D1 ID / Access issuer and audience, and run a full module/response verification. Do not mislabel the inherited stamp as proof of new code deployment. Do not turn on any release feature flags.
