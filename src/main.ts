@@ -8,6 +8,7 @@ import { catalog, assetById, type AssetCategory, type AssetId } from "./catalog"
 import { AquariumScene } from "./scene/AquariumScene";
 import { DeviceReviewSession } from "./scene/deviceReview";
 import {AcceptanceReview,ACCEPTANCE_STEPS,type AcceptanceVerdict} from "./scene/deviceAcceptance";
+import {MobileTierComparison} from "./scene/mobileTierComparison";
 import { initialRenderQuality } from "./scene/quality";
 import { DESIGN_PRESETS, applyPreset, createBrief, placementOffsetsCm, offsetsToNormalised, reviewDesign, snapPosition } from "./configurator/logic";
 import { validateDesign, type AquariumOptions } from "./state/design";
@@ -20,7 +21,7 @@ if (!app) throw new Error("Missing #app mount");
 app.innerHTML = `
 <header class="site-bar">
   <a href="/collection/" class="brand" aria-label="AQUAFORM home">AQUAFORM <small>DESIGN STUDIO · ADIDO GROUP</small></a>
-  <nav aria-label="Studio navigation"><a href="/collection/">Explore designs</a><a href="#designWorkspace">3D Studio</a><a href="#commerceArea">Quote enquiry</a><span class="studio-status">VISUAL V12 / ADAPTIVE RENDERING · CONCEPT ONLY</span></nav>
+  <nav aria-label="Studio navigation"><a href="/collection/">Explore designs</a><a href="#designWorkspace">3D Studio</a><a href="#commerceArea">Quote enquiry</a><span class="studio-status">VISUAL V13 / LOCAL MOBILE QA · CONCEPT ONLY</span></nav>
 </header>
 <main>
   <nav class="journey-path" aria-label="Your aquarium design journey">
@@ -34,7 +35,7 @@ app.innerHTML = `
     <div><span class="eyebrow">AQUAFORM / MANUFACTURING-FIRST 3D ATELIER</span>
     <h1>Shape a world.<br><em>Make it yours.</em></h1>
     <p>Begin with the shape of your aquarium — a compact cabinet, a statement piece, or an architectural media-wall concept. Then personalise its water and interior.</p></div>
-    <span class="intro-meta">Visual V12 · Responsive rendering and more natural fish movement, with offline design export · Concept only</span>
+    <span class="intro-meta">Visual V13 · Mobile quality comparison, adaptive rendering and offline design export · Concept only</span>
   </div>
   <section id="inspirationHandoff" class="inspiration-handoff" hidden aria-labelledby="inspirationTitle">
     <div><span class="eyebrow">FROM THE COLLECTION · VISUAL CONCEPT</span>
@@ -103,8 +104,9 @@ app.innerHTML = `
         <small>No analytics are sent. Frames per second and draw calls are only approximate, measured in this browser.</small>
         <button id="startDeviceCheck" class="device-check-button" type="button">Run a 15-second device check</button>
         <span id="deviceCheckResult" role="status" aria-live="polite">Test on your own phone for a representative reading; this demo does not collect results.</span>
+        <p id="tierComparisonStatus" role="status" aria-live="polite">Run a Balanced and an Immersive check to compare FPS locally. Results stay on this device until the page closes.</p>
         <details class="device-acceptance">
-          <summary>V8 · Check touch controls on your actual phone</summary>
+          <summary>V13 · Check controls and rendering on your phone</summary>
           <p>Mark what you personally verified. A software preview cannot certify phone performance. Your answers stay in memory until you choose to copy or download them.</p>
           <div id="acceptanceSteps" class="device-acceptance-steps"></div>
           <div class="device-acceptance-actions">
@@ -172,7 +174,7 @@ app.innerHTML = `
     </div>
     <div class="right-actions"><button class="subtle" id="save">Save on this device</button><button class="primary" id="briefButton">Prepare a design brief</button></div>
   </div>
-  <p class="disclaimer">This Visual V12 studio is a design and experimental AI visualisation service. Enquiries are disabled until manufacturer and privacy approval. It cannot certify glass strength, fish welfare, availability, or final prices.</p>
+  <p class="disclaimer">This Visual V13 studio is a design and experimental AI visualisation service. Enquiries are disabled until manufacturer and privacy approval. It cannot certify glass strength, fish welfare, availability, or final prices.</p>
 </main>
 <div class="modal-back" id="modalBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -226,6 +228,7 @@ let assetCategory: AssetCategory = "hardscape";
 let editor: AquariumScene | null = null;
 const deviceReview = new DeviceReviewSession(6);
 const acceptanceReview=new AcceptanceReview();
+ const mobileComparison=new MobileTierComparison();
 let pendingToast: ReturnType<typeof setTimeout> | undefined;
 let idCounter = 0;
 
@@ -319,7 +322,11 @@ try {
       if(result.type==="progress"){
         if(status)status.textContent=`Sampling visible 3D frames ${result.sample} of ${result.total}; orbit and zoom the aquarium gently.`;
       }else {
-        if(result.type==="complete")acceptanceReview.saveFrameCheck(result);
+        if(result.type==="complete"){
+          acceptanceReview.saveFrameCheck(result);
+          mobileComparison.add(result,JSON.stringify(design));
+          $("tierComparisonStatus").textContent=mobileComparison.status();
+        }
         const button=document.getElementById("startDeviceCheck") as HTMLButtonElement|null;
         if(button)button.disabled=false;
         if(status)status.textContent=result.type==="cancelled"?
@@ -402,12 +409,12 @@ function setupDeviceAcceptance():void{
     root.append(row);
   }
   $<HTMLButtonElement>("downloadDeviceReport").addEventListener("click",()=>{
-    download(acceptanceReview.toText(),"aquaform-v8-device-acceptance.txt","text/plain;charset=utf-8");
+    download(acceptanceReview.toText()+"\\n\\n"+mobileComparison.toText(),"aquaform-v13-device-acceptance.txt","text/plain;charset=utf-8");
     $("acceptanceStatus").textContent="Report downloaded locally. No data sent by the website.";
   });
   $<HTMLButtonElement>("copyDeviceReport").addEventListener("click",async()=>{
     try{
-      await navigator.clipboard.writeText(acceptanceReview.toText());
+      await navigator.clipboard.writeText(acceptanceReview.toText()+"\\n\\n"+mobileComparison.toText());
       $("acceptanceStatus").textContent="Report copied. Share it only if you choose.";
     }catch{
       $("acceptanceStatus").textContent="Clipboard unavailable; choose Download instead.";
@@ -415,6 +422,8 @@ function setupDeviceAcceptance():void{
   });
   $<HTMLButtonElement>("resetDeviceReport").addEventListener("click",()=>{
     acceptanceReview.reset();
+    mobileComparison.reset();
+    $("tierComparisonStatus").textContent=mobileComparison.status();
     root.querySelectorAll("select").forEach(select=>{select.value="untested";});
     $("acceptanceStatus").textContent="Local checklist cleared. No record was transmitted.";
   });

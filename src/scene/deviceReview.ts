@@ -9,6 +9,8 @@ export interface DeviceCheckResult {
   lowestFps:number;
   peakDrawCalls:number;
   peakTriangles:number;
+  /** Lowest local adaptive resolution observed; unit interval [0,1]. */
+  minimumRenderScale?:number;
   /** Qualitative only: no guaranteed threshold, certification or personal tracking. */
   message:string;
 }
@@ -46,6 +48,9 @@ export class DeviceReviewSession{
       medianFps:median(fps),lowestFps:Math.min(...fps),
       peakDrawCalls:Math.max(...this.records.map(x=>x.drawCalls)),
       peakTriangles:Math.max(...this.records.map(x=>x.triangles)),
+      minimumRenderScale:Math.min(...this.records.map(x=>
+        typeof x.renderScale==="number"&&Number.isFinite(x.renderScale)
+          &&x.renderScale>0&&x.renderScale<=1?x.renderScale:1)),
       message:"Local indicative reading only. Repeat on physical phones while orbiting, resizing and pinch-zooming; software browser FPS is not hardware evidence."};
     this.cancel();
     return report;

@@ -12,7 +12,7 @@ export const ACCEPTANCE_STEPS=Object.freeze([
 export type AcceptanceKey=(typeof ACCEPTANCE_STEPS)[number]["id"];
 export type AcceptanceVerdict="untested"|"pass"|"issue";
 export interface AcceptanceSnapshot{
-  version:"V8";
+  version:"V13";
   steps:Readonly<Record<AcceptanceKey,AcceptanceVerdict>>;
   frameCheck:DeviceCheckResult|null;
 }
@@ -38,7 +38,7 @@ export class AcceptanceReview{
       message:"Local indicative performance sample only; not certified."};
   }
   snapshot():AcceptanceSnapshot{
-    return {version:"V8",
+    return {version:"V13",
       steps:Object.fromEntries(ACCEPTANCE_STEPS.map(x=>[x.id,this.status.get(x.id)])) as Record<AcceptanceKey,AcceptanceVerdict>,
       frameCheck:this.frameCheck?{...this.frameCheck}:null};
   }
@@ -49,7 +49,7 @@ export class AcceptanceReview{
   toText():string{
     const snapshot=this.snapshot();
     const lines=[
-      "AQUAFORM V8 — MANUAL PHYSICAL-DEVICE ACCEPTANCE",
+      "AQUAFORM V13 — MANUAL PHYSICAL-DEVICE ACCEPTANCE",
       "Local, user-generated and optional; no identifying device data or photos.",
       "Not a manufacturer, security or performance certification.",
       "",
