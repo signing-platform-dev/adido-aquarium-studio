@@ -7,6 +7,7 @@ const pane=`
   <p id="cAvailability" role="status" class="muted"></p>
   <button id="cReload" type="button">Refresh finance records</button>
   <div id="cBalance" class="cBalance" aria-live="polite"></div>
+  <div id="cReconcile" class="cItem" role="status" aria-live="polite">Reconciliation evidence pending.</div>
   <div class="grid">
     <div>
       <h3>Written agreements</h3><div id="cAgreements" class="rows"></div>
@@ -107,9 +108,18 @@ function cRows(element,rows,format){
 }
 async function cReload(){
  if(!role||(!role.finance&&!role.manufacturer))return;
- const [balance,agreements,events,ledger,payouts]=await Promise.all([
-   cApi("/summary"),cApi("/agreements"),cApi("/events"),cApi("/ledger"),cApi("/payouts")
+ const [balance,agreements,events,ledger,payouts,reconciliation]=await Promise.all([
+   cApi("/summary"),cApi("/agreements"),cApi("/events"),cApi("/ledger"),
+   cApi("/payouts"),cApi("/reconciliation")
  ]);
+ c5("cReconcile").textContent=
+   (reconciliation.internallyReconciled?"Internal ledger counts match. ":
+     "Internal ledger review needed. ")+
+   "Pending receipt/refund evidence: "+reconciliation.pendingEvidenceCount+
+   "; unmatched evidence or ledger entries: "+reconciliation.unmatchedLedgerCount+
+   "; pending payout evidence: "+reconciliation.pendingPayoutCount+
+   "; recovery deficit: "+cMoney(reconciliation.deficitMinor)+
+   ". This does NOT confirm bank settlement, contractual entitlement or tax treatment.";
  const b=c5("cBalance");b.replaceChildren();
  for(const [name,amount] of [["Commission accrued",balance.earnedMinor],["Verified payout",balance.paidMinor],
    ["Payouts awaiting confirmation",balance.reservedMinor],["Unpaid balance",balance.balanceMinor],
