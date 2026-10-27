@@ -32,7 +32,11 @@ export function planVisualRelease(dist,revision,label){
   if(!files.includes("index.html")||!files.includes("collection/index.html"))
     throw Error("Both AQUAFORM pages must exist in the Vite build");
   for(const name of files){
-    if(!ALLOWED_TYPES.has(extname(name))||name.startsWith(".")||name.includes("/."))
+    const routeAllowed=name==="index.html"||name==="collection/index.html"||
+      name==="build-source.json"||name==="asset-manifest.json"||
+      (name.startsWith("assets/")&&!name.slice(7).includes("/"));
+    if(!routeAllowed||!ALLOWED_TYPES.has(extname(name))||
+       name.startsWith(".")||name.includes("/."))
       throw Error("Unsupported or hidden public asset; check permissions: "+name);
   }
   const assets=files.map(path=>{
