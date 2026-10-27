@@ -325,11 +325,11 @@ function mutate(action: (state: AquariumDesign) => void): void {
   saveDesign(design);
   render();
 }
-function restore(next: AquariumDesign): void {
-  design = next;
-  if (selected && !design.placements.some(p => p.id === selected)) selected = null;
+function restore(next:AquariumDesign,persist=true):void{
+  design=next;
+  if(selected&&!design.placements.some(p=>p.id===selected))selected=null;
   editor?.setDesign(design);
-  saveDesign(design);
+  if(persist)saveDesign(design);
   render();
 }
 try {
@@ -956,6 +956,16 @@ if(!pendingInspiration&&window.location.hash==="#roomPlannerArea"){
   // The ML models still require separate user action and depth download consent.
   $<HTMLButtonElement>("openRoomPlanner").click();
 }
+// Respect explicit deletion from another tab on the same site origin.
+window.addEventListener("storage",event=>{
+  if(event.storageArea!==window.localStorage||event.newValue!==null)return;
+  if(event.key===STORAGE_KEY){
+    history.clear();selected=null;
+    restore(cloneDesign(DEFAULT_DESIGN),false);
+    toast("Saved AQUAFORM draft was deleted in another tab. The unsent preview reset.");
+  }
+  if(event.key===GALLERY_STORAGE_KEY)renderGallery();
+});
 // Cross-module initial sync also covers browsers that disallow localStorage.
 // Both module entrypoints attach listeners before DOMContentLoaded is dispatched.
 document.addEventListener("DOMContentLoaded",()=>{
