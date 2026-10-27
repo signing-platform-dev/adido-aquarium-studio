@@ -63,8 +63,12 @@ export default {
     }
     const filename=resolve(path);
     if(!filename||!env.VISUAL_ASSETS)return respond("Not found",404);
+    const manifestKey=env.VISUAL_MANIFEST_KEY??MANIFEST_KEY;
+    if(typeof manifestKey!=="string"||
+       !/^review\/(?:active-manifest|v[0-9]+-active-manifest)$/.test(manifestKey))
+      return respond("Invalid review configuration",503);
     let manifest;
-    try{manifest=await env.VISUAL_ASSETS.get(MANIFEST_KEY,{type:"json"})}
+    try{manifest=await env.VISUAL_ASSETS.get(manifestKey,{type:"json"})}
     catch{return respond("Visual preview temporarily unavailable",503)}
     if(!manifest||!Array.isArray(manifest.paths)||!manifest.paths.includes(filename)||
        typeof manifest.revision!=="string"||
