@@ -2,6 +2,7 @@ import {
   TEMPLATES,validateCommsDraft,validateExternalDispatch,validateTask,validateCompletion,
   validTicket,noticeText,operationsStats,ASSIGNEES
 } from "./commerce-stage5d-model.mjs";
+import {manualDispatchStillCurrent} from "./customer-tracking-stage34.mjs";
 
 /** Stage 5D intentionally has no SMTP, WhatsApp API, SMS, queue producer,
  * external fetch call, web beacon or automated messages. Only staff-documented
@@ -103,6 +104,9 @@ export async function handle5DAdmin(request,env,identity,deps){
       if(record.status!=="draft")return fail("Communication is no longer a draft",409);
       const now=iso();
       if(commId[2]==="record"){
+        const current=await read(db,"SELECT status,revision FROM enquiries WHERE ticket=?",record.ticket);
+        if(!manualDispatchStillCurrent(record,current,TEMPLATES[record.template]?.statuses))
+          return fail("This manual communication draft refers to an outdated enquiry. Cancel and review a new draft.",409);
         const {reference}=validateExternalDispatch(input);
         const changes=await db.batch([
           db.prepare("UPDATE communication_records SET status='recorded_sent',external_reference=?,delivered_by=?,delivered_at=?,revision=revision+1 WHERE id=? AND status='draft' AND revision=?")
