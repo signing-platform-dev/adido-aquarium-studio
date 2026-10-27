@@ -76,14 +76,24 @@ export function reviewManufacturerProduct(
  */
 export const PUBLIC_MANUFACTURER_SPEC_SHA256:Readonly<Record<string,string>>=
   Object.freeze({});
+/** Unit-level hash equality for reviewing an independent, separately signed
+ * publishing manifest. It is NOT a permission to change the live allowlist.
+ */
+export function matchesReviewedSpecificationDigest(
+  productId:string,digest:string,reviewed:Readonly<Record<string,string>>
+):boolean{
+  return Object.hasOwn(reviewed,productId)&&
+    reviewed[productId]===digest&&/^[0-9a-f]{64}$/.test(digest);
+}
+/** Production decision cannot be overridden by a request or runtime argument. */
 export function mayPublishManufacturerProduct(
-  record:ManufacturerProductEvidence|undefined,
-  releasedDigests:Readonly<Record<string,string>>=PUBLIC_MANUFACTURER_SPEC_SHA256
+  record:ManufacturerProductEvidence|undefined
 ):boolean {
   if(!record||!reviewManufacturerProduct(record).reviewReady)return false;
-  // No fallback, partial match, or 'approved' input flag can publish a record.
-  return Object.hasOwn(releasedDigests,record.productId)&&
-    releasedDigests[record.productId]===record.publicSpecificationSha256;
+  return matchesReviewedSpecificationDigest(
+    record.productId,record.publicSpecificationSha256,
+    PUBLIC_MANUFACTURER_SPEC_SHA256
+  );
 }
 
 export const CURRENT_MANUFACTURER_CATALOG:readonly ManufacturerProductEvidence[]=
