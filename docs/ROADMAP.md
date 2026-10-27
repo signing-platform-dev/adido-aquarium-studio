@@ -9,6 +9,8 @@
 
 **Earlier roadmap checkpoints below are historical and do not override this dated active instruction.**
 
+**Stage 40–41 source checkpoint (27 October 2026):** Added deterministic moody charcoal/blue gallery presentation for the 3D editor and fixed the old `setDesign` bright-background override; tightened public intake errors to prevent internal exception disclosure; bounded malformed/oversized Cloudflare Access JWT parsing before JWKS; added registered regression tests. Executed **73 focused source/function assertions and 7 malformed-token rejections** against fetched repository code without GitHub Actions. This does **not** equal full Node/SQLite/TypeScript/Vitest/Vite/browser/Android QA, supplier rights or security signoff. **V15 remains the most recent deployed review, commerce remains locked, Stages 38–41 are acceptance work in progress, and V16+ / commerce release stays NO-GO.** See [Stage 40–41 scope/evidence](STAGES_40_41_VISUAL_GALLERY_AND_SECURITY_SOURCE_2026_10_27.md).
+
 ## Approved sequential continuation plan (26 October 2026)
 
 - **Visual V1 — Premium collection, media inventory and information architecture: SOURCE DELIVERED, private portfolio media not publicly cleared.** This iteration installs a dedicated searchable, responsive collection page and deliberately withholds user-supplied private-house photographs until use rights and manufacturing attribution are verified. See [Visual V1 report](VISUAL_REDESIGN_V1.md).
