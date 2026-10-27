@@ -133,3 +133,31 @@ test('configured staff authentication does not activate public enquiries or mone
     assert.notEqual(paymentResponse.status,201);
   });
 });
+
+
+test('Stage 11 private readiness requires a signed staff identity and core writes stay locked',async()=>{
+  const fixture=await createFixture(),env=baseEnv();
+  const path='/api/commerce/admin/readiness';
+  assert.equal((await worker.fetch(request(path),env)).status,401);
+  await withJWKS(fixture,async()=>{
+    const token=await fixture.issue();
+    const read=await worker.fetch(request(path,token),env);
+    assert.equal(read.status,200);
+    const status=await read.json();
+    assert.equal(status.environment,'aquaform-private-staging');
+    assert.equal(status.status,'locked');
+    assert.equal(status.capabilities.staffWrites,false);
+    assert.equal(status.capabilities.commissionWrites,false);
+    assert.equal(status.capabilities.customerPayments,false);
+    assert.ok(!JSON.stringify(status).includes(env.ACCESS_AUD));
+    // The exact legacy route that used to allow changes despite the disabled
+    // business gates must now refuse before touching a database row.
+    const post=new Request(origin+'/api/commerce/admin/requests/AQ-123456789ABC/status',{
+      method:'POST',headers:{origin,'content-type':'application/json',
+      'Cf-Access-Jwt-Assertion':token},body:JSON.stringify({revision:0,status:'reviewing'})
+    });
+    const result=await worker.fetch(post,env);
+    assert.equal(result.status,503);
+    assert.match((await result.json()).error,/disabled/i);
+  });
+});
