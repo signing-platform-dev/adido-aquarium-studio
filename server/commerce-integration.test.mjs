@@ -177,6 +177,14 @@ test("complete isolated Stage 5A–5D signed JWT → quote → customer decision
     assert.equal(response.body.quote.totalMinor,312500);revision++;
     assert.equal((await worker.fetch(adminPost(prefix+ticket+"/approve",
       tokens.staff,{revision,approvalReference:"SYNTH-MFG-SIGNOFF"}),env)).status,403);
+    // Explicitly add overlapping manufacturer membership for the draft author;
+    // a valid signed JWT with both roles must still fail self-approval.
+    const originalManufacturerAllowlist=env.MANUFACTURER_EMAILS;
+    env.MANUFACTURER_EMAILS+=",staff@aquaform.invalid";
+    try{
+      assert.equal((await worker.fetch(adminPost(prefix+ticket+"/approve",
+        tokens.staff,{revision,approvalReference:"SYNTHETIC-SELF-APPROVAL"}),env)).status,403);
+    }finally{env.MANUFACTURER_EMAILS=originalManufacturerAllowlist}
     assert.equal((await worker.fetch(adminPost(prefix+ticket+"/approve",tokens.maker,
       {revision,approvalReference:"SYNTH-MFG-SIGNOFF"}),env)).status,200);revision++;
     // Never expose internally approved but undelivered quotes to receipt holders.
