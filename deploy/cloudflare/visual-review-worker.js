@@ -41,6 +41,7 @@ function respond(body,status=200,extra={}){
 function resolve(path){
   if(path==="/"||path==="/index.html")return "index.html";
   if(path==="/collection/"||path==="/collection/index.html")return "collection/index.html";
+  if(path==="/privacy/"||path==="/privacy/index.html")return "privacy/index.html";
   if(path.startsWith("/assets/")&&!path.includes(".."))return path.slice(1);
   if(path==="/build-source.json"||path==="/asset-manifest.json")return path.slice(1);
   return null;
@@ -52,6 +53,10 @@ export default {
       return respond("Preview is read-only",405,{"Allow":"GET, HEAD"});
     if(DENY_PREFIX.some(prefix=>path===prefix||path.startsWith(prefix+"/")))
       return respond("Not available in the visual preview",404);
+    if(path==="/privacy"){
+      const next=new URL(url);next.pathname="/privacy/";
+      return Response.redirect(next.toString(),308);
+    }
     if(path==="/collection"){
       const next=new URL(url);next.pathname="/collection/";
       return Response.redirect(next.toString(),308);
