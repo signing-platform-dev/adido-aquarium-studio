@@ -19,6 +19,7 @@ import {captureAquariumSnapshot} from "./snapshotCapture";
 import {boundedCanvasPixelRatio} from "./canvasPixelBudget";
 import {studioLightProfile} from "./studioLightingV24";
 import {DragIntentGate} from "./dragIntentV25";
+import {boundedCameraDistance} from "./cameraZoomPolicyV25";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -644,7 +645,7 @@ export class AquariumScene {
     const offset=this.camera.position.clone().sub(this.orbit.target);
     const current=offset.length();
     if(!Number.isFinite(current)||current<=0)return false;
-    const distance=THREE.MathUtils.clamp(current*factor,this.orbit.minDistance,this.orbit.maxDistance);
+    const distance=boundedCameraDistance(current,factor,this.orbit.minDistance,this.orbit.maxDistance);
     if(Math.abs(distance-current)<.001)return false;
     this.camera.position.copy(this.orbit.target).addScaledVector(offset,distance/current);
     this.cameraWasMoved=true;
