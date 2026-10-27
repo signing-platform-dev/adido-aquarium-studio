@@ -9,9 +9,11 @@ const withBuild=fn=>{
   const root=mkdtempSync(join(tmpdir(),"aqua-release-"));
   try{
     mkdirSync(join(root,"collection"),{recursive:true});
+    mkdirSync(join(root,"privacy"),{recursive:true});
     mkdirSync(join(root,"assets"),{recursive:true});
     writeFileSync(join(root,"index.html"),'<script src="/assets/site-abcd.js"></script>');
     writeFileSync(join(root,"collection/index.html"),'<link href="/assets/site-efgh.css" rel="stylesheet">');
+    writeFileSync(join(root,"privacy/index.html"),'<link href="/assets/site-efgh.css" rel="stylesheet">');
     writeFileSync(join(root,"assets/site-abcd.js"),'console.log("concept only");');
     writeFileSync(join(root,"assets/site-efgh.css"),"body{margin:0}");
     fn(root);
@@ -22,7 +24,7 @@ test("prepares revision-pinned read-only KV upload plan without deploying",()=>{
     const plan=planVisualRelease(root,REV,"v16");
     assert.equal(plan.mode,"visual-only");
     assert.equal(plan.manifestKey,"review/v16-active-manifest");
-    assert.equal(plan.assets.length,4);
+    assert.equal(plan.assets.length,5);
     assert.equal(plan.manifest.revision,REV);
     for(const a of plan.assets){
       assert.ok(a.kvKey.startsWith("review/"+REV+"/"));
@@ -56,4 +58,13 @@ test("refuses arbitrary JSON folders even when UTF-8",()=>{
     writeFileSync(join(root,"private/customer-records.json"),'{"email":"never-publish"}');
     assert.throws(()=>planVisualRelease(root,REV,"v16"),/Unsupported or hidden/);
   });
+});
+
+test("requires privacy route and verifies its imported assets",()=>{
+ withBuild(root=>{
+   rmSync(join(root,"privacy","index.html"));
+   assert.throws(()=>planVisualRelease(root,REV,"v16"),/three AQUAFORM preview pages/);
+   writeFileSync(join(root,"privacy/index.html"),'<script src="/assets/missing-private.js"></script>');
+   assert.throws(()=>planVisualRelease(root,REV,"v16"),/Missing referenced Vite asset/);
+ });
 });
