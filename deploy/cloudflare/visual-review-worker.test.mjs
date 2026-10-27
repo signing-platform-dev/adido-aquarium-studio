@@ -84,3 +84,25 @@ test("rejects invalid alias or one that points HTML into an older preview",async
     assert.equal(response.status,503);
   }
 });
+
+test("a V8-scoped manifest isolates V8 from the published V7 preview",async()=>{
+  const current="c".repeat(40),older="b".repeat(40);
+  const read=[];
+  const kv={get:async key=>{
+    read.push(key);
+    if(key==="review/v8-active-manifest")return {
+      revision:current,paths:["index.html","assets/existing.js"],
+      assetRevisions:{"assets/existing.js":older}
+    };
+    if(key===`review/${current}/index.html`)return "<h1>Fresh V8</h1>";
+    if(key===`review/${older}/assets/existing.js`)return "console.log('shared immutable')";
+    return null;
+  }};
+  const env={VISUAL_ASSETS:kv,VISUAL_MANIFEST_KEY:"review/v8-active-manifest"};
+  assert.equal((await worker.fetch(new Request("https://preview.example/"),env)).status,200);
+  assert.equal((await worker.fetch(new Request("https://preview.example/assets/existing.js"),env)).status,200);
+  assert.ok(read.includes("review/v8-active-manifest"));
+  assert.ok(!read.includes("review/active-manifest"));
+  assert.equal((await worker.fetch(new Request("https://preview.example/"),
+    {...env,VISUAL_MANIFEST_KEY:"review/../../private"})).status,503);
+});
