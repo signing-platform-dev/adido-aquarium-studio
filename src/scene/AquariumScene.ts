@@ -18,6 +18,7 @@ import {swimPose} from "./swimPose";
 import {captureAquariumSnapshot} from "./snapshotCapture";
 import {boundedCanvasPixelRatio} from "./canvasPixelBudget";
 import {studioLightProfile} from "./studioLightingV24";
+import {DragIntentGate} from "./dragIntentV25";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -84,6 +85,7 @@ export class AquariumScene {
   private selectedId: string | null = null;
   private movingId: string | null = null;
   private readonly gesture=new TouchGestureGate();
+  private readonly dragIntent=new DragIntentGate();
   private current: AquariumDesign;
   private destroyed = false;
 
@@ -366,6 +368,7 @@ export class AquariumScene {
       if(model&&original)model.position.set(original.x*1.8,model.position.y,original.z*.69);
     }
     this.movingId=null;
+    this.dragIntent.cancel();
     this.orbit.enabled=true;
     if(pointerId!==null&&this.renderer.domElement.hasPointerCapture(pointerId))
       this.renderer.domElement.releasePointerCapture(pointerId);
@@ -399,12 +402,14 @@ export class AquariumScene {
     }
     this.handlers.onSelect(id);
     this.movingId=id;
+    this.dragIntent.begin(e.pointerId,e.clientX,e.clientY,e.pointerType);
     this.orbit.enabled=false;
     this.renderer.domElement.setPointerCapture(e.pointerId);
   };
 
   private onPointerMove=(e:PointerEvent):void=>{
-    if(!this.movingId||!this.gesture.canDrag(e.pointerId))return;
+    if(!this.movingId||!this.gesture.canDrag(e.pointerId)||
+       !this.dragIntent.canMove(e.pointerId,e.clientX,e.clientY))return;
     this.readPointer(e);
     if(!this.raycaster.ray.intersectPlane(this.floorPlane,this.intersection))return;
     const local=this.tank.worldToLocal(this.intersection.clone());
@@ -421,6 +426,7 @@ export class AquariumScene {
       return;
     }
     const id=this.movingId;
+    const didDrag=this.dragIntent.end(e.pointerId);
     this.movingId=null;
     this.orbit.enabled=true;
     if(this.renderer.domElement.hasPointerCapture(e.pointerId))
@@ -429,6 +435,11 @@ export class AquariumScene {
     const model=this.entities.get(id);
     const previous=this.current.placements.find(p=>p.id===id);
     if(!model||!previous)return;
+    if(!didDrag){
+      // A touch that never crossed the intent threshold is selection only.
+      model.position.set(previous.x*1.8,model.position.y,previous.z*.69);
+      return;
+    }
     const x=clamp(model.position.x/1.8,-1,1),z=clamp(model.position.z/.69,-1,1);
     const snapped=snapPosition(x,z,this.current);
     if(Math.abs(previous.x-snapped.x)>.001||Math.abs(previous.z-snapped.z)>.001)
@@ -625,6 +636,22 @@ export class AquariumScene {
     this.applyFraming();
   }
 
+  /** Explicit touch and keyboard accessible zoom; preserves current orbit angle
+   * and respects the same camera limits as pinch-to-zoom. No design mutation.
+   */
+  zoomBy(factor:number):boolean{
+    if(!Number.isFinite(factor)||factor<=0||this.destroyed)return false;
+    const offset=this.camera.position.clone().sub(this.orbit.target);
+    const current=offset.length();
+    if(!Number.isFinite(current)||current<=0)return false;
+    const distance=THREE.MathUtils.clamp(current*factor,this.orbit.minDistance,this.orbit.maxDistance);
+    if(Math.abs(distance-current)<.001)return false;
+    this.camera.position.copy(this.orbit.target).addScaledVector(offset,distance/current);
+    this.cameraWasMoved=true;
+    this.orbit.update();
+    return true;
+  }
+
   snapshotPng(): string {
     return captureAquariumSnapshot(this.renderer,this.scene,this.camera);
   }
@@ -683,6 +710,7 @@ export class AquariumScene {
   dispose(): void {
     this.destroyed = true;
     this.gesture.reset();
+    this.dragIntent.cancel();
     cancelAnimationFrame(this.raf);
     this.resize.disconnect();
     this.visibilityObserver?.disconnect();
