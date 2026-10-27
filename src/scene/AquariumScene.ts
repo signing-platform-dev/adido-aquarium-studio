@@ -233,9 +233,8 @@ export class AquariumScene {
       evening: [0x101c29, 0x456f9b, 0x7eabcb],
       marine: [0x10304a, 0x2e92b8, 0x75d7e5]
     }[design.mood];
-    // Architectural studio stays neutral; underwater mood affects the aquarium itself.
-    this.scene.background = new THREE.Color(0x9ba7a1);
-    if (this.scene.fog instanceof THREE.FogExp2) this.scene.fog.color.setHex(0x9ba7a1);
+    // The gallery surroundings follow a restrained mood palette via
+    // applyStudioLighting below; never overwrite them with the old bright room.
     this.waterMaterial.color.setHex(mood[1]);
     this.atmosphere.setMood(design.mood, design.light);
     this.applyStudioLighting();
