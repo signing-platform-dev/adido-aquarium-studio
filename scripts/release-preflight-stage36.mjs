@@ -13,6 +13,7 @@ const ROOT=resolve(fileURLToPath(new URL("..",import.meta.url)));
 const read=(root,path)=>readFileSync(join(root,path),"utf8");
 const requiredTestFiles=[
   "server/security-stage32.test.mjs",
+  "server/security-stage41.test.mjs",
   "server/quote-lifecycle-stage33.test.mjs",
   "server/customer-tracking-stage34.test.mjs",
   "server/reconciliation-stage35.test.mjs",
