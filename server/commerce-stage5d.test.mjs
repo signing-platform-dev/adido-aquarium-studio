@@ -157,3 +157,22 @@ test("private Stage 5D dashboard contains operational actions and valid inline J
  assert.ok(inline);
  assert.doesNotThrow(()=>new Function(inline));
 });
+
+
+test("stage34 refuses to record manual deliveries against stale enquiry versions",async()=>{
+ const {sql,env}=setup();
+ try{
+   const drafted=await call(post("/communications",{
+     ticket,template:"enquiry_ack",channel:"email",sourceRevision:0
+   }),env);
+   assert.equal(drafted.status,201);
+   const record=await drafted.json();
+   sql.prepare("UPDATE enquiries SET revision=revision+1,status='reviewing' WHERE ticket=?").run(ticket);
+   const rejected=await call(post("/communications/"+record.id+"/record",{
+     revision:0,reference:"SYNTHETIC-STALE-DELIVERY",confirmExternalDelivery:true
+   }),env);
+   assert.equal(rejected.status,409);
+   assert.equal(sql.prepare("SELECT status FROM communication_records WHERE id=?").get(record.id).status,"draft");
+   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM operations_audit WHERE subject_id=?").get(record.id).n,1);
+ }finally{sql.close()}
+});
