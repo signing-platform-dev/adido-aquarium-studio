@@ -109,6 +109,9 @@ export class AquariumScene {
       reducedMotion:this.isReducedMotion};
     this.setQuality(initialRenderQuality(hints));
     this.setDesign(design);
+    // Capture phase runs before OrbitControls' bubble listeners on the second
+    // finger. Re-enable the camera first, otherwise its pinch handler misses it.
+    this.renderer.domElement.addEventListener("pointerdown",this.onPinchPointerCapture,true);
     this.renderer.domElement.addEventListener("pointerdown", this.onPointerDown);
     this.renderer.domElement.addEventListener("pointermove", this.onPointerMove);
     this.renderer.domElement.addEventListener("pointerup", this.onPointerEnd);
@@ -356,6 +359,13 @@ export class AquariumScene {
     if(pointerId!==null&&this.renderer.domElement.hasPointerCapture(pointerId))
       this.renderer.domElement.releasePointerCapture(pointerId);
   }
+
+  private onPinchPointerCapture=(e:PointerEvent):void=>{
+    const originalPointer=this.gesture.draggingPointer;
+    if(originalPointer===null||originalPointer===e.pointerId||this.gesture.fingers!==1)return;
+    if(this.gesture.down(e.pointerId,false)==="cancel-drag")
+      this.cancelMovement(originalPointer);
+  };
 
   private onPointerDown = (e: PointerEvent): void => {
     if(e.pointerType==="mouse"&&e.button!==0)return;
@@ -649,6 +659,7 @@ export class AquariumScene {
     cancelAnimationFrame(this.raf);
     this.resize.disconnect();
     this.visibilityObserver?.disconnect();
+    this.renderer.domElement.removeEventListener("pointerdown",this.onPinchPointerCapture,true);
     this.renderer.domElement.removeEventListener("pointerdown", this.onPointerDown);
     this.renderer.domElement.removeEventListener("pointermove", this.onPointerMove);
     this.renderer.domElement.removeEventListener("pointerup", this.onPointerEnd);
