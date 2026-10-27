@@ -127,6 +127,8 @@ export function intakeReady(env,requestUrl){
     const site=new URL(env.PUBLIC_SITE_ORIGIN),policy=new URL(env.PRIVACY_POLICY_URL);
     if(site.protocol!=="https:" || site.username || site.password || site.pathname!=="/" ||
        site.search || site.hash || policy.protocol!=="https:" ||
+       policy.origin!==site.origin || policy.username || policy.password ||
+       policy.pathname==="/" || policy.search || policy.hash ||
        new URL(requestUrl).origin!==site.origin ||
        env.TURNSTILE_EXPECTED_HOSTNAME!==site.hostname)return false;
     return true;
