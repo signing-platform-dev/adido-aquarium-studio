@@ -5,6 +5,7 @@ import {handle5CAdmin} from "./commerce-stage5c.mjs";
 import {handle5DAdmin} from "./commerce-stage5d.mjs";
 import {projectEnquiryForRole,projectEnquiryListForRole,accessClaimsWithinLifetime} from "./security-stage32.mjs";
 import {calendarExpiry} from "./quote-lifecycle-stage33.mjs";
+import {customerTrackingSummary} from "./customer-tracking-stage34.mjs";
 
 const JSON_HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"no-store",
   "x-content-type-options":"nosniff","referrer-policy":"no-referrer","x-frame-options":"DENY"};
@@ -302,11 +303,17 @@ export default {
       try{
         const {ticket,secret}=await parseJSON(request,1200);
         if(!parts(ticket)||typeof secret!=="string"||! /^[0-9a-f]{64}$/.test(secret))return fail("Invalid tracking credentials",400);
-        const row=await env.DB.prepare("SELECT status,updated_at,quote_status FROM enquiries WHERE ticket=? AND token_hash=?")
+        const row=await env.DB.prepare("SELECT e.ticket,e.status,e.updated_at,e.quote_status,d.ticket AS issued FROM enquiries e LEFT JOIN quote_deliveries d ON d.ticket=e.ticket WHERE e.ticket=? AND e.token_hash=?")
           .bind(ticket,await sha256(secret)).first();
-        // Deliberately return identical errors for missing ticket and wrong secret.
-        return row?respond({ticket,status:row.status,updatedAt:row.updated_at,quoteReady:row.quote_status==="approved"})
-          :fail("Tracking credentials not recognised",404);
+        // Deliberately return identical errors for unknown ticket/secret.
+        if(!row)return fail("Tracking credentials not recognised",404);
+        let milestone=null;
+        if(["accepted","in_production","ready","completed"].includes(row.status)){
+          milestone=await env.DB.prepare("SELECT stage FROM production_milestones WHERE ticket=? ORDER BY id DESC LIMIT 1")
+            .bind(ticket).first();
+        }
+        const summary=customerTrackingSummary(row,milestone,Boolean(row.issued));
+        return summary?respond(summary):fail("Tracking temporarily unavailable",503);
       }catch{return fail("Invalid tracking request",400)}
     }
     if(path.startsWith("/api/commerce/customer/")){
