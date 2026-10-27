@@ -70,6 +70,8 @@ export interface FrameReading{
   drawCalls:number;
   triangles:number;
   quality:RenderQuality;
+  /** Current local resolution ratio, not a remote device measurement. */
+  renderScale?:number;
 }
 export class LocalFrameMeter{
   private started=0;

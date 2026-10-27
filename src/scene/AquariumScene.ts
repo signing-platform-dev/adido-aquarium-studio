@@ -13,6 +13,8 @@ import { makeOpticalStudio,studioFrame,type StudioView } from "./opticalStudio";
 import { makeCabinetDoor, makeGlassAccents, studioContactShadowTexture, LocalFrameMeter, type FrameReading } from "./premiumDetails";
 import { makeGlassDetailing } from "./glassDetailing";
 import {makeRiverbedStones,setRiverbedQuality,sedimentPixel} from "./riverbedRealism";
+import {AdaptivePixelBudget} from "./adaptivePixelBudget";
+import {swimPose} from "./swimPose";
 
 export interface SceneHandlers {
   onSelect(id: string | null): void;
@@ -42,6 +44,7 @@ export class AquariumScene {
   private viewMode:StudioView="orbit";
   private cameraWasMoved=false;
   private readonly frameMeter = new LocalFrameMeter();
+  private readonly pixelBudget = new AdaptivePixelBudget();
   private contactShadow:THREE.Mesh | null = null;
   private readonly atmosphere = new AquariumAtmosphere();
   private readonly ownedTextures: THREE.Texture[] = [];
@@ -485,8 +488,9 @@ export class AquariumScene {
 
   setQuality(quality: RenderQuality): void {
     this.quality=quality;
+    this.pixelBudget.reset(quality);
     const profile=renderProfile(quality);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,profile.pixelRatioCap));
+    this.renderer.setPixelRatio(this.pixelBudget.devicePixelRatio(window.devicePixelRatio || 1));
     this.renderer.shadowMap.enabled=quality==="high";
     this.keyLight.castShadow=quality==="high";
     this.keyLight.shadow.mapSize.set(profile.shadowResolution,profile.shadowResolution);
@@ -614,12 +618,14 @@ export class AquariumScene {
         if (assetById[p.assetId].category !== "fish") continue;
         const group = this.entities.get(p.id);
         if (!group) continue;
-        const phase = p.id.length * 0.67;
-        group.position.y = 1.1 + Math.sin(this.elapsed * 0.65 + phase) * 0.12;
-        group.position.x = clamp(p.x * 1.8 + Math.sin(this.elapsed * 0.38 + phase) * 0.13, -1.8, 1.8);
-        group.rotation.y = p.rotationY + Math.sin(this.elapsed * .8 + phase) * .22;
-        const tail = group.getObjectByName("tail");
-        if (tail) tail.rotation.y = Math.sin(this.elapsed * 7.3 + phase) * .3;
+        // While dragged, leave the object exactly under the finger.
+        if(this.movingId===p.id)continue;
+        const pose=swimPose(p,this.elapsed,this.isReducedMotion);
+        group.position.set(pose.x,pose.y,pose.z);
+        group.rotation.y=pose.rotationY;
+        group.rotation.z=pose.roll;
+        const tail=group.getObjectByName("tail");
+        if(tail)tail.rotation.y=pose.tailYaw;
       }
       if (!this.isReducedMotion) {
         for (const p of this.current.placements) {
@@ -635,7 +641,13 @@ export class AquariumScene {
       this.renderer.render(this.scene, this.camera);
       const reading=this.frameMeter.sample(timestamp,true,this.quality,
         this.renderer.info.render.calls,this.renderer.info.render.triangles);
-      if(reading)this.handlers.onPerformance?.(reading);
+      if(reading){
+        const lowered=this.pixelBudget.observe(reading.fps,timestamp,true);
+        if(lowered)this.renderer.setPixelRatio(
+          this.pixelBudget.devicePixelRatio(window.devicePixelRatio||1));
+        this.handlers.onPerformance?.({...reading,
+          renderScale:this.pixelBudget.scale});
+      }
     }
     this.raf = requestAnimationFrame(this.tick);
   };
