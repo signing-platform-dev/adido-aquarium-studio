@@ -29,11 +29,11 @@ export function planVisualRelease(dist,revision,label){
   if(!/^[a-f0-9]{40}$/.test(revision))throw Error("Release revision must be a Git commit SHA");
   if(!/^v\d+$/.test(label))throw Error("Release label must be v<number>");
   const files=textFiles(dist);
-  if(!files.includes("index.html")||!files.includes("collection/index.html"))
-    throw Error("Both AQUAFORM pages must exist in the Vite build");
+  if(!files.includes("index.html")||!files.includes("collection/index.html")||!files.includes("privacy/index.html"))
+    throw Error("All three AQUAFORM preview pages must exist in the Vite build");
   for(const name of files){
     const routeAllowed=name==="index.html"||name==="collection/index.html"||
-      name==="build-source.json"||name==="asset-manifest.json"||
+      name==="privacy/index.html"||name==="build-source.json"||name==="asset-manifest.json"||
       (name.startsWith("assets/")&&!name.slice(7).includes("/"));
     if(!routeAllowed||!ALLOWED_TYPES.has(extname(name))||
        name.startsWith(".")||name.includes("/."))
@@ -47,7 +47,7 @@ export function planVisualRelease(dist,revision,label){
       gitBlobSha1:gitBlobSha1(bytes),
       sha256:createHash("sha256").update(bytes).digest("hex")};
   }).sort((a,b)=>a.path.localeCompare(b.path));
-  for(const path of ["index.html","collection/index.html"]){
+  for(const path of ["index.html","collection/index.html","privacy/index.html"]){
     const html=readFileSync(resolve(dist,path),"utf8");
     for(const m of html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)){
       const linked=m[1].slice(1).split(/[?#]/)[0];
