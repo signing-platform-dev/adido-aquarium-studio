@@ -35,7 +35,17 @@ test("serves immutable JS and noindex HTML in an isolated static-only preview",a
   assert.equal(response.status,200);
   assert.match(await response.text(),/Privacy choices/);
   assert.match(response.headers.get("x-robots-tag"),/noindex/);
-  assert.equal((await send("/privacy","GET")).status,308);
+  // A 308 is still an HTTP response in the public visual review: it must
+  // carry exactly the same indexing/privacy guards as ordinary HTML.
+  for(const short of ["/privacy","/collection"]){
+    const redirect=await send(short,"GET");
+    assert.equal(redirect.status,308);
+    assert.equal(redirect.headers.get("cache-control"),"no-store");
+    assert.match(redirect.headers.get("x-robots-tag"),/noindex/);
+    assert.equal(redirect.headers.get("x-frame-options"),"DENY");
+    assert.match(redirect.headers.get("location"),new RegExp(short+"/$"));
+    assert.match(redirect.headers.get("permissions-policy"),/payment=\(\)/);
+  }
   assert.equal((await send("/privacy/","POST")).status,405);
 });
 test("never forwards commercial/customer endpoints or accepts form submissions",async()=>{
