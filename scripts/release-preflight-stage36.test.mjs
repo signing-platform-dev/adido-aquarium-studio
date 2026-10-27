@@ -14,6 +14,7 @@ function fixture(fn){
   "package.json","server/commerce-worker.mjs",
   "server/security-stage32.test.mjs","server/quote-lifecycle-stage33.test.mjs",
   "server/customer-tracking-stage34.test.mjs","server/reconciliation-stage35.test.mjs",
+  "server/intake-privacy-acceptance.test.mjs",
   "server/launch-gate-stage37.test.mjs","server/commerce-integration.test.mjs",
   "scripts/release-preflight-stage36.test.mjs"
  ];
