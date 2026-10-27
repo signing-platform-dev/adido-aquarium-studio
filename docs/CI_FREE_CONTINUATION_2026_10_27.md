@@ -10,11 +10,15 @@
 ## GitHub Actions quota protection
 GitHub Actions included minutes have been exhausted according to the owner. Do not trigger `workflow_dispatch`, reruns, deployment actions or any automation that depends on hosted GitHub runners without renewed owner approval.
 
-The following eight workflows were changed to **manual-only** (no automatic main-branch push triggers):
+All nine existing AQUAFORM workflows were verified **manual-only** (including one overlooked staging workflow corrected in Stage 22) (no automatic main-branch push triggers):
 - `.github/workflows/ci.yml` ("Studio Checks"; former `push` + `pull_request`)
+- `.github/workflows/protected-staging-smoke.yml` (former `push`; corrected Stage 22).
 - `.github/workflows/visual-v9-smoke.yml` through `.github/workflows/visual-v15-smoke.yml`.
 
 Each update was committed with `[skip ci]` as additional protection. For all subsequent commits use `[skip ci]` too, and check that no other workflow can run on events outside GitHub's supported skip rules. The automation remains callable manually in the future, but **do not call it while the quota is exhausted**.
+
+## Stage 22–23 implementation handoff
+The executable offline scripts are `scripts/runnerless-verify.mjs`, `scripts/prepare-direct-release.mjs` and their Node tests. From a complete checkout, `npm run qa:runnerless` checks the workflow gates without installing any packages; `npm run qa:offline` runs TypeScript, all tests and Vite locally when dependencies are installed. See [implemented stages, remaining QA gates and upcoming Stage 24/25](STAGES_22_23_CI_FREE_AND_TECHNICAL_AUDIT_2026_10_27.md). This does **not** mean a fresh full build ran in this chat runtime.
 
 ## No-Actions implementation and publication method
 1. Change tracked source through the connected GitHub repository, using a `[skip ci]` commit. Preserve immutable past review versions; never rewrite the V15 source provenance.
