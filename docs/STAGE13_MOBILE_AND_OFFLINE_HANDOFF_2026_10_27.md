@@ -15,3 +15,14 @@ A real administrator sign-in is still pending; an anonymous redirect test alone 
 
 ## Future stage
 Consider a verified V9 visual-only rollout of the new offline review packet without adding direct customer upload or ecommerce. Add explicit local-only import/review workflow in private staff after real sign-in acceptance; do not send any customer data before data processing and manufacturer readiness checks.
+
+## Verified stage outcome (Cloudflare and GitHub)
+
+- [Successful Studio Checks](https://github.com/matetcho-steven/adido-aquarium-studio/actions/runs/40455481035): **83 Vitest frontend tests + 69 Node backend tests = 152 passed**. TypeScript check and Vite bundle passed.
+- [Protected staging smoke](https://github.com/matetcho-steven/adido-aquarium-studio/actions/runs/40455480986) passed.
+- The private `aquaform-commerce-staging` Worker now runs **version `94fe4990-1e64-45a5-9ddb-d84900123b42`**, deployed 100% by deployment `631b0b94-1835-4faa-930b-d406b7f8628c`. All 14 ESM modules were uploaded with exact tested source stamp `9e49ebb118b2ba5ae67cfef938f83863d486714d`.
+- Live Cloudflare readback verified all-traffic Access still applies, one single-email Allow policy remains, six commerce flags are all `false`, D1 binding preserved, preview URLs disabled and no staged customer records.
+- Anonymous web checks for `/staff` and `/api/commerce/admin/readiness` both received `login_required`, not application data.
+- Rollback target: previous private Worker version `a5bebd10-037a-4eae-9cfb-a15f0b6cbf9f`. This does not refer to V8 visual review.
+
+**Crucial limitation:** Real administrator browser login and actual physical-phone operation have **not yet been performed**. The newly implemented **Download manufacturer review pack** button exists in GitHub source but **has not been deployed** to the public visual V8 preview; it belongs to the next visual-only versioned rollout. No customer upload or order route was added.
