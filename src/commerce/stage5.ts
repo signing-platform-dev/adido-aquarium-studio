@@ -223,6 +223,7 @@ $<HTMLFormElement>("commerceTrackForm").addEventListener("submit",async e=>{
       status?:string;updatedAt?:string;quoteReady?:boolean;error?:string;
       lastRecordedMilestone?:string;notice?:string;paymentAvailable?:boolean;
     };
+    if(controller.signal.aborted)return;
     if(!response.ok)throw new Error(data.error||"Tracking temporarily unavailable");
     const label=(data.status||"unknown").replaceAll("_"," ");
     const stage=data.lastRecordedMilestone?
