@@ -314,3 +314,36 @@ font-weight:800;gap:15px;margin-top:21px;color:#406a52}
   .device-acceptance-row{grid-template-columns:minmax(0,1fr);gap:5px}
   .device-acceptance-actions button{flex:1 1 130px}
 }
+
+/* Stage 25 — accessible camera actions, resilient touch navigation.
+   Buttons remain usable when pinch zoom is awkward or unavailable. */
+.view-actions .camera-zoom{
+  min-width:44px;min-height:44px;padding:9px 12px;
+  font:800 19px/1 Manrope,sans-serif;
+  border:1px solid #739f8d;
+}
+.view-actions .camera-reset{
+  min-height:44px;padding:9px 13px;
+  border:1px solid #739f8d;
+}
+.view-actions .camera-zoom:focus-visible,
+.view-actions .camera-reset:focus-visible{
+  outline:3px solid #b8efcb;outline-offset:3px;
+}
+@media(max-width:780px){
+  .view-actions{display:flex;flex-wrap:wrap;gap:7px}
+  .view-actions [data-view]{min-height:44px;flex:1 1 68px}
+  .view-actions .camera-zoom{flex:0 1 52px}
+  .view-actions .camera-reset{flex:1 1 98px}
+  .view-actions .quality-label{flex-basis:100%;margin:4px 0 0}
+  .view-actions .quality-button{flex:1 1 110px;min-height:44px}
+  .stage{min-height:330px}
+}
+@media(max-width:380px){
+  .stage-head{padding:12px}
+  .view-actions{gap:5px}
+  .stage{height:320px;min-height:320px}
+}
+@media(prefers-reduced-motion:reduce){
+  .stage,.view-actions button{scroll-behavior:auto}
+}
