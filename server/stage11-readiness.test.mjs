@@ -59,8 +59,8 @@ test("Stage 11 UI renders live readiness and all staff mutation forms fail-close
      "bApprovalForm","bIssueForm","bMilestoneForm","dTaskForm","dDraftForm",
      "cAgreementForm","cPayoutForm"])
     assert.match(STAFF_HTML_V11,new RegExp("#"+form+"\\b"));
-  const match=STAFF_HTML_V11.match(/<script>([\\s\\S]*?)<\\/script>/);
-  assert.ok(match,"Staff script present");
-  assert.doesNotThrow(()=>new Function(match[1]));
+  const script=STAFF_HTML_V11.split("<script>")[1]?.split("</script>")[0];
+  assert.ok(script,"Staff script present");
+  assert.doesNotThrow(()=>new Function(script));
   assert.doesNotMatch(STAFF_HTML_V11,/<script[^>]+src=/i);
 });
