@@ -61,7 +61,7 @@ export class RoomPlanner {
           <label class="subtle room-file-again" for="roomFile">Change photo</label>
           <button class="subtle" id="roomRefresh" type="button">Refresh 3D design</button>
            <button class="subtle" id="roomRemove" type="button" disabled>Clear photo and analysis</button>
-          <button class="subtle" id="roomExport" type="button">Save room mock-up</button>
+          <button class="subtle" id="roomExport" type="button" disabled>Save room mock-up</button>
         </div>
       </div>
       <div class="room-insights">
@@ -134,6 +134,7 @@ export class RoomPlanner {
     this.photoPending=true;
     this.el<HTMLButtonElement>("roomAnalyze").disabled=true;
     this.el<HTMLButtonElement>("depthAnalyze").disabled=true;
+    this.el<HTMLButtonElement>("roomExport").disabled=true;
     this.status("Preparing the photograph locally in this browser…");
     let bitmap:ImageBitmap|null=null;
     try{
@@ -153,6 +154,7 @@ export class RoomPlanner {
       this.el<HTMLDivElement>("roomEmpty").hidden=true;
       this.el<HTMLDivElement>("roomNudge").hidden=false;
       this.el<HTMLButtonElement>("roomRemove").disabled=false;
+      this.el<HTMLButtonElement>("roomExport").disabled=false;
       this.detections=[];this.candidates=[];this.reportReady=false;
       this.depthField=null;
       this.detectionBackend="";
@@ -177,6 +179,7 @@ export class RoomPlanner {
       // The preceding photo, if any, remains usable; failed images cannot
       // silently replace it or leak partial ML results.
       this.el<HTMLButtonElement>("roomAnalyze").disabled=!this.imageWidth||this.drawing;
+      this.el<HTMLButtonElement>("roomExport").disabled=!this.imageWidth;
       this.el<HTMLButtonElement>("depthAnalyze").disabled=
         !this.imageWidth||this.depthRunning||!this.el<HTMLInputElement>("depthConsent").checked;
     }finally{
@@ -217,6 +220,7 @@ export class RoomPlanner {
     this.el<HTMLButtonElement>("roomAnalyze").disabled=true;
     this.el<HTMLButtonElement>("depthAnalyze").disabled=true;
     this.el<HTMLButtonElement>("roomRemove").disabled=true;
+    this.el<HTMLButtonElement>("roomExport").disabled=true;
     this.el<HTMLDivElement>("depthStatus").textContent="No room photo loaded. Depth download consent has been reset.";
     this.active={x:.32,y:.45,width:.36,height:.29};
     this.setDepthView(false);
@@ -544,13 +548,21 @@ export class RoomPlanner {
     ctx.strokeStyle="#d9f7e8";ctx.lineWidth=4;ctx.strokeRect(x,y,w,h);
     ctx.fillStyle="rgba(10,40,36,.89)";ctx.fillRect(0,canvas.height-42,canvas.width,42);
     ctx.fillStyle="#effff4";ctx.font="bold 15px sans-serif";ctx.fillText("AQUAFORM · CONCEPTUAL ROOM OVERLAY · NOT ACTUAL SIZE",15,canvas.height-15);
-    const link=document.createElement("a");link.download="aquaform-room-concept.png";link.href=canvas.toDataURL("image/png");link.click();
-    this.status("Saved an illustrative room mock-up on your device. Not a calibrated installation image.","success");
+    const revision=this.photoRevision;
+    const png=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/png"));
+    if(this.disposed||this.photoPending||this.photoRevision!==revision)return;
+    if(!png){this.status("Image export was not available on this browser.","error");return;}
+    const url=URL.createObjectURL(png);
+    try{
+      const link=document.createElement("a");
+      link.download="aquaform-room-concept.png";link.href=url;link.click();
+      this.status("Saved the conceptual overlay to your device. It is not a calibrated installation image.","success");
+    }finally{setTimeout(()=>URL.revokeObjectURL(url),3000);}
   }
   dispose():void{
+    if(this.disposed)return;
+    this.clearPhoto(); // Wipe the displayed room canvases before detaching DOM.
     this.disposed=true;
-    ++this.photoRevision; // Invalidate decoding and background ML callbacks.
-    this.drag=null;
     this.root.replaceChildren();
   }
 }
