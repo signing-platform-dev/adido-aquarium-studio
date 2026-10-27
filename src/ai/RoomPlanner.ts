@@ -481,9 +481,11 @@ export class RoomPlanner {
     this.root.querySelectorAll<HTMLButtonElement>("[data-room-move]").forEach(button=>{
       button.addEventListener("click",()=>{
         if(!this.imageWidth||this.photoPending||this.disposed)return;
-        const key={
-          up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight"
-        }[button.dataset.roomMove||"" as "up"|"down"|"left"|"right"];
+        const action=button.dataset.roomMove;
+        const key=action==="up"?"ArrowUp":
+          action==="down"?"ArrowDown":
+          action==="left"?"ArrowLeft":
+          action==="right"?"ArrowRight":null;
         if(button.dataset.roomMove==="reset"){
           this.active={x:.32,y:.45,width:.36,height:.29};
           this.drawOverlay();
