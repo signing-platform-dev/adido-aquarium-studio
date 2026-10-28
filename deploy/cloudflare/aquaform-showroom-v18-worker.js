@@ -17,7 +17,7 @@ const security={
 function respond(body,status=200,contentType="text/html; charset=utf-8",extra={}){
  return new Response(body,{status,headers:{...security,"Content-Type":contentType,"Cache-Control":"no-store",...extra}});
 }
-export default {async fetch(request){
+export default {async fetch(request,env){
  const url=new URL(request.url),path=url.pathname;
  if(!["GET","HEAD"].includes(request.method))return respond("Read-only showroom preview",405,"text/plain; charset=utf-8",{"Allow":"GET, HEAD"});
  if(path.startsWith("/api")||path.startsWith("/staff")||path.startsWith("/admin")||path.includes("/."))return respond("Not found",404,"text/plain; charset=utf-8");
