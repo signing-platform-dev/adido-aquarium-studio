@@ -1,6 +1,12 @@
 # Adido Aquarium Studio
 
-A premium, interactive **3D aquarium design configurator** for AQUAFORM, an Adido Group commerce project. Customers will eventually design aquariums and request manufacturer-reviewed quotations.
+**Product direction updated 28 October 2026:** AQUAFORM is now a **premium aquarium showroom and inspiration-led concept experience**, not primarily a customer-facing aquarium-building game. The sophisticated Vite 3D configurator remains preserved as an advanced earlier development track, not the recommended main journey.
+
+## NEW — V18 deployed showroom preview (28 October 2026)
+
+**[Open the new navigable AQUAFORM homepage](https://aquaform-showroom-v18-review.adidogroup.workers.dev/)**. Source: `deploy/cloudflare/aquaform-showroom-v18-worker.js`. Across the new site's seven pages, the theme is now warm ivory/stone, midnight navy and oceanic blue, with subtle coral/gold; no large green-branded panels. An optional ready-made illustrative Three.js aquarium can be rotated and zoomed; only simple lighting and cabinet preferences remain. The collection uses credited third-party aquarium photographs, not private supplier images or claims of completed AQUAFORM installations. Consultation is local-only copy/download; **sales, payments and incoming customer requests are OFF**. The new Worker is separate from the previous V15 visual preview and commerce staging. Homepage/collection/experience/privacy/consultation navigation was checked on the deployed URL. Actual mobile WebGL and full legacy-app test/build acceptance are still outstanding. **Zero GitHub Actions minutes consumed.** See [V18 redesign, implementation and limitations](docs/SHOWROOM_V18_REDESIGN_2026_10_28.md).
+
+## Prior development and acceptance checkpoints
 
 ## Current checkpoint — 27 October 2026
 
